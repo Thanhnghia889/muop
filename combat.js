@@ -113,7 +113,31 @@ function describeArt(id,rank=1){
  const a=arts[id];
  return Math.round(a.power*(1+.2*(rank-1))*100)+'% công · '+a.r+' m · '+a.ki+' Ki · '+a.cd+'s. '+a.note;
 }
-Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt}});
+const fairPets=[
+  ["fairBun","Thỏ Bông","Hồi máu",{"hp":14},8,"Hồi 12 HP khi Mướp bị thương. Nếu máu còn đầy, giữ lượt hồi cho đến khi cần.","fox","#fff6e0"],
+  ["fairMoth","Bướm Sương","Gắn dấu Sương",{"ki":12},7,"Gắn Sương 4 giây và làm chậm nhóm địch 2 giây. Dùng Vỡ Tuyết để kích nổ dấu.","owl","#89cfff"],
+  ["fairQuill","Nhím Sao","Bắn gai",{"crit":4},5,"Phóng 6 gai quanh người, mỗi gai gây 45% công. Một địch trúng tối đa 2 gai.","fox","#984e2e"],
+  ["fairGecko","Tắc Kè Lá","Săn trùm",{"atk":2},6,"Ưu tiên trùm hoặc lính tinh nhuệ. Nọc độc gây 35% công mỗi giây trong 4 giây.","fox","#84d64a"],
+  ["fairPanda","Gấu Trúc","Chắn đạn",{"def":0.03},8,"Chặn tối đa 3 viên đạn địch trong vòng 3 m quanh Mướp. Không đỡ được đòn quét.","fox","#f5e9d2"],
+  ["fairSwift","Én Gió","Đánh nhanh",{"hp":12},8,"Khi địch vào tầm, tăng 25% tốc đánh thường trong 3 giây. Hợp vũ khí có đòn thứ ba mạnh.","owl","#234689"],
+  ["fairSprig","Mầm Đào","Trói lính",{"ki":14},7,"Trói tối đa 3 lính trong 1,5 giây. Trùm không bị trói, thay vào đó giảm 10% công trong 2 giây.","fox","#ffb59b"],
+  ["fairKoi","Cá Chép Mây","Rút hồi chiêu",{"ki":12},7,"Giảm 1,5 giây chờ cho chiêu chiến đấu còn lâu nhất. Không áp dụng cho phụ trợ.","owl","#ff702d"],
+  ["fairDragon","Rồng Ngọc","Phun lửa",{"atk":2},6,"Phun lửa hình quạt. Địch cháy chịu 40% công mỗi giây trong 3 giây.","owl","#23c7ad"],
+  ["fairPup","Cún Dò Đường","Tìm rương",{"hp":18},12,"Đánh hơi rương chưa mở gần nhất. Dấu chân chỉ hướng hiện trong 5 giây.","fox","#e9994a"],
+  ["fairPinkbat","Dơi Hồng","Hút máu",{"crit":3},7,"Lao tới địch gần nhất, gây 80% công. Khi bay về, hồi 6 HP nếu đã đánh trúng.","owl","#f17eb0"],
+  ["fairBee","Ong Mật","Hoàn Ki",{"ki":8},6,"Mang giọt mật về khi Ki dưới một nửa, hồi 10 Ki cho Mướp.","owl","#ffbf24"],
+  ["fairSquid","Mực Tím","Che mắt",{"def":0.02},8,"Phun mực khiến tối đa 3 lính bắn xa ngừng ngắm trong 2 giây. Không che cảnh báo của trùm.","fox","#7d75e9"],
+  ["fairSeal","Hải Cẩu Tuyết","Đóng băng",{"hp":16},9,"Đóng băng một lính trong 1,5 giây. Với trùm, gắn dấu Sương thay vì đóng băng.","fox","#f7fbff"],
+  ["fairPotcrab","Cua Nồi Đồng","Phá giáp",{"atk":2},7,"Kẹp chân địch có nhiều HP nhất và phá giáp trong 3 giây. Phối với Địa Chấn.","fox","#f43f20"],
+  ["fairRam","Cừu Mây","Húc lùi",{"def":0.03},6,"Húc lính đang áp sát lùi 2 m. Trùm đứng yên và chịu 110% công.","fox","#ffe6bc"],
+  ["fairPhoenix","Phượng Con","Cứu nguy",{"hp":12},1,"Khi HP lần đầu xuống dưới 20%, tạo khiên 45 điểm trong 5 giây. Không hồi sinh.","owl","#ff7526"],
+  ["fairOtter","Rái Cá Ngọc","Nhặt hộ",{"ki":10},4,"Gom tối đa 5 món đã rơi trong 6 m về phía Mướp. Không mở rương, không nhân đôi vật phẩm.","fox","#a76941"],
+  ["fairFrog","Ếch Trống","Cổ vũ",{"atk":2},9,"Gõ 3 nhịp. Trong 3 giây, mỗi giây đòn thường đầu tiên trúng địch gây thêm 30% công.","fox","#88c935"],
+  ["fairGhost","Miu Khói","Đánh lạc hướng",{"crit":3},10,"Tạo một bóng giả trong 2 giây để dụ tối đa 4 lính. Trùm vẫn nhắm vào Mướp.","owl","#bd76fa"]
+];
+const fairPetIndex=Object.fromEntries(fairPets.map((p,i)=>[p[0],i]));
+for(const [id,name,job,m,cd,text] of fairPets)pets[id]=text;
+Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt,fairPets,fairPetIndex}});
   const cards = [
     ['storm','Ấn Lôi','Chủ động',1,'Đổi chiêu. Gọi sét đánh vòng rộng, ngắt đòn lính.'],
     ['ice','Bão Tuyết','Chủ động',2,'Đổi chiêu. Làm chậm địch trong vùng 4 giây.'],
@@ -140,6 +164,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
 
   const talentCaps={rush:2,ripple:1,reprisal:1,kiweave:1,pounce:1,resolve:1};
   const skillNames=new Map(cards.map(c=>[c.key,c.name]));
+  const hasSet=(p,i)=>p.setMask==null?p.set4===i:!!(p.setMask&(1<<i));
   class Battle {
     static slots=3;
     // Migration is performed on the restored copy. Never trim the saved deck in the lobby.
@@ -296,7 +321,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
       for(const fx of this.effects)if(fx.owner===e.id)fx.life=0;
       e.plan=null; e.wind=0;
     }
-    harm(e,amount){
+    harm(e,amount,crit=false){
       if(!e||e.hp<=0)return;
       if(this.variant==='kiln'&&e.type==='boss'&&this.counter>0)amount*=1.65;
       if(e.fracture>0)amount*=1.25;
@@ -310,7 +335,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
         this.counted=true;report.counters++;
       }
       e.hp=Math.max(0,e.hp-n);e.hit=.18;
-      this.effect('hit',e,.76,.36,{amount:n,hostile:false});
+      this.effect('hit',e,.76,.36,crit?{amount:n,hostile:false,crit:true}:{amount:n,hostile:false});
       if(e.dummy){e.hp=e.maxHp;return}
       if(e.hp>0)return;
       this.interrupt(e);
@@ -331,7 +356,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
         if(perfect){
           p.invuln=.46;
           if(p.talents?.reprisal)this.pulse('reprisal',p,3.1,p.atk*1.30);
-          if(p.set4===1)this.pulse('reprisal',p,5,p.atk*1.6);
+          if(hasSet(p,1))this.pulse('reprisal',p,5,p.atk*1.6);
           return
         }
         amount*=p.guardTime>1.5 ? .55 : .25;
@@ -347,6 +372,12 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
       }
       p.hp=Math.max(0,p.hp-n);
       p.hit=.18;p.invuln=.55;
+      if(p.hp>0&&hasSet(p,6)&&this.ticks>=(p.dragonReady||0)){
+        this.ward(24,4);p.dragonReady=this.ticks+600;this.effect('mirror',p,1.35,.34);
+      }
+      if(p.hp>0&&p.petId==='fairPhoenix'&&p.hp<p.maxHp*.2&&!p.phoenixUsed&&this.pet){
+        this.pet.cd=0;this.fairCompanion(p.petId);if(p.phoenixUsed)this.report.petUses++;
+      }
       this.effect('hit',p,1.1,.37,{amount:n,hostile:true});
       if(!p.hp)this.state='lost';
     }
@@ -360,31 +391,183 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
       this.detonations++;
       const moon=mark==='moon';
       this.effect(moon?'storm':'ice',e,1.8,.42,{pair:true});
-      return this.p.atk*(moon?(this.p.set4===3?2.8:1.8):2);
+      return this.p.atk*(moon?(hasSet(this.p,3)?2.8:1.8):2);
     }
     pulse(type,from,r,amount){
       this.effect(type,from,r,.46);
       for(const e of this.enemies)if(distance(from,e)<=r)this.harm(e,amount);
     }
+    // A roll belongs to a swing (including its returning disc), never to the world RNG.
+    rollBasic(){
+      const p=this.p;
+      if(!p.crit)return false;
+      let x=p.critSeed;
+      x^=x<<13;x^=x>>>17;x^=x<<5;p.critSeed=x>>>0;
+      return p.critSeed/4294967296<p.crit/100;
+    }
+    normalHit(e,damage,crit=false,extra=0){
+      if(!e||e.hp<=0)return;
+      const p=this.p,now=this.ticks;
+      if(p.sailUntil>now){damage*=1.55;p.sailUntil=0;this.effect('gale',e,1.3,.25)}
+      if(p.cheerUntil>now&&now>=(p.cheerNext||0)){
+        extra+=p.atk*.3;p.cheerNext=now+60;this.effect('bloom',e,.8,.24);
+      }
+      if(crit){
+        damage*=1.5;
+        this.report.critHits=(this.report.critHits||0)+1;
+        if(hasSet(p,4)&&now>=(p.tigerReady||0)){p.ki=Math.min(p.maxKi,p.ki+5);p.tigerReady=now+60}
+      }
+      this.harm(e,damage+extra,crit);
+    }
+    fairAttack(w,target,n,dmg,crit){
+      const p=this.p,kind=w.family,third=n===2,reach=w.reach;
+      const mark=(e)=>{if(e.hp>0){e.mark='moon';e.markTime=4}};
+      const fire=(yaw,speed,opts={},factor=1)=>this.shoot(p,yaw,speed,dmg*factor,{friendly:true,basic:true,kind,crit,third,life:reach/speed,...opts});
+      const arc=(rad=.22)=>this.effect('slash',p,Math.min(reach,4.2),rad,{combo:n+1});
+      const line=(length,width)=>this.effect('thread',p,width,.21,{length,kind});
+      const near=(at,r,except)=>{let best,dist=r;for(const e of this.enemies)if(e!==except&&e.hp>0){
+        const d=distance(at,e);if(d<=dist){best=e;dist=d}
+      }return best};
+      switch(kind){
+        case 'disc':
+          fire(p.yaw,17,{pierce:99,r:.38,travel:reach});return;
+        case 'lamp':{
+          const other=near(p,reach,target);
+          if(!target){fire(p.yaw,13);return}
+          fire(p.yaw-.18,13,{track:target.id,life:1.12,primary:true});
+          fire(p.yaw+.18,13,{track:(other||target).id,life:1.12},other?1:.6);return;
+        }
+        case 'bow':
+          fire(p.yaw,26,{pierce:2});
+          if(p.splitArrow){p.splitArrow=false;for(const side of [-1,1])fire(p.yaw+side*.29,26,{pierce:2},.64)}
+          return;
+        case 'crossbow':
+          p.bolts=((p.bolts||0)+1)%3;
+          fire(p.yaw,24,{pin:!p.bolts});return;
+        case 'crystal':case 'book':case 'bamboo':case 'lute':
+          fire(p.yaw,kind==='bamboo'?15:19,{r:kind==='bamboo'?.39:.29});return;
+        case 'brush':
+          fire(p.yaw,20,{pierce:2});
+          if(third){
+            const f={ink:true,x:p.x,z:p.z,yaw:p.yaw,length:reach,r:.75,life:180,seen:[]};
+            this.fields.push(f);this.effect('inkPath',f,f.r,3,{length:reach});
+          }
+          return;
+        case 'whip':case 'spear':line(reach,.9);break;
+        case 'fan':this.effect('gale',p,reach,.33);break;
+        case 'umbrella':this.effect('parasol',p,reach,.28);break;
+        case 'maul':if(third)this.effect('meteor',target||point(p,p.yaw,reach*.6),3,.33);else arc();break;
+        case 'saber':if(third)line(reach,.84);else arc();break;
+        case 'duals':p.dualLeft=!p.dualLeft;arc(.16);break;
+        default:arc();
+      }
+      const sx=Math.sin(p.yaw),sz=Math.cos(p.yaw);
+      const impact=kind==='maul'&&third?(target?{x:target.x,z:target.z}:point(p,p.yaw,reach*.6)):null;
+      let chain=false;
+      for(const e of this.enemies){
+        if(e.hp<=0)continue;
+        const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);
+        const front=dx*sx+dz*sz,side=Math.abs(dx*sz-dz*sx),pad=e.type==='boss'?.85:0;
+        if(impact){if(distance(impact,e)>3+pad)continue}
+        else{
+          if(d>reach+pad)continue;
+          if(kind==='whip'||kind==='spear'||kind==='saber'&&third){
+            if(front<0||side>.9+pad)continue;
+          }else if(kind==='claw'||kind==='duals'){
+            if(e!==target)continue;
+          }else if(kind!=='umbrella'&&!(kind==='axe'&&third)&&front<(kind==='scythe'?0:kind==='buckler'?.17:.38)*d)continue;
+        }
+        let hit=dmg,extra=0;
+        if(kind==='spear'&&d>=4)hit*=1.4;
+        if(kind==='axe'&&e.hp<e.maxHp*.35)hit*=1.35;
+        if(kind==='duals'){
+          p.dualHits=p.dualTarget===e.id?(p.dualHits||0)+1:1;p.dualTarget=e.id;
+          if(p.dualHits===4){p.dualHits=0;extra+=p.atk*.9;this.effect('fire',e,1,.25)}
+        }
+        this.normalHit(e,hit,crit,extra);
+        if(kind==='maul'&&third&&e.type!=='boss'&&e.hp>0){this.interrupt(e);e.stun=Math.max(e.stun,.3)}
+        if(kind==='buckler'&&third&&e.hp>0){e.fracture=3;this.pushFoe(e,1.6)}
+        if(kind==='saber'&&third)mark(e);
+        if(kind==='whip'){
+          if(!chain&&e===target){
+            const other=near(e,3,e);chain=true;
+            if(other){this.normalHit(other,dmg*.55,crit);this.effect('thread',{x:e.x,z:e.z,yaw:angle(e,other)},.2,.18,{length:distance(e,other),kind})}
+          }
+          if(third&&e.hp>0)this.pushFoe(e,-Math.max(0,d-1.5));
+        }
+        if(kind==='fan'&&e.hp>0)this.pushFoe(e,third?-Math.max(0,d-1.75):1.45);
+        if(kind==='scythe'&&e.hp<=0&&e.type!=='boss'&&this.ticks>=(p.reapReady||0)){
+          p.hp=Math.min(p.maxHp,p.hp+5);p.reapReady=this.ticks+120;this.effect('heal',p,.66,.3,{amount:5});
+        }
+        if(kind==='claw'){
+          p.clawHits=(p.clawHits||0)+1;
+          if(p.clawHits>=6){p.clawHits=0;e.fracture=3;this.effect('reprisal',e,1,.28)}
+        }
+      }
+    }
+    fairImpact(s,e){
+      const p=this.p,kind=s.kind;
+      this.normalHit(e,s.amount,s.crit);
+      if(kind==='disc'&&!s.returning&&e.hp>0){e.mark='moon';e.markTime=4}
+      if(kind==='lamp'&&s.primary&&s.third){
+        p.hp=Math.min(p.maxHp,p.hp+6);this.effect('heal',p,.6,.3,{amount:6});
+      }
+      if(kind==='crossbow'&&s.pin&&e.type!=='boss')e.root=Math.max(e.root||0,1);
+      if(kind==='crystal'&&s.third){
+        this.effect('ice',e,2.8,.5);
+        for(const q of this.enemies)if(q.hp>0&&distance(e,q)<=2.8){q.mark='frost';q.markTime=4;q.slow=2}
+        this.fields.push({chillZone:true,x:e.x,z:e.z,r:2.8,life:120});
+      }
+      if(kind==='book'){
+        p.pageHits=((p.pageHits||0)+1)%3;
+        if(!p.pageHits)this.fields.push({star:true,x:p.x,z:p.z,life:240,phase:this.ticks*.07,dmg:p.atk*.95});
+      }
+      if(kind==='lute'&&s.third){
+        this.fields.push({x:e.x,z:e.z,r:2.5,dmg:p.atk*.75,wait:36,count:1,pose:'echo'});
+        this.effect('echo',e,2.5,.38);
+      }
+      if(kind==='bamboo'){
+        this.effect('fire',e,2,.32);
+        for(const q of this.enemies)if(q!==e&&q.hp>0&&distance(e,q)<=2)this.normalHit(q,s.amount*.55,s.crit);
+      }
+    }
+    fairField(f){
+      if(f.star){
+        const a=f.phase+(240-f.life)*.085;
+        f.x=this.p.x+1.35*Math.cos(a);f.z=this.p.z+1.35*Math.sin(a);
+        for(const e of this.enemies)if(e.hp>0&&distance(f,e)<(e.type==='boss'?1.72:.97)){
+          this.harm(e,f.dmg);this.effect('storm',f,1,.2);return false
+        }
+      }else if(f.ink){
+        for(const e of this.enemies)if(e.type!=='boss'&&e.hp>0&&!f.seen.includes(e.id)&&this.lineHit(f,e,.22)){
+          f.seen.push(e.id);e.root=Math.max(e.root||0,1);
+        }
+      }else if(f.chillZone){
+        for(const e of this.enemies)if(e.hp>0&&distance(e,f)<=f.r)e.slow=Math.max(e.slow,.12);
+      }
+      return --f.life>0;
+    }
     attack(target){
       const p=this.p, w=p.style||weapons[p.weapon];
       const n=p.attackCd<-.68?0:p.combo%3;
-      p.combo=n+1; p.swing=1; p.attackCd=w.cd[n]*p.haste*(p.set4===0?.85:1)*(p.drum>0?.65:1);
+      p.combo=n+1; p.swing=1; p.attackCd=w.cd[n]*p.haste*(hasSet(p,0)?.85:1)*(p.drum>0?.65:1)/(p.swiftUntil>this.ticks?1.25:1);
+      const crit=this.rollBasic();
       if(target)p.yaw=angle(p,target);
       const damage=p.atk*(p.focus>0?1.35:1)*w.power[n]*(n===2&&p.talents?.pounce?1.28:1);
       const family=w.family;
-      if(n===2&&p.set4===2)this.fields.push({x:p.x,z:p.z,r:4,pose:'fire',mine:true,life:420,dmg:p.atk*2,count:1});
-      if(family==='fan'){
+      if(n===2&&hasSet(p,2))this.fields.push({x:p.x,z:p.z,r:4,pose:'fire',mine:true,life:420,dmg:p.atk*2,count:1});
+      if(w.fair)this.fairAttack(w,target,n,damage,crit);
+      else if(family==='fan'){
         this.effect('gale',p,w.reach,.35);
         for(const e of this.enemies)if(distance(p,e)<=w.reach&&Math.cos(angle(p,e)-p.yaw)>.35){
-          this.harm(e,damage*.92);this.pushFoe(e,n===2?2:-1);
+          this.normalHit(e,damage*.92,crit);this.pushFoe(e,n===2?2:-1);
         }
       }else if(p.weapon==='staff'){
         if(n===2&&family==='staff'&&target){
           this.effect('ice',target,3,.5);
           for(const e of this.enemies)if(distance(target,e)<=3)e.slow=2;
         }
-        this.shoot(p,p.yaw,19,damage,{friendly:true,pierce:w.family==='bow'?2:n===2?3:1,splash:w.family==='fan'?2:0,life:.57});
+        this.shoot(p,p.yaw,19,damage,{friendly:true,...(p.crit||hasSet(p,7)||p.petId==='fairFrog'?{ordinary:true,crit}:{}),pierce:w.family==='bow'?2:n===2?3:1,splash:w.family==='fan'?2:0,life:.57});
       }else{
         this.effect('slash',p,w.reach,.23,{combo:n+1});
         const hammer=p.weapon==='hammer';
@@ -392,7 +575,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
           if(e.hp<=0 || distance(p,e)>w.reach+(e.type==='boss' ? .85 : 0))continue;
           if(n!==2 && Math.cos(angle(p,e)-p.yaw)<(hammer?-.23:.18))continue;
           const extra=hammer ? this.detonate(e,'frost') : 0;
-          this.harm(e,damage*(family==="spear"&&distance(p,e)>2.4?1.4:1)*(target===e ? 1 : hammer ? .74 : .57)+extra);
+          this.normalHit(e,damage*(family==="spear"&&distance(p,e)>2.4?1.4:1)*(target===e ? 1 : hammer ? .74 : .57),crit,extra);
           if(!hammer&&family!=="spear" && e.hp>0){e.mark='moon';e.markTime=4}
           if(hammer && n===2 && e.type!=='boss')e.stun=Math.max(e.stun,.23);
           if(hammer&&n===2)e.fracture=3;
@@ -437,6 +620,7 @@ ward(n,t=5){
       }
       for(let i=this.fields.length-1;i>=0;i--){
         const f=this.fields[i],e=f.target?this.enemies.find(q=>q.id===f.target):null;
+        if(f.star||f.ink||f.chillZone){if(!this.fairField(f))this.fields.splice(i,1);continue}
         const at=f.follow?p:e||f;
         if(f.target&&!e&&f.single){this.fields.splice(i,1);continue}
         if(e){f.x=e.x;f.z=e.z}
@@ -459,6 +643,9 @@ ward(n,t=5){
       this.origin=k;
       p.skill=k;p.cast=1;p.ki-=a.ki;slot.cd=a.cd;p.skillCd=slot.cd;
       p.invuln=Math.max(.15,p.invuln);
+      if(hasSet(p,5)&&p.aidCd>0&&this.ticks>=(p.cloudReady||0)){
+        p.aidCd=Math.max(0,p.aidCd-1.5);p.cloudReady=this.ticks+240;this.effect('bloom',p,1,.24);
+      }
       const dmg=p.atk*p.bonus*a.power*(1+.2*(slot.rank-1));
       const pool=this.enemies.filter(e=>e.hp>0&&distance(p,e)<=a.r).sort((e,f)=>distance(p,e)-distance(p,f));
       const first=pool[0],far=pool.at(-1);
@@ -571,6 +758,8 @@ ward(n,t=5){
         this.dashBuffer=0;
         if(norm>.1)p.yaw=Math.atan2(dx,dz);
         p.dashCd=p.dashDelay;p.dashTime=.24;p.invuln=.38;
+        if(hasSet(p,7))p.sailUntil=this.ticks+120;
+        if(p.style?.fair&&p.style.family==='bow')p.splitArrow=true;
         this.effect('dash',p,1.1,.28);
       }
       p.dashing=p.dashTime>0;
@@ -618,6 +807,135 @@ ward(n,t=5){
       if(dashFinished&&p.talents?.ripple)this.pulse('ripple',p,2.8,p.atk*1.05);
       p.ki=Math.min(p.maxKi,p.ki+dt*1.8);
     }
+    // Conditional helpers keep their charge until the player can benefit.
+    fairCompanion(id){
+      const p=this.p,pet=this.pet,now=this.ticks;
+      if(pet.cd>0||this.state!=='fight'||p.hp<=0)return;
+      const target=this.closest(pet),inReach=target&&distance(pet,target)<=10;
+      if(target)pet.yaw=angle(pet,target);
+      const cool=fairPets[fairPetIndex[id]][4];
+      let at=pet,fx='bloom',r=1.12;
+      const valid=e=>e.hp>0&&distance(pet,e)<=10;
+      const victim=rank=>{
+        let best=null;
+        for(const e of this.enemies)if(valid(e)&&(!best||rank(e)>rank(best)))best=e;
+        return best;
+      };
+      switch(id){
+        case 'fairBun':
+          if(p.hp>=p.maxHp)return;
+          r=Math.min(12,p.maxHp-p.hp);p.hp+=r;
+          this.effect('heal',p,.55,.32,{amount:Math.ceil(r)});r=1.2;break;
+        case 'fairMoth':
+          if(!inReach)return;at=target;fx='ice';r=2.8;
+          for(const e of this.enemies)if(e.hp>0&&distance(e,at)<=r){e.mark='frost';e.markTime=4;e.slow=Math.max(2,e.slow)}
+          break;
+        case 'fairQuill':{
+          if(!inReach||distance(pet,target)>6.5)return;
+          const volley=++this.id;
+          for(let i=0;i<6;i++)this.shoot(pet,pet.yaw+i*tau/6,14,p.atk*.45,{friendly:true,volley,life:.48,quill:true});
+          fx='reprisal';break;
+        }
+        case 'fairGecko':{
+          const e=victim(q=>(q.type==='boss'?100:q.elite?50:0)-distance(q,pet));
+          if(!e)return;
+          this.fields.push({target:e.id,source:'pet',single:true,dmg:p.atk*.35,wait:60,count:4});
+          at=e;fx='venom';break;
+        }
+        case 'fairPanda':{
+          let blocked=0;
+          for(const shot of this.shots)if(!shot.friendly&&shot.life>0&&distance(p,shot)<=3&&blocked<3){shot.life=0;blocked++}
+          if(!blocked)return;
+          this.report.blocked=(this.report.blocked||0)+blocked;
+          at=p;r=3;fx='mirror';break;
+        }
+        case 'fairSwift':
+          if(!target||distance(p,target)>(p.style||weapons[p.weapon]).reach+(target.type==='boss'?.85:0))return;
+          p.swiftUntil=now+180;fx='gale';break;
+        case 'fairSprig':{
+          if(!inReach)return;
+          let n=0;
+          for(const e of this.enemies)if(valid(e)){
+            if(e.type==='boss')e.sapUntil=now+120;
+            else if(n<3){e.root=Math.max(1.5,e.root||0);n++}
+            else continue;
+            this.effect('bloom',e,.74,.36);
+          }
+          break;
+        }
+        case 'fairKoi':{
+          const slot=p.deck.reduce((a,c)=>c.cd>a.cd?c:a);
+          if(slot.cd<=0)return;slot.cd=Math.max(0,slot.cd-1.5);p.skillCd=p.deck[0].cd;fx='ice';break;
+        }
+        case 'fairDragon':
+          if(!inReach)return;
+          for(const e of this.enemies)if(valid(e)&&Math.cos(angle(pet,e)-pet.yaw)>.56){
+            this.fields.push({burn:true,target:e.id,source:'pet',single:true,dmg:p.atk*.4,wait:60,count:3});
+            this.effect('fire',e,1,.33);
+          }
+          fx='fire';break;
+        case 'fairPup':
+          if(this.secretTrail?.claimed||this.training)return;
+          p.scout=5;fx='ripple';break;
+        case 'fairPinkbat':
+          if(!inReach)return;
+          this.shoot(pet,pet.yaw,18,p.atk*.8,{friendly:true,track:target.id,kind:'pinkbat',life:1.15});fx='moon';break;
+        case 'fairBee':
+          if(p.ki>=p.maxKi*.5)return;
+          p.ki=Math.min(p.maxKi,p.ki+10);fx='storm';break;
+        case 'fairSquid':{
+          let n=0;
+          for(const e of this.enemies)if(e.type==='archer'&&valid(e)&&n++<3){
+            this.interrupt(e);e.stun=Math.max(e.stun,2);this.effect('venom',e,.87,.35)
+          }
+          if(!n)return;fx='venom';break;
+        }
+        case 'fairSeal':
+          if(!inReach)return;
+          if(target.type==='boss'){target.mark='frost';target.markTime=4}
+          else{this.interrupt(target);target.stun=Math.max(target.stun,1.5)}
+          at=target;fx='ice';break;
+        case 'fairPotcrab':
+          at=victim(e=>e.hp);
+          if(!at)return;
+          at.fracture=Math.max(at.fracture||0,3);fx='meteor';break;
+        case 'fairRam':
+          if(!target||distance(p,target)>4)return;
+          if(target.type==='boss'){this.origin='pet';this.harm(target,p.atk*1.1);this.origin=null}
+          else this.pushFoe(target,2);
+          at=target;fx='gale';break;
+        case 'fairPhoenix':
+          if(p.phoenixUsed||p.hp>=p.maxHp*.2)return;
+          p.phoenixUsed=true;this.ward(45,5);fx='fire';at=p;r=1.6;break;
+        case 'fairOtter':return; // triggered by the world drops, including secret-trail rewards
+        case 'fairFrog':
+          if(!inReach)return;
+          p.cheerUntil=now+180;p.cheerNext=now;fx='echo';break;
+        case 'fairGhost':{
+          const decoy=point(p,p.yaw+Math.PI/2,2.7);
+          if(this.routeVersion===1)W.keep(this.map,decoy);else this.arenaLimit(decoy,15);
+          let n=0;
+          for(const e of this.enemies)if(e.type!=='boss'&&valid(e)&&n<4){
+            e.lureUntil=now+120;n++;
+          }
+          if(!n)return;
+          this.decoy={x:decoy.x,z:decoy.z,until:now+120};fx='veil';at=decoy;break;
+        }
+        default:return;
+      }
+      pet.cd=id==='fairPhoenix'?601:cool;pet.swing=1;
+      this.effect(fx,at,r,.29);
+    }
+    gatherDrop(at,count){
+      const h=this.pet;
+      if(!h||this.p.petId!=='fairOtter'||h.cd>0||!count||distance(this.p,at)>6)return 0;
+      const n=Math.min(count,5);
+      h.cd=4;h.swing=1;h.yaw=angle(h,at);
+      this.report.petUses++;
+      this.report.fetched=(this.report.fetched||0)+n;
+      this.effect('ripple',at,.96,.25);
+      return n;
+    }
     companion(){
       const pet=this.pet;
       if(!pet)return;
@@ -625,8 +943,9 @@ ward(n,t=5){
       const loc=point(this.p,this.p.yaw+2.34,1.65);
       pet.x+=(loc.x-pet.x)*.096; pet.z+=(loc.z-pet.z)*.096;
       if(this.routeVersion===1){if(!globalThis.SecretTrail?.keep(this,pet,.25))W.keep(this.map,pet,.25)}else confine(pet,16.8);
-      pet.cd-=dt;pet.swing=Math.max(0,pet.swing-dt/.32);
+      pet.cd=Math.max(0,pet.cd-dt);pet.swing=Math.max(0,pet.swing-dt/.32);
       const id=this.p.petId;
+      if(Object.hasOwn(fairPetIndex,id)){this.fairCompanion(id);return}
       if(pet.cd<=0&&['bat','turtle','fish'].includes(id)){
         pet.cd=id==='fish'?6:8;
         if(id==='bat')this.p.scout=7;
@@ -662,29 +981,67 @@ ward(n,t=5){
       }
     }
     projectiles(){
+      const p=this.p;
       for(const s of this.shots){
+        if(s.life<=0)continue;
         previous(s);
-        s.x+=dt*Math.sin(s.yaw)*s.speed;s.z+=dt*Math.cos(s.yaw)*s.speed;s.life-=dt;
+        if(s.track){
+          const prey=this.enemies.find(e=>e.id===s.track&&e.hp>0);
+          if(prey)s.yaw=angle(s,prey);
+        }
+        if(s.returning){
+          if(distance(s,p)<.53){
+            if(s.kind==='pinkbat'&&p.hp>0){p.hp=Math.min(p.maxHp,p.hp+6);this.effect('heal',p,.7,.3,{amount:6})}
+            s.life=0;continue;
+          }
+          s.yaw=angle(s,p);
+        }
+        const stride=Math.min(s.travel??Infinity,dt*s.speed);
+        s.x+=stride*Math.sin(s.yaw);s.z+=stride*Math.cos(s.yaw);s.life-=dt;
+        if(s.kind==='disc'&&!s.returning)s.travel=Math.max(0,s.travel-stride);
         if(!s.friendly){
-          if(distance(this.p,s)<s.r+.47){this.hurt(s.amount);s.life=0}
+          if(distance(p,s)<s.r+.47){
+            if(p.style?.family==='umbrella'&&p.guarding&&p.guardTime<.23&&this.ticks>=(p.reflectReady||0)&&!p.invuln){
+              const e=this.closest();
+              s.yaw=e?angle(s,e):s.yaw+Math.PI;s.speed=16;s.life=1.05;s.friendly=true;s.kind='reflected';
+              p.reflectReady=this.ticks+180;
+              this.effect('parasol',p,1.2,.22);this.hurt(0);
+            }else{this.hurt(s.amount);s.life=0}
+          }
           continue;
         }
+        if(s.kind==='pinkbat'&&s.returning)continue;
         for(const e of this.enemies){
-          if(e.hp<=0 || s.passed.includes(e.id) || distance(e,s)>s.r+(e.type==='boss'?1.45:.69))continue;
+          if(e.hp<=0||s.passed.includes(e.id)||distance(e,s)>s.r+(e.type==='boss'?1.45:.69))continue;
+          if(s.quill){
+            if(e.volley!==s.volley){e.volley=s.volley;e.quills=0}
+            if(e.quills>=2)continue;
+            e.quills++;
+          }
           this.origin=s.origin;
-          this.harm(e,s.amount);s.passed.push(e.id);
+          if(s.basic)this.fairImpact(s,e);
+          else if(s.ordinary)this.normalHit(e,s.amount,s.crit);
+          else this.harm(e,s.amount);
+          s.passed.push(e.id);
           if(s.splash){
             this.effect('ice',e,s.splash,.24);
-            for(const other of this.enemies) if(other!==e&&distance(e,other)<s.splash)this.harm(other,s.amount*.7);
+            for(const other of this.enemies)if(other!==e&&distance(e,other)<s.splash){
+              if(s.ordinary)this.normalHit(other,s.amount*.7,s.crit);
+              else this.harm(other,s.amount*.7);
+            }
           }
           this.origin=null;
+          if(s.kind==='pinkbat'){s.returning=true;s.track=0;s.life=1.25;break}
           if(s.passed.length>=(s.pierce||1)){s.life=0;break}
         }
+        if(s.kind==='disc'&&!s.returning&&(s.travel<1e-6||s.life<=0||this.routeVersion===1&&!W.walkable(this.map,s.x,s.z))){
+          s.returning=true;delete s.travel;s.passed.length=0;s.amount*=.65;s.speed=21;s.life=1.15;
+        }
       }
-      this.shots=this.shots.filter(s=>s.life>0&&(this.routeVersion===1?
-        W.walkable(this.map,s.x,s.z):Math.hypot(s.x,s.z)<18));
+      this.shots=this.shots.filter(s=>s.life>0&&(s.returning||(this.routeVersion===1?
+        W.walkable(this.map,s.x,s.z):Math.hypot(s.x,s.z)<18)));
     }
-    telegraph(e){
+    telegraph(e,target=this.p){
       const boss=e.type==='boss',angry=boss&&e.hp<e.maxHp*.5;
       if(boss&&this.variant)return this.planVariant(e);
       const patterns=[
@@ -717,7 +1074,7 @@ ward(n,t=5){
           for(let j=0;j<(angry?5:3);j++)circle(point(this.p,j*tau/(angry?5:3)+e.yaw,4.6),1.85);
           break;
         case 'soldier':circle(point(e,e.yaw,1.12),1.56);break;
-        case 'slime':circle(this.p,1.68);break;
+        case 'slime':circle(target,1.68);break;
         case 'brute':circle(e,3.2);break;
       }
       e.plan=plan;
@@ -727,7 +1084,7 @@ ward(n,t=5){
     }
     release(e){
       if(e.type==='boss'&&this.variant)return this.releaseVariant(e);
-      const damage=e.damage*(e.weak>0?.7:1);
+      const damage=e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1);
       const {name,areas}=e.plan;
       const main=areas[0],p=this.p;
       e.plan=null;e.wind=0;e.swing=1;
@@ -735,7 +1092,7 @@ ward(n,t=5){
       if(name==='summon'&&this.enemies.length<5)this.squad();
       if(name==='forked'){
         const d=distance(p,e),y=angle(e,p);
-        if(areas.some(q=>Math.abs(d*Math.sin(y-q.yaw))<=q.r && d*Math.cos(y-q.yaw)>=0&&d*Math.cos(y-q.yaw)<=q.length))this.hurt(e.damage);
+        if(areas.some(q=>Math.abs(d*Math.sin(y-q.yaw))<=q.r && d*Math.cos(y-q.yaw)>=0&&d*Math.cos(y-q.yaw)<=q.length))this.hurt(e.damage*(e.sapUntil>this.ticks?.9:1));
         else e.stun=1.6;
         return;
       }
@@ -788,10 +1145,11 @@ ward(n,t=5){
       e.wind=0;
       if(e.stun>0)return;
       e.cd-=dt*(e.slow ? .58 : 1);
-      e.yaw=angle(e,this.p);
-      const d=distance(e,this.p);
+      const target=e.lureUntil>this.ticks&&this.decoy?.until>this.ticks?this.decoy:this.p;
+      e.yaw=angle(e,target);
+      const d=distance(e,target);
       if(e.cd<=0 && d<=e.reach){
-        this.telegraph(e);return;
+        this.telegraph(e,target);return;
       }
       const ideal=e.type==='archer'?6.3:e.type==='boss'?2.34:e.type==='slime'?2.7:1.46;
       let scale=d>ideal?1:d<ideal-.45?-.48:0;
@@ -867,7 +1225,7 @@ ward(n,t=5){
         if(!f.sweep || f.life>1e-9)continue;
         f.life=0;
         this.effect('blast',{x:f.x,z:this.p.z},f.r,.28);
-        if(Math.abs(this.p.x-f.x)<=f.r && this.p.z>=f.z && this.p.z<=f.z+f.length)this.hurt(boss.damage);
+        if(Math.abs(this.p.x-f.x)<=f.r && this.p.z>=f.z && this.p.z<=f.z+f.length)this.hurt(boss.damage*(boss.sapUntil>this.ticks?.9:1));
       }
     }
     step(input={}){
@@ -1030,20 +1388,20 @@ initVariant(id){
       if(name==='splitFire'){
         for(const a of areas)if(a.length)this.hotLines.push({...a,life:phase?162:126});
         const parry=hit&&p.guarding&&p.guardTime<=.23;
-        if(hit)this.hurt(e.damage*(e.weak>0?.7:1));
+        if(hit)this.hurt(e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1));
         if(parry){e.fracture=5;this.opening(e,3.6,'parry')}
         else this.opening(e,1.45,'core');
       }else if(name==='dim'){
         this.dark=true;
         for(const q of this.lamps)q.lit=true;
         for(const a of areas)this.lamps[a.index].lit=false;
-        if(hit)this.hurt(e.damage*.7);
+        if(hit)this.hurt(e.damage*.7*(e.sapUntil>this.ticks?.9:1));
       }else{
         const a=areas[0],end=this.arenaLimit(point(a,a.yaw,a.length),15.5);
         const traveled={...a,length:distance(a,end),yaw:angle(a,end)};
         const lit=this.lamps.some(q=>q.lit&&this.lineHit(traveled,q,1.25));
         if(lit)this.finishLights(e,'lure');
-        else if(hit)this.hurt(e.damage*(e.weak>0?.7:1));
+        else if(hit)this.hurt(e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1));
         e.x=end.x;e.z=end.z;
         this.effect('dash',e,1.6,.26);
       }
@@ -1052,6 +1410,9 @@ prepare(loadout={}){
       const p=this.p;
       this.fields=[];this.ticks=0;this.detonations=0;
       p.set4=loadout.set4??-1;p.style=loadout.style||null;
+      if(loadout.kitIds)p.kitIds={...loadout.kitIds};
+      if(loadout.setMask!=null)p.setMask=loadout.setMask;
+      if(loadout.crit){p.crit=Math.min(55,loadout.crit);p.critSeed=((this.seed^0xa8743eb9)>>>0)||1}
       p.aid=loadout.aid||'ward';p.aidCd=0;
       const key=loadout.opening||p.skill;
       p.deck=[{id:arts[key]?key:'storm',rank:1,cd:p.skillCd||0}];
@@ -1067,7 +1428,7 @@ prepare(loadout={}){
       this.left=wave===10?1:500;
       this.group=0;this.rally=false;
       if(this.routeZone!==old||wave===10){
-        this.enemies=[];this.shots=[];this.effects=[];this.fields=[];
+        this.enemies=[];this.shots=[];this.effects=[];this.fields=[];delete this.decoy;
         if(this.map===3&&wave===10)this.lamps=[-4,4].map(x=>({x:this.town().x+x,z:this.town().z,lit:true}));
         this.squad();
         if(wave===10&&this.variant){

@@ -1,7 +1,7 @@
 'use strict';
 
 const bindings={KeyQ:'aid',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',KeyL:'guard',Space:'dash'};
-const audioEvents={slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
+const audioEvents={thread:'attack',inkPath:'dash',parasol:'guard',slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;
   if(action==='aid')command.aid=true;
@@ -130,8 +130,9 @@ function hud(){
 
   let sideTip=globalThis.SecretTrail?.message(b)||'',hint=$('#combatCue');
   if(p.scout>0&&!b.secretTrail?.claimed){
-    const target=SecretTrail.next(b);
-    sideTip='Dấu chân · '+Math.ceil(Math.hypot(p.x-target.x,p.z-target.z))+' m';
+    const pup=p.petId==='fairPup',gate=pup&&SecretTrail.depth(b)<11;
+    const target=gate?SecretTrail.routes[b.map].gate:SecretTrail.next(b);
+    sideTip=pup&&!SecretTrail.enabled(b)?'Đường rương mở ở đợt 4':(gate?'Lối tới rương':'Dấu chân')+' · '+Math.ceil(Math.hypot(p.x-target.x,p.z-target.z))+' m';
   }
   if(sideTip&&b.time>cueUntil){if(hint.textContent!==sideTip)hint.textContent=sideTip;hint.hidden=false}
   else hint.hidden=b.time>cueUntil;

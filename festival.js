@@ -2,6 +2,7 @@
 const lanternIcon='<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#4c1928" stroke-width="3" stroke-linejoin="round"><path d="M23 14 Q32 -5 41 14 M32 45 V61" fill="none"/><rect x="18" y="9" width="28" height="43" rx="4" fill="#ffce5b"/><rect x="8" y="15" width="48" height="31" rx="13" fill="#ed4352"/><ellipse cx="32" cy="30" rx="13" ry="16" fill="#ff8550" stroke="#9d273b" stroke-width="2"/></g><g fill="#ffef9d"><path d="M27 51 H37 L39 62 32 60 25 62Z M19 37 Q18 28 25 24 L30 29 H34 L39 24 Q46 28 45 37 Q32 45 19 37"/><circle cx="16" cy="24" r="3"/></g><path stroke="#522142" stroke-width="3" d="M27 32 v4 M37 32 v4"/></svg>';
 
 function festivalPair(p,fallback='Xem liên chiêu trong Tạm dừng → Cách chơi'){
+  if(p.style?.family==='disc'&&p.skill==='storm')return 'Nguyệt Lôi · Phi luân lượt đi gắn dấu, dùng Ấn Lôi trong 4 giây';
   if(p.weapon==='blade'&&p.skill==='storm')return 'Nguyệt Lôi · Đánh dấu bằng kiếm, rồi dùng Ấn Lôi';
   if(p.weapon==='hammer'&&p.skill==='ice')return 'Băng Chấn · Dùng Bão Tuyết, rồi giáng búa';
   return fallback;

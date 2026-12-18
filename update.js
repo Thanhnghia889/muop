@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.8.3","notes":["Khi chạy và đánh ra sau, Mướp ngoái đầu và xoay vai theo nhát đánh rồi nhìn lại hướng chạy.","Đồ rơi và bay về túi kèm tiếng kim loại nhẹ. Biểu tượng mờ trong 5 giây. Vào Tạm dừng → Cài đặt để xem đồ đã nhặt trong trận."]};
+  const build = {"version":"2.9.0","notes":["Hội chợ Linh Khí có 20 vũ khí, 40 trang bị thuộc 4 bộ và 20 pet. Vào Tiệm → Mới để xem hoặc dùng Túi thử để mua thử.","So sánh HP, Ki, công, thủ và chí mạng trong Chỉ số. Ghép 2 hoặc 4 món cùng bộ để nhận thưởng. Tiến độ và trận đang chơi được giữ nguyên."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

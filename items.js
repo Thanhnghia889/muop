@@ -41,9 +41,10 @@ const collections=[
 ];
 const setHints=['Đánh nhanh 15%','Đỡ chuẩn phản 160%','Đòn ba đặt bẫy','Nổ Trăng thêm 100%'];
 const setOf={},pic={};
+function displayN(v){return String(Math.round(v*100)/100).replace('.',',')}
 function statText(obj){
- const label={hp:'HP',ki:'Ki',atk:'công',def:'% thủ',speed:'m/s'};
- return Object.entries(obj).map(([k,v])=>(v>0?'+':'')+(k==='def'?Math.round(v*100):v)+' '+label[k]).join(' · ');
+ const label={hp:'HP',ki:'Ki',atk:'công',def:'thủ',crit:'chí mạng',speed:'m/s'};
+ return Object.entries(obj).map(([k,v])=>(v>0?'+':'')+displayN(k==='def'?v*100:v)+(['crit','def'].includes(k)?'%':'')+' '+label[k]).join(' · ');
 }
 const makePaths={
  pants:'M11 5H37L40 42H27L24 21L21 42H8Z',glove:'M14 41L5 23Q4 16 10 18L14 21V9Q17 4 20 9V6Q23 1 26 6V8Q31 4 32 10V13Q38 8 38 16L34 41Z',
@@ -98,6 +99,7 @@ for(const [id,name] of Object.entries({bat:'Dơi Chuông',turtle:'Rùa Bánh Ú'
 items.lynx=['Linh Miêu','pet',1,'','gold',145,{ki:6},'fox'];
 items.mole=['Chuột Chũi','pet',2,'','gold',150,{hp:15},'fox'];
 for(const [id,note] of Object.entries(pets)){
+ if(id.startsWith("fair"))continue;
  items[id][3]=note+' · '+statText(items[id][6]);
  if(!pic[id]&&!art[id]&&!['jadefox','sunowl','frostfox'].includes(id))pic[id]='fox';
 }
@@ -124,7 +126,71 @@ const relicPaths={
  wildfire:['M24 4 40 14 42 31 32 43H16L6 31 8 14Z','M21 41Q8 33 16 18L23 26Q29 19 27 10Q43 25 35 37Z','M19 36Q18 30 24 27 31 30 29 36L24 39Z'],
  snowflower:['M3 24 11 17 10 10 17 11 24 3 31 11 38 10 37 17 45 24 37 31 38 38 31 37 24 45 17 37 10 38 11 31Z','M24 11 37 24 24 37 11 24Z','M15 24H33 M24 15V33 M18 18 30 30 M30 18 18 30']
 };
+// Hội chợ Linh Khí. Giữ nguyên mã cũ, kể cả khi tên gọi cùng một họ.
+const fairArms=[
+  ["fairDisc","Phi Luân Trăng Non","Phi luân","disc","blade","storm",6.6,430,102,{"crit":6},"Lượt đi gắn dấu Trăng 4 giây. Lượt về gây 65% sát thương. Dùng Ấn Lôi để kích nổ dấu.","#18bbad"],
+  ["fairBuckler","Khiên Lò Rèn","Khiên","buckler","hammer","crush",3.3,580,176,{"atk":4},"Đòn ba đẩy lính và phá giáp 3 giây. Địa Chấn tiêu dấu phá giáp để đánh gấp đôi.","#74374a"],
+  ["fairWhip","Xích Chớp Tía","Roi xích","whip","blade","fork",5.1,480,147,{"crit":5,"atk":2},"Đòn ba kéo lính về gần. Sét nảy từ địch đầu sang một địch khác trong 3 m, gây 55% sát thương.","#904cd8"],
+  ["fairLamp","Đèn Mật Ong","Đèn phép","lamp","staff","bloom",8,560,107,{"ki":16},"Hai đốm lửa bám địch. Nếu cùng trúng một địch, đốm sau chỉ gây 60% sát thương. Đòn ba hồi 6 HP.","#ffb22a"],
+  ["fairSaber","Kiếm Trúc Xanh","Kiếm","saber","blade","moon",3.1,310,108,{"atk":3},"Chém chéo hai nhịp rồi đâm thẳng. Đòn ba xuyên hàng và gắn dấu Trăng 4 giây.","#22aa82"],
+  ["fairDuals","Song Đao Hỏa Vũ","Song đao","duals","blade","twin",2.7,270,84,{"crit":7},"Hai tay đánh luân phiên. Trúng cùng mục tiêu 4 lần liên tiếp gây thêm 90% công.","#e34b29"],
+  ["fairMaul","Búa Nắng Hạ","Búa","maul","hammer","fracture",3.6,620,184,{"hp":26},"Đòn ba nện đất tạo sóng tròn bán kính 3 m, ngắt thế lấy đà của lính.","#a47638"],
+  ["fairSpear","Thương Lá Ngọc","Thương","spear","blade","lance",5.2,450,139,{"atk":3,"ki":6},"Đâm xuyên một hàng. Nếu địch cách Mướp từ 4 m, đầu thương gây thêm 40% sát thương.","#45b071"],
+  ["fairBow","Cung Anh Đào","Cung","bow","staff","rail",10,510,152,{"crit":6},"Mũi tên xuyên hai mục tiêu. Sau khi né, phát kế tiếp tách thành ba mũi hình quạt.","#e65f7a"],
+  ["fairCrossbow","Nỏ Bánh Răng","Nỏ","crossbow","staff","ambush",8.8,390,115,{"atk":4},"Cứ ba phát lại phóng một tên móc, ghim lính đầu tiên tại chỗ trong 1 giây.","#5079a5"],
+  ["fairCrystal","Trượng Thạch Anh","Trượng","crystal","staff","shard",7.6,440,129,{"ki":18},"Đòn ba tạo vùng lạnh 2 giây và gắn Sương. Vỡ Tuyết kích nổ dấu trên mục tiêu.","#9345d3"],
+  ["fairFan","Quạt Đuôi Công","Quạt","fan","blade","fan",5.8,460,122,{"ki":12,"def":0.02},"Mở quạt đẩy lính ra xa. Khép quạt ở đòn ba để gom chúng vào giữa luồng gió.","#21b4bb"],
+  ["fairScythe","Liềm Tím Hoàng Hôn","Liềm","scythe","hammer","crescent",4.1,540,160,{"atk":4},"Lưỡi liềm quét nửa vòng. Hạ lính bằng đòn thường hồi 5 HP, tối đa một lần mỗi 2 giây.","#8c59dd"],
+  ["fairClaw","Vuốt Hổ Lửa","Quyền trảo","claw","blade","roar",2.35,250,79,{"crit":8},"Mỗi đòn trúng tích một vuốt. Đủ 5 vuốt, đòn kế tiếp xé giáp trong 3 giây.","#d14220"],
+  ["fairBook","Sách Sao Đêm","Sách phép","book","staff","orbit",7,520,128,{"ki":20},"Mỗi 3 đòn trúng tạo một sao hộ thân trong 4 giây. Sao vỡ khi chạm địch và gây 95% công.","#2854b9"],
+  ["fairUmbrella","Ô Đào Đỏ","Ô giấy","umbrella","hammer","mirror",3.7,470,125,{"def":0.04},"Xoay ô đánh quanh thân. Đỡ đúng lúc hất ngược một viên đạn về phía địch. Hồi sau 3 giây.","#ee4845"],
+  ["fairLute","Đàn Trăng Rằm","Đàn nguyệt","lute","staff","echo",6.2,490,113,{"ki":14,"hp":10},"Nốt thứ ba vang lại sau 0,6 giây tại nơi trúng, gây 75% công trong vòng 2,5 m.","#ed8045"],
+  ["fairBamboo","Pháo Hội Xuân","Pháo trúc","bamboo","staff","mine",8.4,730,196,{"atk":5},"Đạn nổ trong vòng 2 m. Địch ngoài tâm vụ nổ nhận 55% sát thương, không trúng hai lần.","#56a860"],
+  ["fairAxe","Rìu Song Nguyệt","Rìu","axe","hammer","execute",3.85,600,168,{"hp":18,"atk":2},"Đòn ba xoay đủ vòng. Lưỡi rìu gây thêm 35% sát thương lên địch dưới 35% HP.","#91a5bd"],
+  ["fairBrush","Bút Mực Tím","Bút lông","brush","staff","snare",6.8,480,120,{"ki":16},"Đòn ba vẽ vệt mực 3 giây. Lính bước qua bị giữ chân 1 giây, mỗi con chỉ một lần.","#9a5abf"]
+];
+const fairSets=[
+  ["Hổ Rừng","Chí mạng",{"crit":6},{"atk":3},"Chí mạng hồi 5 Ki, tối đa một lần mỗi giây.",[{"def":0.13},{"hp":28},{"crit":5},{"hp":14},{"crit":6},{"hp":17},{"atk":2},{"def":0.03},{"ki":8},{"crit":4}]],
+  ["Mây Thêu","Phép thuật",{"ki":14},{"atk":3},"Dùng chiêu rút 1,5 giây chờ phụ trợ. Hồi sau 4 giây.",[{"def":0.12},{"hp":23},{"atk":2},{"ki":9},{"ki":12},{"ki":10},{"crit":4},{"def":0.03},{"hp":17},{"ki":10}]],
+  ["Vảy Rồng","Chống chịu",{"hp":30},{"def":0.05},"Mất HP nhận khiên 24 trong 4 giây. Hồi sau 10 giây.",[{"def":0.17},{"hp":35},{"def":0.03},{"hp":20},{"hp":22},{"def":0.04},{"ki":11},{"def":0.04},{"hp":24},{"atk":2}]],
+  ["Hải Yến","Đánh sau lướt",{"atk":3},{"crit":6},"Trong 2 giây sau lướt, đòn thường đầu trúng địch mạnh hơn 55%.",[{"def":0.12},{"hp":24},{"atk":3},{"ki":10},{"crit":4},{"hp":16},{"atk":2},{"crit":3},{"def":0.03},{"ki":9}]]
+];
+const fairSlots=['armor','pants','glove','boot','ring','helm','neck','cape','belt','charm'];
+Object.assign(slots,{helm:'Mũ',neck:'Dây chuyền',cape:'Áo choàng',belt:'Thắt lưng',charm:'Bùa'});
+const fairArt=Object.create(null);
+const fairMoney=['gold','gem','ruby'],fairPalette=[['#ffbc29','#ab391f'],['#f5d6ff','#8a49bf'],['#ffd560','#137653'],['#cef5ff','#2d70b4']];
+for(const [i,[id,name,label,family,base,opening,reach,ms,ratio,m,trait,tint]] of fairArms.entries()){
+  const t=ms/1000,p=ratio/100,tier=[1,1,2,1,1,2,2,1,2,3,2,1,3,2,3,2,2,3,2,1][i];
+  armory[id]={id,fair:true,family,label,reach,opening,trait,cd:[t,t*1.05,t*1.35],power:[p,p*1.12,p*1.56]};
+  const info=arts[opening].name+' · '+statText(m)+' · '+displayN(reach)+' m · '+ms+' ms · '+ratio+'% công. '+trait;
+  items[id]=[name,'weapon',tier,info,fairMoney[tier-1],[285,38,16][tier-1],m,base];
+  gearTone[id]=['#ffe287',tint];fairArt[id]=i;
+}
+for(const [i,[name,role,pair,full,note,parts]] of fairSets.entries()){
+ const index=collections.length;collections.push([name,pair,full]);setHints.push(note);
+ for(const [j,k] of fairSlots.entries()){
+  const id='fairSet'+i+'x'+j,m=parts[j],tier=[2,1,2,1,3,1,2,2,1,3][j];
+  items[id]=[slots[k]+' '+name,k,tier,statText(m)+' · '+role+' · Thưởng ở 2 và 4 món',j===4||j===9?'ruby':j===3||j===6?'gem':'gold',[325,195,235,24,12,215,28,310,185,10][j],m,k==='armor'?'chain':k];
+  gearTone[id]=fairPalette[i];setOf[id]=index;fairArt[id]=20+10*i+j;
+ }
+}
+for(const [i,[id,name,job,m,cd,note,base,tint]] of TamGioi.fairPets.entries()){
+  const tier=[1,2,1,2,3,1,1,3,3,1,2,1,2,2,3,1,3,2,1,3][i];
+  items[id]=[name,'pet',tier,job+' · '+statText(m)+' · '+(id==='fairPhoenix'?'Một lần mỗi trận':'Hồi '+cd+' giây')+'. '+note,fairMoney[tier-1],[245,32,15][tier-1],m,base];
+  gearTone[id]=['#ffe795',tint];fairArt[id]=60+i;
+}
+function setCounts(equip){
+ const counts=collections.map(()=>0);
+ for(const [slot,id] of Object.entries(equip||{}))if(Object.hasOwn(setOf,id)&&items[id][1]===slot)counts[setOf[id]]++;
+ return counts;
+}
+function fairIcon(id){
+ const n=fairArt[id];
+ return '<svg class="fairIcon" data-relic="'+id+'" viewBox="'+(n%10*144)+' '+(Math.floor(n/10)*144)+' 144 144" aria-hidden="true" style="overflow:hidden"><image href="linh-khi.webp" width="1440" height="1152"/></svg>';
+}
+
 function gearIcon(id){
+  if(id in fairArt)return fairIcon(id);
   const palette=gearTone[id],shapes=relicPaths[id];
   if(!palette||!shapes)return icon(pic[id]||id);
   const [light,base]=palette,[frame,inner,mark]=shapes;
@@ -133,7 +199,7 @@ function gearIcon(id){
 }
 function emblem(id){return pic[id]|| (art[id]||gearTone[id]?id:'up')}
 function stats(s){
-  const out={skin:s.skin,hp:240,atk:30,ki:100,def:0,speed:6,pet:null};
+  const out={skin:s.skin,hp:240,atk:30,ki:100,def:0,crit:0,speed:6,pet:null};
   const add=o=>{for(const [k,v] of Object.entries(o))out[k]+=v};
   add(roles[s.role][3]);
   for(const [k,id] of Object.entries(s.equip)){
@@ -145,16 +211,18 @@ function stats(s){
     if(k==='weapon')out.atk+=2*n;
     if(k==='armor')out.hp+=15*n;
     if(k==='skill')out.ki+=5*n;
-    if(['pants','boot','ring','glove','aid'].includes(k))out.hp+=n*8;
+    if(k==='aid'||(k!=='armor'&&fairSlots.includes(k)))out.hp+=n*8;
     if(k==='pet')out.hp+=10*n;
   }
-  const count=[0,0,0,0];
-  for(const id of Object.values(s.equip))if(id in setOf)count[setOf[id]]++;
+  const count=setCounts(s.equip);
   count.forEach((n,i)=>{if(n>=2)add(collections[i][1]);if(n>=4)add(collections[i][2])});
   if(out.skill==='storm')out.ki+=5;
   if(out.skill==='fire')out.atk++;
   if(out.skill==='ice')out.hp+=12;
   out.set4=count.findIndex(n=>n>=4);
+  out.setMask=count.reduce((bits,n,i)=>n>=4?bits|(1<<i):bits,0);
+  out.crit=Math.min(55,out.crit);
+  out.kitIds={...s.equip};
   out.style=armory[s.equip.weapon]||armory.blade;
   out.opening=out.skill=out.style.opening;
   out.petId=s.equip.pet||null;out.aid=s.equip.aid||'ward';
@@ -171,7 +239,8 @@ function compareGear(state,id){
     Ki:after.ki-before.ki,
     Công:after.atk-before.atk,
     'm/s':Math.round((after.speed-before.speed)*100)/100,
-    'Giảm đòn':Math.round((after.def-before.def)*100)
+    'Giảm đòn':Math.round((after.def-before.def)*10000)/100,
+    'Chí mạng':after.crit-before.crit
   };
   return {before,after,worn,owned,delta};
 }

@@ -52,6 +52,12 @@ const studio={
   },
   paint(model,t,head=false){
     const v=this.view,g=v.geo;
+    if(!head&&this.petFocus&&model.pet){
+      const flying=model.pet==='owl',id=model.gearIds?.pet;
+      v.camera(0,.85,0,4.24,.15,2.37,0,0,'#92ebee');
+      g.push(0,flying?-.91:.02,0,0,this.angle-.32+.13*Math.sin(t*1.2),0,flying?1.91:2.18);
+      Actors.pet(g,model.pet,t,0,id);g.pop();v.end(g.count);return;
+    }
     v.camera(0,head?1.57:.87,0,head?2.26:4.24,.15,2.37,0,0,'#92ebee');
     g.push(0,.03,0,0,head?-.21:this.angle-.29+.14*Math.sin(t*.78),0,head?.9:1);
     Actors.hero(g,model,t,0);g.pop();
@@ -60,7 +66,8 @@ const studio={
     }
     v.end(g.count);
   },
-  mount(model,title,subtitle){
+  mount(model,title,subtitle,petFocus=false){
+    this.petFocus=petFocus;
     this.init();
     const d=$('#displayCase');
     d.innerHTML='<div class="orbit"><div class="sigil"></div></div><b>'+title+'</b><span>'+subtitle+'</span>';
@@ -95,7 +102,7 @@ const studio={
     if(row)row.scrollIntoView({block:'nearest'});
     $('.cards .previewed')?.classList.remove('previewed');
     row?.classList.add('previewed');
-    this.mount(compareGear(s,id).after,name,desc);
+    this.mount(compareGear(s,id).after,name,desc,k==='pet'&&TamGioi.fairPetIndex[id]!=null);
     const tag=document.createElement('div');
     tag.className='detailTag rank'+r;
     tag.innerHTML=seal(emblem(id),r)+'<span>'+ranks[r]+'</span>';

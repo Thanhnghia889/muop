@@ -256,6 +256,9 @@ globalThis.sound = (() => {
     gain.setTargetAtTime(duckFloor,t,.015);
     gain.setTargetAtTime(1,duckUntil,.188);
   }
+  const hitPitch={hammer:114,staff:480,spear:241,bow:370,fan:630,twin:192,disc:553,buckler:141,
+    whip:327,lamp:688,saber:235,duals:282,maul:96,crossbow:295,crystal:773,scythe:164,
+    claw:209,book:527,umbrella:429,lute:587,bamboo:121,axe:133,brush:345};
   function play(name){
     if(!active||!out||!enabled||document.hidden)return;
     const t=ctx.currentTime;
@@ -281,7 +284,7 @@ globalThis.sound = (() => {
       case 'attack':wash(out,t,680,2950,.196,.295);tone(out,t,380,97,.16,.088);break;
       case 'anvil':tone(out,t,150,48,.42,.22);tone(out,t+.11,610,172,.27,.105,'triangle');break;
       case 'lantern':tone(out,t,655,880,.2,.14);tone(out,t+.135,988,1320,.28,.105);break;
-      case 'hit':tone(out,t,(typeof battle!=='undefined'&&battle?.p.style?({hammer:114,staff:480,spear:241,bow:370,fan:630,twin:192})[battle.p.style.family]:192),50,.127,.237,'triangle');wash(out,t,2270,318,.132,.187);break;
+      case 'hit':tone(out,t,(typeof battle!=='undefined'&&battle?.p.style?hitPitch[battle.p.style.family]||192:192),50,.127,.237,'triangle');wash(out,t,2270,318,.132,.187);break;
       case 'hurt':tone(out,t,240,54,.302,.232,'triangle');tone(out,t,97,45,.264,.183);break;
       case 'guard':tone(out,t,816,829,.248,.14);tone(out,t,1616,1617,.381,.073);break;
       case 'dash':wash(out,t,3860,418,.254,.381);break;
