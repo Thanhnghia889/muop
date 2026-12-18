@@ -405,7 +405,13 @@ globalThis.Actors = (() => {
     const aim=m?.aim||0,twist=m?.twist||0,drag=m?.drag||0;
     const contactDrop=(m?.spring||0)*.048,weight=(m?.weight||0)*(quiet?.017:.076);
     const shift=weight-.035*bank+(lounge?.shift||0);
-    const turn=(m?.lead||0)+.096*chest+.075*counter+.56*sweep+cast*.29-.31*load*sign-.14*lag+finisher+aim+twist+(lounge?.pivot||0);
+    // The torso leads a turn while a cut travels through the shoulder and
+    // elbow. Keep the weapon's arc distinct from the player's travel heading.
+    const steer=m?.steer||0,heading=m?.heading||0;
+    const lead=(m?.lead||0)*(1-.76*steer)+.66*steer*heading;
+    const cut=.56*sweep+finisher-.31*load*sign;
+    const turn=lead+(.096*chest+.075*counter-.14*lag)*(1-.47*steer)
+      +cut*(1-.38*steer)+cast*.29+aim+twist+(lounge?.pivot||0);
     const tilt=.19*run+.141*drive+.67*dash-.35*recoil+.15*settle+.19*guard-(heavy?.26:.13)*load+(heavy?.23:.115)*slash-.13*brake+.29*reachArm-.088*gather+(lounge?.lean||0);
     const lower=(m?.cushion||0)+max(m?.hipDrop||0,.036*guard+.067*dash+.046*load+.034*brake+.022*recoil+contactDrop);
     const bob=air-lower-.024*rebound+(quiet?0:(m?.stepLift||0)*.21);
@@ -490,7 +496,7 @@ globalThis.Actors = (() => {
       const ez=z*.47-.115*fold+.044*chest*s-.065*gather;
       link(g,s*.357,.317,0,ex,ey,ez,.108,teal);
       link(g,ex,ey,ez,x,y,z,.103,sea);
-      g.push(x,y,z,0,main?1.08*sweep:0);
+      g.push(x,y,z,0,main?(1.08-.24*steer)*sweep:0);
       g.ball(0,0,0,.118,.129,.113,cream,8,4);
       g.tube(0,-.03,-.045,.126,.112,.135,teal,8);
       if(!main&&p.style?.family==='twin'){
@@ -519,7 +525,13 @@ globalThis.Actors = (() => {
       }
       for(let n=0;n<6;n++)g.pop();
     }
-    g.push(0,.911,.033,-.128-.57*tilt+(quiet?0:.017*sin(t*2.5))+.94*nod+(lounge?.glanceDown||0)-.064*thrust+.039*returning,(quiet?0:.034*cos(t*1.56))+look-turn*.37+.215*bank+.54*(m?.lookAt||0)-.42*twist-.132*chest,(quiet?0:-.028*sin(t*1.38))-look*.39+.096*lag+.044*hipRoll);
+    // Counter-rotate the neck against the chest, so a long combo cannot
+    // pin the face to the previous target. The moving head leads the hips.
+    const gaze=m?.lookAt||0;
+    const restYaw=look-turn*.37+.215*bank+.54*gaze-.42*twist-.132*chest;
+    const movingYaw=max(-.74,min(.74,heading-.84*turn+.08*bank+.35*gaze-.06*chest));
+    const neck=restYaw+(movingYaw-restYaw)*steer;
+    g.push(0,.911,.033,-.128-.57*tilt+(quiet?0:.017*sin(t*2.5))+.94*nod+(lounge?.glanceDown||0)-.064*thrust+.039*returning,(quiet?0:.034*cos(t*1.56))+neck,(quiet?0:-.028*sin(t*1.38))-look*.39+.096*lag+.044*hipRoll);
     face(g,t,hit,cast,guard,coat,attention,(m?.ear||0)+(quiet?0:1.28*nod+.077*lagArm)+(lounge?.restEar||0),lounge?.blink);
     if(coat!==dawn)headpiece(g,quiet?0:t,coat,lag);
     g.pop();g.pop();g.pop();g.pop();g.pop();

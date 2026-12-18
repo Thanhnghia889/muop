@@ -74,7 +74,7 @@ function stepGame(){
     // mark and balance are committed together in one serialized save.
     s.gold+=60;checkpoint();sound.play('loot');
   }else if(excursion==='step'){checkpoint();sound.play('relight')}
-  motionStep(battle,keys.has('KeyJ')||touch.includes('attack'),scene.reduced,moveX,moveZ);
+  motionStep(battle,keys.has('KeyJ')||touch.includes('attack'),scene.reduced,moveX,moveZ,joy.id!=null);
   if(battle.dark!==dark)sound.play(battle.dark?'wind':'relight');
   command={};scene.follow(battle.p,battle);
   for(const fx of battle.effects){

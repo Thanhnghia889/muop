@@ -4,7 +4,7 @@
 const poses=new WeakMap();
 const motionFields=['run','phase','yaw','bank','lag','dash','hurt','prep','swing','guard','cast','brake',
   'lx','ly','lz','rx','ry','rz'];
-const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag');
+const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','steer','heading','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag');
 const motionTau=Math.PI*2;
 const cin=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{n=cin(n);return n*n*(3-2*n)};
@@ -13,7 +13,7 @@ const turnDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 function motionPose(e,hero){
   const previous={}, viewMotion={reduced:false}, view=Object.create(e);
   const m={previous,viewMotion,view,reduced:false,fields:hero?heroFields:motionFields,
-    freeFoot:-1,nextFoot:1,idle:0,lastLead:0,started:false,turnSpeed:0,leadSpeed:0,aimSpeed:0,gazeSpeed:0,wasDashing:false,
+    freeFoot:-1,nextFoot:1,idle:0,lastLead:0,steerHold:0,steerYaw:e.yaw,strokeDuration:.33,started:false,turnSpeed:0,leadSpeed:0,aimSpeed:0,gazeSpeed:0,wasDashing:false,
     feet:hero?[{plant:false},{plant:false}]:null,
     trail:hero?[]:null,free:hero?Array.from({length:7},()=>({x:0,z:0,yaw:0,t:0})):null};
   view.motion=viewMotion;
@@ -146,7 +146,7 @@ function plantFeet(m,e,dx,dz,relocate){
 
 // Layer a short gesture on the upper body only. Capture the direction at release:
 // targeted talents can change gameplay yaw for just one tick.
-function gesture(m,e,casting){
+function gesture(m,e,layered,manual){
   const u=cin(1-(e.cast||0)),k=globalThis.TamGioi?.arts[e.skill]?.pose||e.skill;
   if(e.cast>0 && (!m.casting||e.cast>m.lastCast))m.target=e.yaw;
   m.casting=e.cast>0;m.lastCast=e.cast;
@@ -170,11 +170,17 @@ function gesture(m,e,casting){
   m.twist=blend(m.twist,amount*((wide?.18:.27)*gather-(thrust?.37:high?.21:wide?.09:.26)*release-.11*finish),.62);
   m.drag=blend(m.drag,m.twist,.235);
   const directional=m.casting&&(thrust||k==='meteor');
-  const angle=turnDelta(directional?m.target:e.yaw,m.yaw);
-  const strength=directional?ease(u/.18)*(1-ease((u-.44)/.49)):casting&&e.swing>0?ease(e.swing*3):0;
+  // Simulation yaw still aims attacks at enemies. When the stick steers the
+  // body, glance only into the forward arc for the moment of contact. A target
+  // behind the player must never steer the chest or pull the head backwards.
+  const angle=turnDelta(directional?m.target:e.yaw,manual?m.steerYaw:m.yaw);
+  const strength=directional?ease(u/.18)*(1-ease((u-.44)/.49)):
+    layered&&e.swing>0?ease(e.swing*3):0;
   // Hold the chosen side through the +/-pi seam while looking behind.
   const side=Math.abs(angle)>2.85&&Math.abs(m.aim)>.1?Math.sign(m.aim):Math.sign(angle);
-  const goal=side*Math.min(1.13,Math.abs(angle))*strength*amount;
+  const glance=manual&&!directional;
+  const weight=glance?.18*Math.max(0,Math.cos(angle))*(1-ease(m.swing/.42)):1;
+  const goal=side*Math.min(1.13,Math.abs(angle))*strength*amount*weight;
   // Carry angular velocity across cast, aim change and recovery. Residual
   // orientation decays on the fixed visual clock without filtering raw input.
   m.aimSpeed=Math.max(-.165,Math.min(.165,.36*m.aimSpeed+.22*(goal-m.aim)));
@@ -182,7 +188,7 @@ function gesture(m,e,casting){
   m.gazeSpeed=.31*m.gazeSpeed+.31*(goal-m.lookAt);
   m.lookAt+=m.gazeSpeed;
 }
-function motionStep(b,attacking,reduced,moveX=0,moveZ=0){
+function motionStep(b,attacking,reduced,moveX=0,moveZ=0,stickDown=false){
   function update(e,hero){
     const rawX=e.x-e.px,rawZ=e.z-e.pz,length=Math.hypot(rawX,rawZ);
     const relocate=length>.44||!Number.isFinite(length);
@@ -190,10 +196,16 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0){
     const oldRun=m.run;
     const dx=relocate?0:rawX,dz=relocate?0:rawZ,dist=relocate?0:length;
     const speed=e.speed||0;
-    const steering=hero&&!relocate&&!e.dashing&&!e.guarding&&(attacking||e.swing>0)&&moveX*moveX+moveZ*moveZ>.01;
+    // Hold the last bearing briefly while a thumb crosses the dead zone.
+    // Let go, guard, dash or teleport and the cached input expires immediately.
+    if(hero){
+      if(relocate||e.dashing||e.guarding||!(attacking||e.swing>0))m.steerHold=0;
+      else if(moveX*moveX+moveZ*moveZ>.01){m.steerYaw=Math.atan2(moveX,moveZ);m.steerHold=5}
+      else m.steerHold=stickDown?Math.max(0,m.steerHold-1):0;
+    }
+    const steering=hero&&m.steerHold>0;
     const layered=steering||(hero&&!e.dashing&&!e.guarding&&dist>.003&&(e.cast>0||e.swing>0||attacking));
-    // Let the lower body follow travel during attacks, not a one-frame aim override.
-    const baseYaw=steering?Math.atan2(moveX,moveZ):layered?Math.atan2(dx,dz):e.yaw;
+    const baseYaw=steering?m.steerYaw:layered?Math.atan2(dx,dz):e.yaw;
     const facing=turnDelta(baseYaw,m.yaw);
     for(const k of m.fields)m.previous[k]=m[k];
     m.reduced=!!reduced;
@@ -221,13 +233,19 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0){
     const dash=e.dashing?1:0;
     m.dash=blend(m.dash,dash,dash?.48:.30);
     m.hurt=cin((e.hit||0)/.18);
-    m.swing=e.swing>0?1-e.swing:0;
+    // Match the visual recovery to the next possible combo contact. Fast
+    // weapons otherwise cut the previous swing off mid-arc on every attack.
+    if(hero&&e.swing===1)m.strokeDuration=Math.max(.1,Math.min(.33,e.attackCd||.33));
+    m.swing=e.swing>0?(hero?cin((1-e.swing)*.33/m.strokeDuration):1-e.swing):0;
     m.cast=blend(m.cast,e.cast>0?Math.sin(Math.PI*e.cast):0,.56);
     m.guard=blend(m.guard,!!e.guarding?1:0,e.guarding?.47:.29);
     const anticipation=e.weapon==='hammer'?.195:e.weapon==='staff'?.145:.16;
     m.prep=hero&&attacking&&e.attackCd>0&&e.attackCd<anticipation?ease(1-e.attackCd/anticipation):0;
     if(!hero)return;
     // Body leads the pivot. Cloth, ears and the free arm settle on different beats.
+    m.steer=blend(m.steer,steering?1:0,steering?.62:.32);
+    const residual=turnDelta(baseYaw,m.yaw);
+    m.heading=steering?Math.max(-.84,Math.min(.84,residual)):m.heading*.54;
     const scale=reduced?0:1;
     const leanTarget=scale*Math.max(-.47,Math.min(.47,turnDelta(baseYaw,m.yaw)));
     m.leadSpeed=scale*(.34*m.leadSpeed+.29*(leanTarget-m.lead));
@@ -243,10 +261,10 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0){
     m.spring=m.wasDashing&&!e.dashing?1:m.spring*.72;m.wasDashing=e.dashing;
     m.load=blend(m.load,m.prep,m.prep>m.load?.8:.52);
     m.release=blend(m.release,cin((m.hurt-m.previous.hurt)*3),.62);
-    gesture(m,e,layered);
+    gesture(m,e,layered,steering);
     plantFeet(m,e,dx,dz,relocate);
     if(relocate){
-      m.aimSpeed=m.gazeSpeed=m.leadSpeed=m.turnSpeed=m.bank=m.lag=m.cloth=m.aim=m.lookAt=0;
+      m.aimSpeed=m.gazeSpeed=m.leadSpeed=m.turnSpeed=m.bank=m.lag=m.cloth=m.aim=m.lookAt=m.steer=m.heading=0;
       for(const k of m.fields)m.previous[k]=m[k];
     }
     const trail=m.trail,free=m.free;
