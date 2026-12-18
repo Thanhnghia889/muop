@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.7.0","notes":["Dị Bản Tam Giới mở hai thử thách mới, Hỏa Ngục Rạn Giáp và Kỳ Lân Lồng Đèn. Boss xuất hiện phút thứ 5, trận kéo dài tối đa 10 phút.","Chọn một trong ba kỹ năng khi lên cấp. Phối hợp 6 ô chiến đấu, một phụ trợ và một pet. Khám phá 50 vũ khí, 50 trang bị và 50 kỹ năng.","Lưu ba bộ đồ, luyện chiêu miễn phí trong Phòng tập và xem thống kê sau trận. Mướp chuyển bước, tung chiêu và thu thế mượt hơn."]};
+  const build = {"version":"2.8.0","notes":["Hiên Nắng · Sảnh mới, nền sáng, tiệm và túi đồ gọn hơn.","Mỗi trận có 3 kỹ năng chính, 1 phụ trợ và 1 pet. Tự chọn 3 chiêu giữ lại khi tiếp tục trận cũ.","Vào Túi thử để mua và nâng đồ bằng tài nguyên riêng. Trở về hồ sơ chính bất cứ lúc nào ở sảnh.","Giảm tải dựng hình, thêm chế độ Nhẹ cho thiết bị yếu."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

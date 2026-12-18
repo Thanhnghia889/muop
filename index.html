@@ -3,17 +3,32 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mèo Mướp 2.5D · Hộ Vệ Tam Giới</title>
-<meta name="theme-color" content="#111e38">
+<meta name="theme-color" content="#57bcdb">
 <link rel="manifest" href="game.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shrine.css"><link rel="stylesheet" href="festival.css"><link rel="stylesheet" href="landscape.css"><link rel="stylesheet" href="polish.css"><link rel="stylesheet" href="atlas.css"><link rel="stylesheet" href="world-hud.css">
 </head>
 <body>
 <div id="gameUi">
+<div id="harbour" aria-hidden="true" hidden></div>
 <canvas id="stage"></canvas><canvas id="labels"></canvas>
 <main id="home">
  <div id="profile"><button id="role"></button><button id="energy" aria-label="Thể lực"></button><div id="wallet"></div><button id="settings" class="round" aria-label="Cài đặt"></button></div>
- <div id="brand"><h1>Mèo <span>Mướp</span></h1><div><i></i>Hộ vệ Tam Giới<i></i></div></div>
+ <div id="brand"><h1 aria-label="Mèo Mướp"><svg viewBox="0 0 346 102" aria-hidden="true" class="wordmark" fill="none" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <path id="wmMeo" d="M14 70L19 25 36 51 53 22 54 68 M74 52Q99 53 94 43Q91 33 80 36Q65 39 68 57Q72 75 94 65 M74 16l10 6 M130 52C130 30 106 31 105 52C104 76 131 73 130 52Z"/>
+  <path id="wmMuop" d="M153 68L156 23 174 50 191 20 195 65 M210 37V56C210 71 229 68 234 55M234 37V65 M232 38Q244 38 243 25 M276 52C276 29 250 30 250 52C250 74 276 72 276 52Z M273 38Q284 36 283 24 M258 22L267 13 M296 36L294 81 M296 46C305 28 325 34 324 51C324 67 308 72 296 60"/>
+  <g id="wmAll"><use href="#wmMeo"/><use href="#wmMuop"/></g>
+ </defs>
+ <use href="#wmAll" stroke="#fff8da" stroke-width="27" y="4"/>
+ <use href="#wmAll" stroke="#914633" stroke-width="23" y="5"/>
+ <use href="#wmAll" stroke="#492838" stroke-width="22"/>
+ <use href="#wmMeo" stroke="#fff6d5" stroke-width="12.7"/>
+ <use href="#wmMuop" stroke="#ffbe36" stroke-width="12.7"/>
+ <path d="M14 67L19 26 34 49M75 42q7-8 15-2M110 43q6-9 13-2M154 61l3-36 14 21M190 26l1 14M213 38v7M255 43q5-8 13-4M301 42q9-10 17-2" stroke="#fffbea" stroke-width="3.3"/>
+ <path d="M131 20l4-12 4 12 9 3-9 4-3 10-5-10-9-3Z" stroke="#fff4d2" stroke-width="2" fill="#ff9f20"/>
+ </svg></h1><div><i></i>Hộ vệ Tam Giới<i></i></div></div>
  <button id="realm">Dị bản · Tập</button>
+ <button id="pouch">Túi thử</button>
  <button id="festivalGuide" hidden>Sổ hội đèn</button>
  <div id="quick"></div>
  <div id="bottom"><button id="help">Hướng dẫn</button><button id="journal" aria-label="Sổ thám hiểm">Sổ tay</button><button id="updates"><span id="version"></span><i id="redDot" hidden></i></button></div>

@@ -175,7 +175,29 @@ function compareGear(state,id){
   };
   return {before,after,worn,owned,delta};
 }
-const storageKey='muop25d-v2';
+// Profile selection and experiment data live outside the original save.
+const mainKey='muop25d-v2', trialKey=mainKey+'-test', profileKey=mainKey+'-profile';
+let trial=false;
+try{trial=localStorage.getItem(profileKey)==='test'&&!!localStorage.getItem(trialKey)}catch{}
+const storageKey=trial?trialKey:mainKey,energyMax=trial?999:20;
+function stockTrial(p){
+  for(const [key,n] of [['gold',999999],['gem',99999],['ruby',99999],['chest',100]])p[key]=Math.max(p[key]||0,n);
+  for(const k of ['dawn','eclipse'])p.chestStock[k]=Math.max(p.chestStock[k],100);
+  for(const k of ['tea','shard'])p.supplies[k]=Math.max(p.supplies[k],250);
+  p.energy=999;p.energyAt=Date.now();
+}
+function switchPouch(){
+  if(!writable)return false;
+  try{
+    if(!trial&&!localStorage.getItem(trialKey)){
+      const test=JSON.parse(JSON.stringify({...s,run:null}));
+      stockTrial(test);
+      localStorage.setItem(trialKey,JSON.stringify(test));
+    }
+    localStorage.setItem(profileKey,trial?'main':'test');
+    return true;
+  }catch{return false}
+}
 let s={skin:'dawn',energy:20,energyAt:Date.now(),gold:380,gem:58,ruby:10,chest:1,chestStock:{dawn:0,eclipse:0},supplies:{shard:0,tea:0},wins:[0,0,0,0],role:0,map:0,fps:60,music:true,run:null,
   bag:{blade:1,armor:1,storm:1,ward:1,fox:1},equip:{weapon:'blade',armor:'armor',skill:'storm',aid:'ward',pet:'fox'}};
 let writable=true;
@@ -193,6 +215,7 @@ try{
   }
 }catch{writable=false}
 function save(){
+  if(!writable)return;
   try{localStorage.setItem(storageKey,JSON.stringify(s))}
   catch{writable=false}
 }
@@ -264,7 +287,7 @@ function forgeWithShard(id){
  s.supplies.shard--;s.bag[id]++;save();return true;
 }
 function useEnergyCharm(){
- if(!s.supplies.tea||recover()>18)return false;
+ if(!s.supplies.tea||recover()>energyMax-2)return false;
  s.supplies.tea--;recover(2);save();return true;
 }
 
@@ -275,8 +298,8 @@ function recover(gift=0){
   if(!Number.isFinite(s.energyAt)||s.energyAt>now)s.energyAt=now;
   const count=Math.floor((now-s.energyAt)/periodMs);
   if(count>0)s.energyAt+=count*periodMs;
-  s.energy=Math.min(20,s.energy+count+gift);
-  if(s.energy===20)s.energyAt=now;
+  s.energy=Math.min(energyMax,s.energy+count+gift);
+  if(s.energy===energyMax)s.energyAt=now;
   return s.energy;
 }
 function spend(i){

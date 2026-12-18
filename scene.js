@@ -180,7 +180,18 @@ function bossCue(c,v,b,e,x,z){
   c.save();
   c.font='800 12px system-ui';c.textAlign='center';c.textBaseline='middle';
   const width=Math.max(90,Math.ceil(c.measureText(text).width)+16);
-  u=clip(u,width/2+4,innerWidth-width/2-4);w=Math.max(w,116);
+  // If the title strip leaves no room above a boss, put the cue beside the
+  // silhouette. Reserve the upper corners for HP and the navigation map.
+  const center=u,side=width*.5+Math.max(37,innerHeight*.115);
+  const overHead=w<116;
+  w=Math.max(w,116);
+  if(overHead){
+    const left=center-side,right=center+side;
+    const clearLeft=left-width*.5>innerWidth*.18,clearRight=right+width*.5<innerWidth*.80;
+    u=clearRight&&(!clearLeft||center<innerWidth*.5)?right:clearLeft?left:
+      center<innerWidth*.5?right:left;
+  }
+  u=clip(u,width/2+4,innerWidth-width/2-4);
   const left=Math.round(u-width/2),top=Math.round(w-13);
   c.fillStyle='#21172af5';c.fillRect(left,top,width,24);
   const tone=counter?'#84f6cf':plan?'#fff0ae':'#e5d5ff';
@@ -257,9 +268,13 @@ class Scene {
     if(p){this.snap=true;this.cx=this.ox=p.x;this.cz=this.oz=p.z}
     if(i===this.index&&lobby===this.lobby&&explore===this.explore)return;
     this.index=i;this.lobby=lobby;this.explore=explore;
+    this.view.geo.closeup=lobby;
     const root=document.documentElement.style;
     root.setProperty('--sky',islands[i].sky);root.setProperty('--haze',islands[i].mist);
-    if(explore)buildRouteIsland(this.view.geo,i);
+    const harbour=document.getElementById('harbour');
+    if(harbour)harbour.hidden=!lobby;
+    if(lobby){paintHarbour(i);bakeHarbour(this.view.geo,i)}
+    else if(explore)buildRouteIsland(this.view.geo,i);
     else buildIsland(this.view.geo,i,lobby);
     this.view.bake();
   }
@@ -279,27 +294,28 @@ class Scene {
     const portrait=ratio<.96;
     c.clearRect(0,0,innerWidth,innerHeight);
     const shadow=(x,y,z,r)=>{
-      g.opacity=.33;g.ring(x,y,z,r,r,'#15213c',0,tau,this.renderScale<.9?12:20);g.opacity=1;
+      g.opacity=this.lobby?.24:.4;g.ring(x,y,z,r,r,'#142040',0,tau,this.renderScale<.9?12:20);g.opacity=1;
     };
     if(!b){
       const angle=.119;
-      const dist=portrait?Math.max(6.45,3.84/ratio):4.58;
-      v.camera(0,1.36,11,dist,angle,2.47,portrait?-.084:.13,portrait?.077:-.025,theme.mist);
-      g.push(0,.35,11,0,-.27);
+      const dist=portrait?Math.max(6.45,3.84/ratio):ratio<1.89?4.98:4.66;
+      v.camera(0,1.36,11,dist,angle,2.47,portrait?-.084:innerWidth<435?-.006:.048,portrait?.077:-.042,theme.mist);
+      g.push(0,.35,11,0,-.18);
       Actors.hero(g,kit,t,0,restPose(this.rest,t,this.reduced,t-this.tapTime,this.side));
       drawCharm(g,s.charm,t,this.reduced);
       g.pop();
       if(kit.pet){
-        g.push(-.99,.38,11.08,0,.33);Actors.pet(g,kit.pet,t,0,kit.gearIds?.pet);g.pop();
+        g.push(-.79,.37,11.27,0,.33);Actors.pet(g,kit.pet,t,0,kit.gearIds?.pet);g.pop();
       }
       if(map===3)skyLanterns(g,t,this.reduced);
-      const count=g.n/7;shadow(0,.349,11,.76);
-      if(kit.pet)shadow(-1,.35,11.1,.34);
+      const count=g.count;shadow(0,.349,11,.73);
+      shadow(-.18,.351,10.98,.216);shadow(.18,.351,11.04,.216);
+      if(kit.pet)shadow(-.79,.35,11.27,.34);
       if(!this.reduced){
-        for(let j=0;j<(this.renderScale<.9?27:49);j++){
+        for(let j=0;j<(this.renderScale<.9?9:17);j++){
           const x=((j*67.318+t*.32)%11)-5.5,y=5-(j*1.31+t*.55)%5,z=7+(j*27.81)%6;
           g.push(x,y,z,t*2+j,t*.73,j+Math.cos(t));
-          g.box(0,0,0,.085,.013,.05,j%3?theme.leaf:theme.gold);g.pop();
+          g.tri([-.036,0,0],[.056,.036,.019],[.018,-.024,.017],j%3?theme.leaf:theme.gold);g.pop();
         }
       }
       v.end(count);return;
@@ -321,11 +337,14 @@ class Scene {
     const visible=[];
     for(const e of b.enemies){
       const [x,z]=pos(e),[u,w]=v.project(x,1,z);
-      if(u< -170||u>innerWidth+170||w< -120||w>innerHeight+190)continue;
+      const margin=e.type==='boss'?Math.max(175,innerHeight*.55):Math.max(70,innerHeight*.19);
+      if(u< -margin||u>innerWidth+margin||w< -margin||w>innerHeight+margin)continue;
       visible.push(e);
       g.push(x,.044,z,0,motionFacing(e,a,this.reduced),0,e.elite&&e.type!=='boss'?1.19:1);
       g.flash=this.reduced?0:e.hit*1.95;
+      g.simple=e.type!=='boss'&&!e.elite&&(this.lite||this.renderScale<.76||b.enemies.length>=9||innerHeight<335);
       Actors.foe(g,animated(e,a,undefined,this.reduced),t,e.speed,map);g.pop();
+      g.simple=false;
       g.flash=0;
     }
     const [x,z]=pos(p);
@@ -390,7 +409,7 @@ class Scene {
       }g.pop();
     }
     if(map===3&&(!b.variant||b.wave===10))festivalLights(g,b,t,this.reduced);
-    const count=g.n/7;
+    const count=g.count;
     for(const e of visible){
       const [u,w]=pos(e),boss=e.type==='boss';
       const r=boss?1.53:e.type==='brute'?.91:.63;
@@ -406,7 +425,8 @@ class Scene {
       }
     }
     shadow(x,.055,z,.76);
-    g.ring(x,.063,z,.88,.065,'#75ffee');
+    g.ring(x,.061,z,.93,.15,'#0e6e71',0,tau,20);
+    g.ring(x,.063,z,.89,.075,'#91ffed',0,tau,20);
     if(!this.reduced)dashTrail(g,p,b.time-back);
     if(p.guarding)amberGuard(g,x,z,t,this.reduced);
     else if(p.invuln>0){
@@ -469,11 +489,11 @@ class Scene {
     }
     if(!this.reduced){
       g.opacity=.7;
-      for(let j=0;j<(lean?28:46);j++){
-        const u=((j*8.92+t*.63)%38)-19,w=((j*41.9+t*.35)%36)-18;
+      for(let j=0;j<(this.lite?9:lean?18:28);j++){
+        const u=x+((j*8.92+t*.63)%36)-18,w=z+((j*41.9+t*.35)%32)-16;
         const h=(t*.92+j*38.707)%5.5;
         g.push(u,map===1?h:5.5-h,w,t+j,j*.97,t*.7);
-        g.box(0,0,0,.125,.021,.08,j%3?theme.leaf:theme.gold);g.pop();
+        g.tri([-.054,0,0],[.068,.02,.04],[.012,-.033,-.029],j%3?theme.leaf:theme.gold);g.pop();
       }
     }
     for(const e of warnings){

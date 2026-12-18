@@ -63,8 +63,15 @@ globalThis.Actors = (() => {
     const {fur,stripe,cream}=coat;
     const color=hit>.74 ? cream : fur;
     const blink=lid??(cos(t*2.7)>.992&&t>.13?1:0);
-    g.ball(0,0,0,.59,.458,.489,color,16,10);
-    g.ball(0,-.184,.039,.582,.272,.468,cream,14,6);
+    const close=g.closeup;
+    g.ball(0,0,0,.59,.458,.489,color,close?25:16,close?14:10);
+    g.ball(0,-.184,.039,.582,.272,.468,cream,close?22:14,close?10:6);
+    if(close&&coat===dawn){
+      // A single swept lock, separated from the brow and ears.
+      g.tri([-.132,.435,.01],[.085,.422,.14],[-.096,.535,-.023],fur);
+      g.tri([.098,.435,-.036],[.162,.392,.168],[-.033,.49,.18],fur);
+      g.tri([-.132,.435,.01],[-.096,.535,-.023],[-.022,.456,.09],'#ffd665');
+    }
     for(let s=-1;s<=1;s+=2){
       const flick=earLag+attention*.29*poseEase((sin(t*1.47+s*1.71)-.9)*10);
       ear(g,s,color,pink,flick);
@@ -84,7 +91,14 @@ globalThis.Actors = (() => {
       }
       g.pop();
       g.push(s*.223,.211,.39,0,s*.34,s*(.14+guard*.29+cast*.16));
-      g.box(0,0,0,.16,.035,.038,coat.brow);g.pop();
+      if(close)g.ball(0,0,0,.092,.021,.028,coat.brow,9,4);
+      else g.box(0,0,0,.16,.035,.038,coat.brow);
+      g.pop();
+      if(close){
+        g.tri([s*.477,-.007,.23],[s*.612,-.068,.161],[s*.464,-.092,.252],color);
+        g.tri([s*.445,-.11,.273],[s*.632,-.168,.15],[s*.452,-.202,.237],cream);
+        g.tri([s*.473,-.18,.252],[s*.581,-.246,.13],[s*.392,-.262,.27],cream);
+      }
       g.ball(s*.394,-.135,.334,.090,.039,.045,coat.cheek,7,4);
       for(let k=0;k<2;k++){
         g.push(s*.524,-.102-k*.073,.276,0,s*.58,s*(.115-k*.31));
@@ -98,6 +112,9 @@ globalThis.Actors = (() => {
     for(let s=-1;s<=1;s+=2){
       g.ball(.099*s,-.114,.476,.139,.084,.094,cream,10,5);
       g.tube(s*.064,-.189,.536,0,.024,.059,white,5);
+    }
+    if(close){
+      for(const side of [-1,1])for(let j=0;j<3;j++)g.ball(side*(.118+.035*(j%2)),-.118-.027*(j-1),.567,.008,.008,.006,'#93513a',4,2);
     }
     g.ball(0,-.060,.536,.063,.045,.037,'#883539',8,4);
     g.ball(-.012,-.051,.562,.026,.014,.010,pink,6,3);
@@ -320,7 +337,7 @@ globalThis.Actors = (() => {
     g.tube(0,-.117,0,.101,.124,.249,armor,7);
     g.push(0,-.216,0,knee);
     g.tube(0,-.121,0,.101,.125,.217,armor,7);
-    g.tube(0,-.041,0,.127,.123,.059,trim,7);
+    if(!g.simple)g.tube(0,-.041,0,.127,.123,.059,trim,7);
     g.push(0,-.176,0,-hip-knee+.42*rise+.337*dash);
     g.ball(0,0,.049,.132,.111,.187,armor,7,4);
     g.box(0,-.063,.056,.204,.046,.254,trim);
@@ -423,6 +440,15 @@ globalThis.Actors = (() => {
     g.pop();g.pop();
     g.tube(0,.084,0,.343,.331,.074,'#53233a',10);
     g.box(0,.085,.31,.141,.111,.089,gold);
+    if(g.closeup){
+      g.box(0,.085,.356,.115,.082,.009,'#8c4530');
+      g.ball(0,.071,.366,.031,.021,.009,light,7,3);
+      for(let j=-1;j<=1;j++)g.ball(j*.028,.10+(j===0?.011:0),.366,.009,.012,.007,light,5,3);
+      for(let side=-1;side<=1;side+=2){
+        g.push(.198*side,.244,.252,0,side*.61,side*.32);
+        g.box(0,.005,0,.036,.261,.027,coat===dawn?'#41d2c8':light);g.pop();
+      }
+    }
     g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest,.052*hipRoll);
     g.push(0,-.096,0);
     jewel(g,0,.285,.312,.116,.261,gold);
@@ -527,7 +553,7 @@ globalThis.Actors = (() => {
       g.tube(0,.205,-.026,.464,.253,.251,plate,8);
       g.tube(0,.131,-.026,.476,.464,.061,trim,8);
       g.tube(0,-.016,-.133,.464,.389,.274,plate,8);
-      jewel(g,0,.17,.4,.092,.209,trim);
+      if(!g.simple)jewel(g,0,.17,.4,.092,.209,trim);
     }
     g.box(0,-.019,.33,.56,.176,.089,black);
     for(let s=-1;s<=1;s+=2){
@@ -776,8 +802,10 @@ globalThis.Actors = (() => {
     g.tube(0,.036,0,width+.049,width-.067,.287,plate,8);
     g.tube(0,.112,0,width+.017,width,.08,trim,8);
     g.box(0,.12,width,.136,.116,.069,body);
-    g.tube(0,.342,0,width-.037,width+.01,.104,plate,8);
-    jewel(g,0,.366,width-.015,.104,.225,trim);
+    if(!g.simple){
+      g.tube(0,.342,0,width-.037,width+.01,.104,plate,8);
+      jewel(g,0,.366,width-.015,.104,.225,trim);
+    }
     if(boss || e.elite){
       g.push(0,.461,-width,.28+.318*run+.058*sin(t*4)+.297*slash,-.216*lag,-.223*lag);
       for(let s=-1;s<=1;s+=2){
@@ -795,10 +823,10 @@ globalThis.Actors = (() => {
       g.tube(0,-.176,0,.102,.128,.389,plate,6);
       const r=brute||boss ? .245 : .166;
       g.tube(0,0,0,r,r*.77,.216,body,7);
-      g.tube(0,-.093,0,r+.011,r,.057,trim,7);
+      if(!g.simple)g.tube(0,-.093,0,r+.011,r,.057,trim,7);
       if(boss||brute){
         g.tube(0,.09,0,r+.016,r*.67,.11,plate,7);
-        for(let j=-1;j<=1;j++){
+        for(let j=g.simple?0:-1;j<=(g.simple?0:1);j++){
           g.push(.142*j,.128,0,0,0,-j*.47);
           g.tube(0,.098,0,.081,0,.23,trim,5);g.pop();
         }

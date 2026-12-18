@@ -1,6 +1,6 @@
 'use strict';
 
-const bindings={KeyQ:'aid',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',Digit4:'cast3',Digit5:'cast4',Digit6:'cast5',KeyE:'light',KeyJ:'attack',KeyK:'skill',KeyL:'guard',Space:'dash'};
+const bindings={KeyQ:'aid',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',KeyL:'guard',Space:'dash'};
 const audioEvents={slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;
@@ -91,13 +91,24 @@ function stepGame(){
   }
 }
 const heard=new WeakSet();
-function meter(label,value,max,color){
-  return '<div class="meter"><i style="width:'+clip(value/max)*100+'%;background:'+color+'"></i><b>'+label+' '+Math.ceil(value)+'/'+max+'</b></div>';
+function meter(root,i,label,value,max,color){
+  let row=root.children[i];
+  if(!row){
+    row=document.createElement('div');row.className='meter';
+    const fill=document.createElement('i');fill.style.background=color;
+    row.append(fill,document.createElement('b'));root.append(row);
+  }
+  const n=Math.ceil(value);
+  if(row.lastValue===n&&row.maxValue===max&&row.label===label)return;
+  row.lastValue=n;row.maxValue=max;row.label=label;
+  row.firstChild.style.width=(clip(n/max)*100).toFixed(2)+'%';
+  row.lastChild.textContent=label+' '+n+'/'+max;
 }
 function hud(){
-  const b=battle,p=b.p;
-  const info=meter('HP',p.hp,p.maxHp,'#ee4e58')+meter('Ki',p.ki,p.maxKi,'#1499e3')+meter('Cấp '+b.level+' · XP',b.xp,b.xpNext,'#1aab81');
-  if(info!==hud.last){$('#life').innerHTML=info;hud.last=info}
+  const b=battle,p=b.p,life=$('#life');
+  meter(life,0,'HP',p.hp,p.maxHp,'#eb4952');
+  meter(life,1,'Ki',p.ki,p.maxKi,'#208ec6');
+  meter(life,2,'Cấp '+b.level+' · XP',b.xp,b.xpNext,'#159875');
   const wave=b.training?"Tập · "+b.report.total+" sát thương":clock(b.time)+' / 10:00 · '+(b.wave===10?'Trùm':b.kills+' hạ');
   if(!(b.variant&&b.wave===10)&&wave!==hud.line){$('#wave').textContent=wave;hud.line=wave}
   const progress=Math.floor(clip(b.progress)*1000);
@@ -106,8 +117,7 @@ function hud(){
   if(bossEl.hidden===!!boss)bossEl.hidden=!boss;
   $('#hud').classList.toggle('versus',!!boss);
   if(boss){
-    const info=meter(variants[b.variant]?.name||islands[s.map].boss,boss.hp,boss.maxHp,'#c52655');
-    if(hud.boss!==info){bossEl.innerHTML=info;hud.boss=info;}
+    meter(bossEl,0,variants[b.variant]?.name||islands[s.map].boss,boss.hp,boss.maxHp,'#c52655');
   }
   for(let i=-2;i<p.deck.length;i++){
     const el=$(i===-2?'#aid':i===-1?'#dash':i?'#cast'+i:'#skill');if(!el)continue;
@@ -160,13 +170,14 @@ function draw(a,now){
   scene.render(battle,kit,battle?battle.time:lobbyTime,a);
 }
 const fpsLabel=$('#fpsMeter');
-let perfMode=null,perfStart=0,perfTicks=0,perfDraws=0,perfCost=0,underWindows=0,lastFrameStats=null;
+let healthyWindows=0,perfMode=null,perfStart=0,perfTicks=0,perfDraws=0,perfCost=0,underWindows=0,lastFrameStats=null;
 function syncGameRate(){
-  renderScale=s.fps===120?.82:1;
+  renderScale=s.lite?.69:s.fps===120?.82:1;
+  scene.lite=!!s.lite;healthyWindows=0;
   perfMode=null;underWindows=0;lastFrameStats=null;
   try{window.MuopAndroid?.setTargetFps?.(s.fps===120?120:60)}catch{}
 }
-function resetTiming(){perfMode=null;underWindows=0;}
+function resetTiming(){perfMode=null;healthyWindows=underWindows=0;}
 function measureFrame(now,ms){
   if(perfMode!==mode||now-perfStart>3000){
     perfMode=mode;perfStart=now;perfTicks=perfDraws=perfCost=0;return;
@@ -178,10 +189,20 @@ function measureFrame(now,ms){
   const callbacks=Math.round(perfTicks*1000/elapsed), actual=Math.round(perfDraws*1000/elapsed);
   const cost=perfDraws?perfCost/perfDraws:0;
   lastFrameStats={callbacks,actual,mode,cost};
-  // Don't keep lowering visual quality when the OS/browser only supplies ~60 callbacks.
-  if(s.fps===120&&callbacks>=73&&actual<105&&(cost>6.6||callbacks>=100)){
-    if(++underWindows>=2){renderScale=Math.max(.66,Math.round((renderScale-.08)*100)/100);underWindows=0;}
-  }else underWindows=0;
+  // A 60 Hz display requesting 120 is healthy at 60. Wait for persistent
+  // misses, then adapt only pixel cost and detail; simulation stays at 60 ticks/s.
+  const peak=s.lite?.69:s.fps===120?.82:1;
+  const target=s.fps===120&&callbacks>75?Math.min(120,callbacks):60;
+  const slow=actual<target*.865||cost>910/target;
+  if(slow){
+    healthyWindows=0;
+    if(++underWindows>=2){renderScale=Math.max(s.lite?.55:.62,Math.round((renderScale-.09)*100)/100);underWindows=0}
+  }else{
+    underWindows=0;
+    if(actual>=target*.96&&cost<620/target&&renderScale<peak){
+      if(++healthyWindows>=7){renderScale=Math.min(peak,Math.round((renderScale+.04)*100)/100);healthyWindows=0}
+    }else healthyWindows=0;
+  }
   perfStart=now;perfTicks=perfDraws=perfCost=0;
 }
 function frameDiagnostics(){

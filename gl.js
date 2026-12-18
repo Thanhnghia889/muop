@@ -1,8 +1,9 @@
 'use strict';
 // Một lưới tĩnh cho đảo, một lưới động dùng lại cho nhân vật và hiệu ứng.
 class Geometry {
-  constructor(){
-    this.v=new Float32Array(9*200000);
+  constructor(packed=false){
+    this.v=new Float32Array(packed?4*180000:9*200000);
+    this.matrices=[];
     this.n=0;
     this.stack=[];
     this.m=[1,0,0,0,1,0,0,0,1,0,0,0];
@@ -10,10 +11,17 @@ class Geometry {
     this.flash=0;
     this.opacity=1;
   }
+  get count(){return this.n/7}
+  region(zone){
+    if(!this.regions)this.regions=[{start:0,zone:null}];
+    this.regions.push({start:this.count,zone});
+  }
   push(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1){
     const m=this.m;this.stack.push(m);
     const a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(rz),f=Math.sin(rz);
-    const n=[(c*e+d*b*f)*s,a*f*s,(c*b*f-d*e)*s,(d*b*e-c*f)*s,a*e*s,(d*f+c*b*e)*s,d*a*s,-b*s,c*a*s,x,y,z];
+    const depth=this.stack.length,n=this.matrices[depth]||(this.matrices[depth]=new Float64Array(12));
+    n[0]=(c*e+d*b*f)*s;n[1]=a*f*s;n[2]=(c*b*f-d*e)*s;n[3]=(d*b*e-c*f)*s;
+    n[4]=a*e*s;n[5]=(d*f+c*b*e)*s;n[6]=d*a*s;n[7]=-b*s;n[8]=c*a*s;n[9]=x;n[10]=y;n[11]=z;
     for(let i=0;i<12;i+=3){
       const u=n[i],v=n[i+1],w=n[i+2];
       for(let k=0;k<3;k++)n[i+k]=u*m[k]+v*m[3+k]+w*m[6+k]+(i===9?m[9+k]:0);
@@ -82,7 +90,11 @@ class Geometry {
         }
       }
     }
-    mesh={sin,cos,indices,xyz:new Float32Array((center+2)*3)};
+    const radius=[],latitude=[];
+    if(!caps)for(let j=0;j<=rows;j++){
+      radius.push(Math.sin(Math.PI*j/rows));latitude.push(Math.cos(Math.PI*j/rows));
+    }
+    mesh={sin,cos,indices,xyz:new Float32Array((center+2)*3),radius,latitude};
     this.surfaces.set(key,mesh);
     return mesh;
   }
@@ -109,6 +121,7 @@ class Geometry {
   }
   tube(x,y,z,rb,rt,h,col,n=8){
     if(!rb&&!rt)return;
+    if(this.simple&&n>5)n=5;
     const mesh=this.surface(n,1,(rb?1:0)+(rt?2:0)),m=this.m,q=mesh.xyz;
     this.row(mesh,0,x,y-h/2,z,rb,rb);
     this.row(mesh,1,x,y+h/2,z,rt,rt);
@@ -120,11 +133,12 @@ class Geometry {
     this.expand(mesh,col);
   }
   ball(x,y,z,rx,ry,rz,col,n=8,r=5){
+    if(this.simple){n=Math.min(n,6);r=Math.min(r,3)}
     const mesh=this.surface(n,r,0);
     this.row(mesh,0,x,y-ry,z,0,0);
     for(let j=1;j<=r;j++){
-      const theta=Math.PI*j/r,rd=Math.sin(theta);
-      this.row(mesh,j,x,y-ry*Math.cos(theta),z,rx*rd,rz*rd);
+      const rd=mesh.radius[j];
+      this.row(mesh,j,x,y-ry*mesh.latitude[j],z,rx*rd,rz*rd);
     }
     this.expand(mesh,col);
   }
@@ -140,10 +154,77 @@ class Geometry {
     }
   }
 }
+// Each corner travels to the GPU once. Flat face lighting still uses screen derivatives.
+// Legacy WebGL implementations lacking 32-bit indices retain the triangle-list path.
+class DrawMesh extends Geometry{
+  constructor(){
+    super(true);
+    this.ix=new Uint32Array(360000);
+    this.rgba=new Uint32Array(this.v.buffer);
+    this.ni=0;
+  }
+  get count(){return this.ni}
+  tint(c){
+    // Store half-range RGB to preserve the overbright part of hit flashes.
+    const f=this.flash,byte=127.5;
+    return (Math.min(255,(c[0]+f)*byte+.5)|0)|
+      (Math.min(255,(c[1]+f)*byte+.5)<<8)|(Math.min(255,(c[2]+f)*byte+.5)<<16)|
+      (Math.max(0,Math.min(255,this.opacity*255+.5))<<24);
+  }
+  vert(x,y,z,color){
+    const v=this.v,m=this.m;let i=this.n;
+    v[i++]=m[0]*x+m[3]*y+m[6]*z+m[9];
+    v[i++]=m[1]*x+m[4]*y+m[7]*z+m[10];
+    v[i++]=m[2]*x+m[5]*y+m[8]*z+m[11];
+    this.rgba[i++]=color;this.n=i;
+  }
+  point(x,y,z,col){
+    this.ix[this.ni++]=this.n>>2;
+    this.vert(x,y,z,this.tint(col));
+  }
+  box(x,y,z,w,h,d,col){
+    const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,f=z-d/2,k=z+d/2;
+    const rgb=this.tint(this.color(col)),start=this.n>>2;
+    this.vert(a,c,f,rgb);this.vert(a,c,k,rgb);this.vert(a,e,k,rgb);this.vert(a,e,f,rgb);
+    this.vert(b,c,f,rgb);this.vert(b,c,k,rgb);this.vert(b,e,k,rgb);this.vert(b,e,f,rgb);
+    this.addFaces(start,DrawMesh.cube);
+  }
+  static cube=new Uint8Array([0,1,2,0,2,3,4,5,6,4,6,7,0,3,4,3,4,7,1,2,5,2,5,6,0,1,4,1,4,5,2,3,6,3,6,7]);
+  addFaces(start,indices){
+    let p=this.ni;const dst=this.ix;
+    for(let i=0;i<indices.length;i++)dst[p++]=start+indices[i];
+    this.ni=p;
+  }
+  expand(mesh,col){
+    const v=this.v,rgb=this.tint(this.color(col)),src=mesh.xyz,start=this.n>>2;
+    const limit=mesh.radius.length?src.length-6:src.length;
+    let p=this.n;
+    for(let i=0;i<limit;i+=3){
+      v[p++]=src[i];v[p++]=src[i+1];v[p++]=src[i+2];this.rgba[p++]=rgb;
+    }
+    this.n=p;this.addFaces(start,mesh.indices);
+  }
+  ring(x,y,z,r,thick,col,start=0,end=Math.PI*2,n=48){
+    const rgb=this.tint(this.color(col)),d=(end-start)/n,q=r-thick,ix=this.ix;
+    let j=this.ni;
+    const center=this.n>>2;
+    if(!q)this.vert(x,y,z,rgb);
+    for(let i=0;i<=n;i++){
+      const a=Math.sin(start+i*d),b=Math.cos(start+i*d),p=this.n>>2;
+      this.vert(x+r*a,y,z+r*b,rgb);
+      if(q)this.vert(x+q*a,y,z+q*b,rgb);
+      if(!i)continue;
+      if(!q){ix[j++]=p-1;ix[j++]=p;ix[j++]=center}
+      else{ix[j++]=p-2;ix[j++]=p;ix[j++]=p-1;ix[j++]=p-1;ix[j++]=p+1;ix[j++]=p}
+    }
+    this.ni=j;
+  }
+}
 class Stage3D{
   constructor(canvas){
     const gl=this.gl=canvas.getContext('webgl',{antialias:true,alpha:true,powerPreference:'high-performance'});
     if(!gl)throw Error('Cần bật WebGL để chơi. Hãy cập nhật trình duyệt hoặc Android System WebView.');
+    this.indexed=!!gl.getExtension('OES_element_index_uint');
     const p=this.program=gl.createProgram(),ext=gl.getExtension('OES_standard_derivatives');
     function shader(type,src){
       const s=gl.createShader(type);
@@ -167,7 +248,7 @@ class Stage3D{
         vec2 xy=vec2(v.x*screenPos.z,camera.z*v.y-camera.y*v.z)*camera.w;
         if(turn.z>0.)gl_Position=vec4(xy/camera.x+screenPos.xy,(depth-camera.x)*.012,1.);
         else gl_Position=vec4(xy+screenPos.xy*depth,depth*1.0016-0.2,depth);
-        pos=vertex;tint=color;fog=turn.z>0.?smoothstep(11.,45.,depth-camera.x):.46*smoothstep(1.,14.,depth-camera.x)+.54*smoothstep(11.,52.,depth-camera.x);
+        pos=vertex;tint=color;${this.indexed?'tint.rgb*=2.;':''}fog=turn.z>0.?smoothstep(11.,45.,depth-camera.x):.46*smoothstep(1.,14.,depth-camera.x)+.54*smoothstep(11.,52.,depth-camera.x);
       }`);
     shader(gl.FRAGMENT_SHADER,(ext?'#extension GL_OES_standard_derivatives : enable\n':'')+`
       precision ${precision} float;
@@ -176,17 +257,21 @@ class Stage3D{
       void main(){
         vec3 n=`+(ext?'normalize(cross(dFdx(pos),dFdy(pos)))':'vec3(0.,1.,0.)')+`;
         float l=dot(n,vec3(-.48,.75,.46));
-        vec3 c=tint.rgb*(vec3(.66,.68,.8)+max(l,0.)*vec3(.54,.49,.37));
-        c+=vec3(.17,.095,.025)*pow(max(dot(n,vec3(.77,.42,-.46)),0.),3.);
+        float sun=smoothstep(-.22,.79,l);
+        vec3 c=tint.rgb*(vec3(.76,.79,.87)+sun*vec3(.37,.31,.23));
+        float rim=max(dot(n,vec3(.77,.42,-.46)),0.);
+        c+=vec3(.13,.082,.036)*rim*rim*rim;
         gl_FragColor=vec4(mix(c,mist,fog*.96),tint.a);
       }`);
     gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
     gl.useProgram(p);
-    this.geo=new Geometry();
+    this.geo=this.indexed?new DrawMesh():new Geometry();
+    if(this.indexed){this.baseIndices=gl.createBuffer();this.movingIndices=gl.createBuffer()}
     this.base=gl.createBuffer();this.moving=gl.createBuffer();
     this.attrs=['vertex','color'].map(s=>gl.getAttribLocation(p,s));
     this.loc=Object.fromEntries(['target','camera','screenPos','mist','turn'].map(s=>[s,gl.getUniformLocation(p,s)]));
+    for(const attr of this.attrs)gl.enableVertexAttribArray(attr);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0,0,0,0);
@@ -194,19 +279,36 @@ class Stage3D{
     canvas.addEventListener('webglcontextrestored',()=>location.reload());
   }
   upload(buffer,mode){
-    const gl=this.gl,g=this.geo;
-    if(g.n>g.v.length)throw Error('Vượt giới hạn số đỉnh');
+    const gl=this.gl,g=this.geo,count=g.count;
+    if(g.n>g.v.length||this.indexed&&g.ni>g.ix.length)throw Error('Vượt giới hạn số đỉnh');
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bufferData(gl.ARRAY_BUFFER,g.v.subarray(0,g.n),mode);
-    const count=g.n/7;g.n=0;return count;
+    if(this.indexed){
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer===this.base?this.baseIndices:this.movingIndices);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.ix.subarray(0,g.ni),mode);
+      g.ni=0;
+    }
+    g.n=0;return count;
   }
-  bake(){this.count=this.upload(this.base,this.gl.STATIC_DRAW)}
-  draw(buffer,count,start=0){
-    const gl=this.gl;
+  bake(){
+    this.count=this.upload(this.base,this.gl.STATIC_DRAW);
+    this.groups=this.geo.regions;
+    this.geo.regions=null;
+  }
+  bind(buffer){
+    const gl=this.gl,packed=this.indexed;
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    this.attrs.forEach((a,i)=>{gl.vertexAttribPointer(a,i?4:3,gl.FLOAT,false,28,i*12);gl.enableVertexAttribArray(a)});
-    gl.drawArrays(gl.TRIANGLES,start,count);
+    gl.vertexAttribPointer(this.attrs[0],3,gl.FLOAT,false,packed?16:28,0);
+    gl.vertexAttribPointer(this.attrs[1],4,packed?gl.UNSIGNED_BYTE:gl.FLOAT,packed,packed?16:28,12);
+    if(packed)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer===this.base?this.baseIndices:this.movingIndices);
   }
+  submit(start,count){
+    if(!count)return;
+    const gl=this.gl;
+    if(this.indexed)gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,start*4);
+    else gl.drawArrays(gl.TRIANGLES,start,count);
+  }
+  draw(buffer,count,start=0){this.bind(buffer);this.submit(start,count)}
   camera(x,y,z,dist,angle,focal,sx,sy,mist,ortho=false){
     const gl=this.gl,l=this.loc;
     gl.viewport(0,0,gl.canvas.width,gl.canvas.height);
@@ -222,7 +324,23 @@ class Stage3D{
       const scale=.5*focal*innerHeight/(ortho?dist:dist-s*(v-y)-c*(w-z));
       return [(1+sx)*innerWidth*.5+((u-x)*ca-(w-z)*sa)*scale,(1-sy)*innerHeight*.5+(((w-z)*ca+(u-x)*sa)*s-(v-y)*c)*scale];
     };
-    this.draw(this.base,this.count);
+    if(!this.count)return;
+    this.bind(this.base);
+    if(!ortho||!this.groups){this.submit(0,this.count);return}
+    // Conservative orthographic extents. A bridge remains visible from either shore.
+    const halfH=dist/focal,halfW=halfH*gl.canvas.width/gl.canvas.height;
+    let first=0,last=0;
+    for(let i=0;i<this.groups.length;i++){
+      const {zone:q,start}=this.groups[i],end=this.groups[i+1]?.start??this.count;
+      if(q){
+        const dx=q.x-x,dz=q.z-z;
+        if(Math.abs(ca*dx-sa*dz)>halfW+Math.abs(ca)*q.hx+Math.abs(sa)*q.hz+5||
+           Math.abs(sa*dx+ca*dz)>(halfH+5)/s+Math.abs(sa)*q.hx+Math.abs(ca)*q.hz+5)continue;
+      }
+      if(start!==last){this.submit(first,last-first);first=start}
+      last=end;
+    }
+    this.submit(first,last-first);
   }
   end(solid){
     const gl=this.gl,total=this.upload(this.moving,gl.STREAM_DRAW);
@@ -230,7 +348,7 @@ class Stage3D{
     if(total>solid){
       // The opaque pass already bound the moving buffer and its attributes.
       gl.depthMask(false);
-      gl.drawArrays(gl.TRIANGLES,solid,total-solid);
+      this.submit(solid,total-solid);
       gl.depthMask(true);
     }
   }

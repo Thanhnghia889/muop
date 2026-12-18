@@ -104,7 +104,9 @@ function outlineSweep(c,v,e,k){
 }
 function lightTrail(c,v,b){
   const p=b.p,dist=l=>Math.hypot(l.x-p.x,l.z-p.z);
-  const closest=b.lamps.filter(q=>!q.lit).reduce((a,l)=>dist(l)<dist(a)?l:a);
+  let closest=null;
+  for(const lamp of b.lamps)if(!lamp.lit&&(!closest||dist(lamp)<dist(closest)))closest=lamp;
+  if(!closest)return;
   c.save();
   if(b.nearLamp<0){
     const [x,y]=v.project(p.x,.19,p.z),[u,w]=v.project(closest.x,.19,closest.z);

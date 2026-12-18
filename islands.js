@@ -340,16 +340,108 @@ function buildIsland(g,map,lobby){
 // per-frame procedural generation or extra render pass is needed.
 function buildRouteIsland(g,map){
   const T=islands[map],world=WorldRoute.maps[map],tau=2*Math.PI;
-  const water=['#316671','#572635','#355978','#342641'][map];
+  const water=['#46b7be','#ac4340','#498cb7','#345081'][map];
   const dark=['#293f4c','#342632','#283e63','#29233c'][map];
   const boards=['#9b7659','#654650','#5b8bab','#725068'][map];
   const seam=['#8ba793','#e79358','#93ddef','#d3aa75'][map];
   const b=world.bounds,cx=(b.atX+b.toX)/2,cz=(b.atZ+b.toZ)/2;
   g.box(cx,-2.85,cz,b.toX-b.atX+83,.14,b.toZ-b.atZ+83,water);
+  // The grout and paint sit below all danger zones. No floor pattern is a hit marker.
+  const floors=[
+    ['#8bb2aa','#adc7aa','#b6ceb1','#bdd0b2','#adc8b5','#bcd1bb','#78aca4','#f2d294','#f8edc8','#e69684'],
+    ['#735467','#b67969','#be8368','#ad726a','#b57969','#b97f6e','#845860','#eab16a','#ffd58b','#ed9160'],
+    ['#6d99bd','#93c4db','#a1cfdf','#9bc9dd','#a6cedf','#9fc4dc','#659aae','#d5f3f7','#e4faff','#80b1df'],
+    ['#44456c','#565a88','#626794','#595c86','#60628d','#595782','#42446c','#b58878','#f4c57e','#95779b']
+  ][map];
+  function paving(x,z,hx,hz,i){
+    const w=hx-.22,h=hz-.22,rows=Math.round(2*h/2.65),height=2*h/rows;
+    const cols=Math.round(w*2/3.8),width=2*w/cols;
+    function quad(l,r,t,b,c,y){
+      g.tri([l,y,t],[l,y,b],[r,y,b],c);
+      g.tri([l,y,t],[r,y,b],[r,y,t],c);
+    }
+    g.push(x,0,z);
+    for(let j=0;j<rows;j++){
+      const t=-h+height*j,off=(j%2)*width*.5;
+      for(let k=0;k<cols+(j%2);k++){
+        const a=Math.max(-w,-w+width*k-off),b=Math.min(w,-w+width*(k+1)-off);
+        const c=floors[1+(k*31+j*23+j*k*3+i)%5];
+        quad(a+.02,b-.02,t+.027,t+height-.02,c,.004);
+        const code=(k*43+j*17+i*29)%11;
+        if(code===2||code===8){
+          quad(a+.14,Math.min(a+1.1,b-.07),t+.06,t+.117,floors[5],.006);
+          g.tri([b-.39,.006,t+height-.02],[b-.02,.006,t+height-.34],[b-.02,.006,t+height-.02],floors[0]);
+        }
+      }
+    }
+    const inlay=floors[6],line=floors[7],ivory=floors[8],petal=floors[9];
+    const y=.012;
+    g.ring(0,y,0,4.61,4.61,inlay,0,tau,44);
+    g.ring(0,y+.002,0,4.48,.09,line,0,tau,44);
+    g.ring(0,y+.003,0,4.20,.047,line,0,tau,44);
+    g.ring(0,y+.003,0,3.89,3.89,floors[3],0,tau,40);
+    function kite(x,z,a,w,r,c,base=.018){
+      g.push(x,base,z,0,a);
+      g.tri([0,0,-r],[-w,0,0],[0,0,r],c);
+      g.tri([0,0,-r],[0,0,r],[w,0,0],c);g.pop();
+    }
+    function petalShape(r,w,c,near){
+      const q=[[0,0,near],[-w,0,r*.53],[-w*.85,0,r*.87],[-w*.26,0,r],[0,0,r*.86],[w*.26,0,r],[w*.85,0,r*.87],[w,0,r*.53]];
+      for(let j=1;j<q.length-1;j++)g.tri(q[0],q[j],q[j+1],c);
+    }
+    const rays=[5,8,6,8][map];
+    for(let k=0;k<rays;k++){
+      g.push(0,.018,0,0,k*tau/rays+.19*i);
+      if(map===0){
+        petalShape(3.41,1.14,petal,.37);
+        kite(0,1.21,0,.37,.99,line,.002);
+      }else if(map===1){
+        kite(0,2.11,-.19,k%2?.49:.80,k%2?1.07:1.76,inlay,0);
+        kite(0,2.09,-.18,.33,1.04,line,.002);
+      }else if(map===2){
+        quad(-.125,.125,.24,3.28,ivory,.002);
+        for(const sign of [-1,1]){kite(sign*.48,2.08,sign*.85,.15,.78,ivory,.003);kite(sign*.45,1.35,sign*.88,.095,.6,ivory,.003)}
+        kite(0,3.19,0,.34,.61,line,.004);
+      }else{
+        kite(0,2.15,.18,.79,1.63,k%2?line:petal,0);
+        kite(0,2.16,.18,.41,.95,inlay,.002);
+      }
+      kite(0,4.3,0,.115,.22,ivory,.005);
+      g.pop();
+    }
+    g.ring(0,.025,0,.71,.71,ivory,0,tau,16);
+    g.ring(0,.026,0,.45,.45,line,0,tau,16);
+    // Inlaid trails break up the repeating flagstones and lead towards the gates.
+    for(let side=-1;side<2;side+=2){
+      const edge=side*(w-.73);
+      quad(edge-.24,edge+.24,-h,h,inlay,.009);
+      quad(edge-.044,edge+.044,-h,h,line,.010);
+      const rim=side*(h-.73);
+      quad(-w,w,rim-.24,rim+.24,inlay,.011);
+      quad(-w,w,rim-.044,rim+.044,line,.012);
+      for(let j=-3;j<=3;j++){
+        kite(edge,j*4.5,.785,.30,.30,ivory);
+        kite(j*4.5,rim,.785,.30,.30,ivory);
+      }
+    }
+    for(let j=0;j<33;j++){
+      const a=j*2.4+i*1.6,r=6.1+Math.cos(j*33.22)*2.45+(j%4)*2.41;
+      const u=Math.cos(a)*r,v=Math.sin(a)*r;
+      if(map===0&&j%4===0){
+        g.push(u,.012,v,0,j*.27,0,.117);
+        for(let k=0;k<5;k++){g.push(0,0,0,0,k*tau/5);petalShape(3,1.08,ivory,.32);g.pop()}
+        g.ring(0,.01,0,.88,.88,line,0,tau,6);g.pop();
+      }else{
+        kite(u,v,j,.093,.25,j%2===0?petal:ivory,.012);
+        kite(u+.30,v+.22,j+.9,.074,.16,j%3===0?line:inlay,.012);
+      }
+    }
+    g.pop();
+  }
   function slab(x,z,w,h){
     g.box(x,-1.08,z,w-.8,1.16,h-.8,T.rock);
     g.box(x,-.4,z,w,.76,h,T.edge);
-    g.box(x,-.115,z,w-.27,.23,h-.27,T.tile);
+    g.box(x,-.115,z,w-.27,.23,h-.27,floors[0]);
   }
   function shrine(x,z,face,large=false){
     g.push(x,0,z,0,face,0,large?1.5:1);
@@ -409,15 +501,20 @@ function buildRouteIsland(g,map){
     g.pop();
   }
   function border(x,z,r,theme,front=false){
+    g.ring(x,.015,z,1.43,1.43,floors[6],0,tau,11);
     if(map===0)tree(x,z,front);
     else if(map===1)furnace(x,z,front);
     else if(map===2)ice(x,z,front);
     else lanternPost(x,z,front);
   }
   for(const link of world.paths){
+    g.region(link);
     const a=world.zones[link.start],d=world.zones[link.end],vert=a.x===d.x;
-    const length=vert?Math.abs(a.z-d.z):Math.abs(a.x-d.x),w=Math.min(link.hx,link.hz)*1.92;
-    g.push(link.x,-.044,link.z,0,vert?0:Math.PI/2);
+    // The traversable rectangle connects zone centers; rails end at each shore.
+    const sideA=vert?a.hz:a.hx,sideB=vert?d.hz:d.hx;
+    const length=(vert?Math.abs(a.z-d.z):Math.abs(a.x-d.x))-sideA-sideB+.42,w=Math.min(link.hx,link.hz)*1.92;
+    const mx=link.x+Math.sign(d.x-a.x)*(sideA-sideB)/2,mz=link.z+Math.sign(d.z-a.z)*(sideA-sideB)/2;
+    g.push(mx,-.044,mz,0,vert?0:Math.PI/2);
     g.box(0,-.37,0,w+.22,.73,length+.85,dark);
     g.box(0,-.064,0,w,.18,length+.8,boards);
     for(let v=-length*.5;v<length*.5;v+=1.28){
@@ -425,8 +522,7 @@ function buildRouteIsland(g,map){
     }
     for(const side of [-1,1]){
       g.box(side*w*.477,.08,0,.143,.22,length+.70,seam);
-      for(let v=-length*.5+5;v<length*.5-4;v+=4.7){
-        if(Math.abs(v)>length*.34)continue;
+      for(let v=-length*.5+.47;v<length*.5;v+=3.4){
         g.tube(side*w*.48,.39,v,.123,.093,.77,dark,5);
         if(Math.round(v/4.7)%2===0)g.box(side*w*.48,.84,v,.146,.115,.146,T.gold);
       }
@@ -434,30 +530,24 @@ function buildRouteIsland(g,map){
     g.pop();
   }
   for(const q of world.zones){
+    g.region(q);
     const {x,z,hx,hz,i}=q;
     slab(x,z,hx*2,hz*2);
-    const trace=map===0?2.38:map===1?2.93:map===2?2.15:3.27;
     const bright=i===3?T.gold:seam;
-    for(let d=-hz+2;d<hz-1;d+=trace)g.box(x,.004,z+d,hx*2-1.4,.008,.026,T.edge);
-    for(let d=-hx+2;d<hx-1;d+=trace)g.box(x+d,.005,z,.026,.008,hz*2-1.4,T.edge);
-    g.ring(x,.018,z,i===3?15.98:10.5,.107,bright,0,tau,48);
-    g.ring(x,.020,z,4.14,.078,bright,0,tau,36);
-    g.ring(x,.022,z,3.64,.06,T.edge,0,tau,36);
-    const petals=[7,8,6,12][map];
-    for(let j=0;j<petals;j++){
-      g.push(x,.025,z,0,j*tau/petals+.14*i);
-      g.tri([0,0,.22],[-.73,0,2.21],[0,0,3.40],j%2?T.edge:bright);
-      g.tri([0,0,.22],[0,0,3.40],[.73,0,2.21],T.edge);
-      g.tri([-.12,0,5.23],[.12,0,5.23],[0,0,5.62],bright);
-      if(i===3)g.tri([-.44,0,15.19],[.44,0,15.19],[0,0,15.62],bright);
-      g.pop();
-    }
+    paving(x,z,hx,hz,i);
     for(const side of [-1,1]){
       for(const k of [-1,1]){
         const xx=x+side*(hx+.26),zz=z+k*(hz-4.3);
         border(xx,zz,1,T,k>0);
       }
       // Painted raised edge on the two sides where there is no bridge opening.
+      for(let j=-2;j<=2;j++){
+        const k=side*(hx+.69),v=z+j*4.54;
+        g.ring(x+k+side*1.95,-2.767,v,1.18,.076,map===1?'#ff9a5a':map===3?'#6687b0':'#a8e2d9',0,3.98,12);
+        if(!j)continue;
+        g.ball(x+k,.05,v,.96,.43,1.2,T.grass,6,3);
+        g.ball(x+k-side*.37,.29,v-.38,.36,.21,.34,j%2?T.leaf:T.gold,5,3);
+      }
       for(const [ox,oz] of [[side*(hx+.17),0],[0,side*(hz+.17)]]){
         const isLink=world.paths.some(l=>{
           if(l.start!==i&&l.end!==i)return false;
@@ -485,4 +575,131 @@ function buildRouteIsland(g,map){
       }else shrine(x,z-hz+1,0,true);
     }
   }
+}
+
+// Hiên Nắng. Cảnh nhiều lớp vẽ tay trong hệ tọa độ 1200 × 540.
+// Trình duyệt giữ lại lớp tranh bên dưới nhân vật WebGL, không dựng lại mỗi khung hình.
+function paintHarbour(map){
+  const host=document.getElementById('harbour');
+  if(!host||host.dataset.sky===String(map))return;
+  host.dataset.sky=String(map);
+  const night=map===3,frost=map===2,fire=map===1;
+  const [sky,fog,far,peak,water,roof,trim,leaf,flower,shadow,ink]=[
+    ['#53c9ef','#fff2c1','#acdede','#62b7bb','#50c3c8','#168298','#194667','#51ac78','#ff9eaa','#df6278','#733c46'],
+    ['#fd8c70','#ffe5a9','#f0a46c','#ce6a50','#eba460','#465476','#473958','#de763d','#ffc447','#e58a3d','#723847'],
+    ['#64bbef','#e5faf8','#b1cfe9','#5b99c6','#55bacf','#526ca5','#2b4577','#59bcd1','#f0fffd','#99dff0','#434e7b'],
+    ['#20255e','#e697a3','#815c94','#484a85','#395583','#323e75','#312953','#398187','#eb6998','#955082','#48294d']
+  ][map];
+  const cloud=night?'#f6bdd0':'#fffbea',roofLight=frost?'#e1fbff':night?'#7869a3':'#54c1bf';
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  function blossom(x,y,r,tone){
+    return '<g transform="translate('+x+' '+y+') scale('+r+')"><path fill="'+tone+'" d="M0 7C-24 16-26-9-10-9C-9-27 9-27 11-10C31-10 22 15 4 9Z"/><circle r="4" fill="#ffdc81"/></g>';
+  }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+   <linearGradient id="hiSky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".94" stop-color="${fog}"/></linearGradient>
+   <linearGradient id="hiSea" x2="0" y2="1"><stop stop-color="${night?'#be83a2':frost?'#bbf8fa':'#b8efe0'}"/><stop offset="1" stop-color="${water}"/></linearGradient>
+   <linearGradient id="hiDeck" x2="0" y2="1"><stop stop-color="${night?'#ae6473':'#ffe7a2'}"/><stop offset="1" stop-color="${night?'#602f53':'#d6844d'}"/></linearGradient>
+   <g id="hiCloud"><path fill="${cloud}" d="M-116 0q-18-1-10-8 11-6 34-6 2-20 28-19 5-27 41-25 23 0 31 25 29-7 42 14 14-7 26 6 20-1 29 5 6 8-21 8Z"/><path d="M-41 7h102M-67 7h11M-89 13h61" fill="none" stroke="${cloud}" stroke-width="4" stroke-linecap="round"/></g>
+   <g id="hiRoof">
+    <path d="M-67 0Q-39 0-30-21h60Q39-2 67 0L50 9H-50Z" fill="${roof}" stroke="${trim}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-64 0Q-42 3-29-20M-38 3Q-24-3-17-19M-17 4L-6-19M6-19L17 4M17-19Q24-3 38 3M29-20Q45 4 64 0" fill="none" stroke="${roofLight}" stroke-width="4"/>
+    <path d="M-65 1Q0 11 65 1M-32-21H32" stroke="${frost?'#fcfffb':'#ffda77'}" stroke-width="4" fill="none" stroke-linecap="round"/>
+   </g>
+   <g id="hiTower">
+    <path d="M-42 6H42V106H-42Z" fill="${night?'#b97379':'#fff1c7'}"/>
+    <path d="M-33-34H33V77H-33Z" fill="${night?'#f39756':'#ffd896'}"/>
+    <path d="M-36 8v95M36 8v95M-40 52h80M-12-34v133M12-34v133" stroke="#b74d3a" stroke-width="7"/>
+    <path d="M-23-21v14M0-25v18M23-21v14M-24 21v19M0 21v19M24 21v19" stroke="${night?'#ffde7e':trim}" stroke-width="10"/>
+    <path d="M0-91v35" stroke="${trim}" stroke-width="4"/><circle cy="-85" r="5" fill="#ffe198"/>
+    <use href="#hiRoof" transform="translate(0 -36) scale(.76)"/><use href="#hiRoof"/><use href="#hiRoof" transform="translate(0 49) scale(1.12)"/>
+   </g>
+   <g id="hiTree">
+    <path d="M-7 77Q2 24-41-6M0 38Q32 14 39-9M-3 42L7-35" fill="none" stroke="${ink}" stroke-width="13" stroke-linecap="round"/>
+    <path d="M-49 14Q-84 11-67-17Q-77-45-43-47Q-48-70-12-65Q1-96 35-73Q59-76 57-47Q80-43 71-21Q90 9 53 14Q31 34 15 14Q-9 32-27 10Q-43 25-49 14" fill="${shadow}"/>
+    <path d="M-70-19Q-83-50-48-49Q-49-69-14-68Q0-98 30-78Q56-80 57-54Q86-46 66-24Q51-5 37-22Q22 1 0-15Q-22 3-39-16Q-60-1-70-19" fill="${flower}"/>
+    <path d="M-48-50q-1-21 31-16 16-30 42-14 13-3 22 9-27-3-31 13-23-10-35 10-11-9-29-2" fill="${frost?'#fff':night?'#ffada5':'#ffe2c3'}"/>
+    ${blossom(-31,-31,.57,cloud)}${blossom(24,-53,.7,cloud)}${blossom(47,-18,.4,cloud)}
+   </g>
+   <g id="hiLamp">
+    <path d="M0-34v17M0 21v16" stroke="#743039" stroke-width="3"/>
+    <path d="M-6-18Q-24 0-7 20H7Q24 0 6-18Z" fill="#ff6338" stroke="#9e3841" stroke-width="2"/>
+    <ellipse rx="6" ry="19" fill="#ffb73c"/><path d="M-8-18h16M-8 20h16" stroke="#ffec87" stroke-width="5"/>
+    <path d="M0 21l-4 14h8Z" fill="#e72137"/>
+   </g>
+   <g id="hiHill"><path d="M0 2C26-9 17-60 48-65S75-8 101-30Q122-45 146 2Z" fill="currentColor"/><path d="M18-9Q42-77 55-60C34-68 40-13 30-7" fill="#fff" opacity=".19"/></g>
+   <g id="hiPaw" fill="currentColor"><path d="M-14 8C-13 1-4-9 0-8S15 2 14 9Q12 15 0 12Q-14 17-14 8"/><ellipse cx="-16" cy="-6" rx="4.3" ry="6" transform="rotate(-28 -16 -6)"/><ellipse cx="-6" cy="-15" rx="4.4" ry="6"/><ellipse cx="6" cy="-15" rx="4.4" ry="6"/><ellipse cx="16" cy="-6" rx="4.3" ry="6" transform="rotate(28 16 -6)"/></g>
+   <g id="hiKite">
+    <path d="M-34-3Q-53 17-85 7T-116 12M-34 6Q-54 28-81 23" stroke="#c45546" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M-44-26l-28-5 12 24-12 27 34-10Q5 38 33 9Q43-9 29-18Q-6-42-44-26" fill="#fc8650" stroke="#99434b" stroke-width="3"/>
+    <path d="M-4-29Q-23-3-2 22M-28-27Q-45-5-28 14" stroke="#ffe8a6" stroke-width="8" fill="none"/>
+    <circle cx="15" cy="-9" r="9" fill="#fff3cc"/><circle cx="18" cy="-10" r="5.5" fill="#3e3346"/>
+    <path d="M34-11Q29-5 35 5M-5 22l-7 18 23-21" stroke="#b94748" stroke-width="3" fill="#f8ba3b"/>
+   </g>
+  </defs>
+  <path fill="url(#hiSky)" d="M0 0H1200V325H0Z"/>
+  <circle cx="838" cy="127" r="84" fill="#fff3ba" opacity=".15"/><circle cx="838" cy="127" r="65" fill="#ffecaf" opacity=".29"/>
+  <circle cx="838" cy="127" r="52" fill="${night?'#fff0c6':'#fffad8'}"/>
+  ${night?repeat(49,i=>'<circle fill="#fff8cf" cx="'+(i*293%1200)+'" cy="'+(i*i*13%183)+'" r="'+(i%3*.5+.7)+'"/>'):''}
+  <g opacity=".78"><use href="#hiCloud" transform="translate(167 127) scale(1.18)"/><use href="#hiCloud" transform="translate(511 92) scale(.55)"/><use href="#hiCloud" transform="translate(945 158) scale(1.12)"/><use href="#hiCloud" transform="translate(687 200) scale(.72)"/></g>
+  <g color="${far}">${repeat(7,i=>'<use href="#hiHill" transform="translate('+(i*191-37)+' 299) scale(1.98 '+(1.9+Math.cos(i*2)*.83)+')"/>')}</g>
+  ${fire?'<path d="M615 272Q741 205 772 149L839 149Q886 215 951 272" fill="#a75353"/><path d="M733 197L773 147H838L873 201 823 169 819 207 795 159Z" fill="#ffcb59"/><use href="#hiCloud" transform="translate(811 137) scale(.43)"/>':frost?'<path d="M83 299L233 100 398 262 535 165 718 295M780 265L964 84 1126 268" fill="#92bcda"/><path d="M158 198L233 100 315 181 253 154 239 180 218 149Z M875 172L964 84 1043 171 983 139 970 171 951 134Z" fill="#fff"/>':''}
+  <path fill="url(#hiSea)" d="M0 274H1200V474H0Z"/>
+  <g fill="${cloud}" opacity=".62">${repeat(51,i=>'<rect x="'+(i*269%1200)+'" y="'+(277+i*i*11%101)+'" width="'+(9+i*13%52)+'" height="'+(1+i%3)+'" rx="2"/>')}</g>
+  <g color="${peak}"><use href="#hiHill" transform="translate(134 291) scale(2.2 1.65)"/><use href="#hiHill" transform="translate(702 282) scale(2.6 .92)"/></g>
+  <g opacity=".84"><use href="#hiTower" transform="translate(844 191) scale(.79)"/><use href="#hiTower" transform="translate(373 227) scale(.52)"/></g>
+  <path fill="${leaf}" d="M241 290q38-16 68-8 39-27 75-13 25-22 55 3 28-7 42 18ZM710 285q33-28 60-17 11-28 40-18 21-20 46 3 55-9 76 31Z"/>
+  <path d="M709 289q62 3 153 1m-20 6h62M298 297h168" stroke="${cloud}" stroke-width="3" opacity=".74" fill="none" stroke-linecap="round"/>
+  <path d="M-30 348Q223 220 467 333" stroke="${ink}" stroke-width="19" fill="none"/><path d="M-30 334Q223 206 467 319" stroke="#ee7351" stroke-width="15" fill="none"/>
+  ${repeat(10,i=>'<path d="M'+(10+i*45)+' '+(283+Math.pow(i-5,2)*2)+'v-23" stroke="#af483c" stroke-width="6"/>')}
+  <path d="M0 344V146L55 122H186V339Z" fill="${night?'#ef9964':'#ffdfa2'}"/>
+  <path d="M0 292V163H179V326M18 190H164M25 219H167M40 158V310M102 159V308" fill="none" stroke="${ink}" stroke-width="10"/>
+  <use href="#hiRoof" transform="translate(57 137) scale(2.6 2.8)"/>
+  <use href="#hiTree" transform="translate(27 221) scale(1.7)"/><use href="#hiTree" transform="translate(260 254) scale(.93)"/>
+  <use href="#hiTree" transform="translate(448 306) scale(.55)"/>
+  <g transform="translate(1120 159)">
+   <path d="M-119 0H198V225H-116Z" fill="${night?'#de926c':'#fff1bc'}" stroke="${ink}" stroke-width="7"/>
+   <path d="M-96 15H130V175H-96Z" fill="${night?'#ffc154':trim}"/>
+   ${repeat(6,i=>'<path d="M'+(-91+i*34)+' 14V178" stroke="#cc6f4a" stroke-width="6"/>')}
+   <use href="#hiRoof" transform="scale(2.7 2.7)"/>
+   <path d="M-134 80H115V144Q97 167 81 146Q63 165 47 146Q28 165 13 146Q-4 165-21 146Q-40 165-55 146Q-73 165-89 146Q-118 165-134 145Z" fill="#f16d43" stroke="${ink}" stroke-width="5"/>
+   ${repeat(4,i=>'<path d="M'+(-122+i*68)+' 84v60q15 17 30 0V84Z" fill="#ffedba"/>')}
+   <path d="M-145 9V63" stroke="${ink}" stroke-width="6"/>
+   <circle cx="-145" cy="62" r="35" fill="#ffe7a3" stroke="${ink}" stroke-width="7"/>
+   <use href="#hiPaw" color="#d35b3f" transform="translate(-145 65) scale(1.14)"/>
+  </g>
+  <use href="#hiTree" transform="translate(1160 323) scale(1.17)"/><use href="#hiTree" transform="translate(963 323) scale(.79)"/>
+  <path d="M-5-13Q220 79 457-8M926-18Q1020 28 1210 77" fill="none" stroke="${ink}" stroke-width="4"/>
+  ${repeat(7,i=>'<path d="M'+(19+i*60)+' '+(2+27*Math.sin(.5*i))+'l34 5-24 36Z" fill="'+['#f7734e','#ffe07c',roof][i%3]+'"/>')}
+  <use href="#hiKite" transform="translate(526 119) rotate(-13) scale(.68)"/>
+  <use href="#hiLamp" transform="translate(1011 48) scale(1.03)"/><use href="#hiLamp" transform="translate(1152 87) scale(1.42)"/>
+  ${night?repeat(14,i=>'<use href="#hiLamp" transform="translate('+(i*139%1177)+' '+(42+i*i*37%247)+') scale('+(i%3*.16+.4)+')"/>'):''}
+  <path d="M0 395V328Q59 300 96 327T183 325Q215 276 270 316Q335 285 357 331Q395 314 424 352Q458 341 516 394ZM775 391Q819 315 860 336Q869 302 903 309Q934 269 975 325Q1020 292 1040 317Q1139 296 1200 337V407Z" fill="${leaf}"/>
+  <path d="M0 364H1200V397H0Z" fill="${ink}"/><path d="M0 365H1200" stroke="#f79a51" stroke-width="9"/>
+  <path d="M0 383H1200V540H0Z" fill="url(#hiDeck)"/>
+  <g fill="none" stroke="${night?'#532a47':'#b86540'}" stroke-width="3" opacity=".57">
+    <path d="M0 398H1200M0 420H1200M0 457H1200M0 510H1200"/>
+    ${repeat(11,i=>'<path d="M'+(i*124-31)+' 383l'+(i-5)*43+' 157"/>')}
+  </g>
+  <g fill="none" stroke="${night?'#9b525b':'#fff4bb'}" opacity=".78" stroke-width="4" stroke-linecap="round">
+   ${repeat(34,i=>'<path d="M'+(i*179%1198)+' '+(396+i*16%142)+'h'+(i*17%55+12)+'"/>')}
+  </g>
+  ${repeat(43,i=>blossom(i%2?i*83%445:844+i*79%358,333+i*53%67,.24+i%5*.084,i%3?flower:cloud))}
+ </svg>`;
+  host.innerHTML=svg;
+}
+function bakeHarbour(g,map){
+  const dark=map===3;
+  g.push(0,0,11);
+  g.tube(0,.15,0,2.19,2.16,.2,dark?'#593453':'#a85a3a',50);
+  g.tube(0,.255,0,2.16,2.18,.064,'#ffbf56',50);
+  g.tube(0,.296,0,2.18,2.1,.064,dark?'#793c59':'#d37c45',50);
+  g.tube(0,.329,0,2.11,2.11,.017,dark?'#793652':'#ffe7a2',50);
+  g.ring(0,.339,0,2.05,.087,dark?'#ffab5f':'#ed9052',0,tau,52);
+  g.ring(0,.34,0,1.87,.025,dark?'#ffd880':'#ca804a',0,tau,52);
+  for(let i=0;i<24;i++){
+    g.push(0,.341,0,0,i*tau/24);
+    g.tri([-.09,0,1.82],[.09,0,1.82],[0,0,1.63],dark?'#e48a60':'#f5b957');g.pop();
+  }
+  g.pop();
 }

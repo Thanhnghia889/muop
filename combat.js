@@ -141,6 +141,28 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
   const talentCaps={rush:2,ripple:1,reprisal:1,kiweave:1,pounce:1,resolve:1};
   const skillNames=new Map(cards.map(c=>[c.key,c.name]));
   class Battle {
+    static slots=3;
+    // Migration is performed on the restored copy. Never trim the saved deck in the lobby.
+    static fitDeck(run,keep){
+      const p=run.p, old=p.deck;
+      if(old.length<Battle.slots)return;
+      if(old.length>Battle.slots){
+      const ix=keep||[0,1,2];
+      if(ix.length!==Battle.slots||new Set(ix).size!==ix.length||ix.some(i=>!Number.isInteger(i)||!old[i]))throw Error('Chọn 3 chiêu khác nhau');
+      p.deck=ix.map(i=>old[i]);
+      run.queued=0;run.skillBuffer=0;
+      }else if(!run.choices?.some(c=>c.active&&!c.replace&&!old.some(q=>q.id===c.key)))return;
+      // A previously rolled card may now be an upgrade or require a replacement.
+      // Keep card IDs, RNG, pending XP, ongoing casts and cooldowns intact.
+      for(const c of run.choices||[]){
+        if(!arts[c.key]||(!c.active&&c.kind!=='Chủ động'))continue;
+        const owned=p.deck.find(x=>x.id===c.key);
+        c.replace=!owned;
+        c.kind=owned?'Nâng cấp '+(owned.rank+1):'Thay một ô';
+        c.desc=describeArt(c.key,owned?owned.rank+1:1);
+        c.active=true;
+      }
+    }
     static skillName(key){return arts[key]?.name||skillNames.get(key)||''}
     constructor(map,loadout,seed=Date.now()) {
       this.map=map;
@@ -179,7 +201,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
     }
     // Ghi đúng bước hiện tại, kể cả đạn đang bay, chiêu sắp trúng và thẻ đang chờ.
     snapshot(){return clone(this)}
-    static restore(data){
+    static restore(data,keep){
       const restored=Object.assign(Object.create(Battle.prototype),clone(data));
       if(!restored.report)restored.initVariant(null);
       // Legacy arenas all used origin; expand in place so existing enemies, lamps,
@@ -195,6 +217,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
         restored.rally=false;
         if(!restored.enemies.length&&!restored.finished){restored.left=restored.wave===10?1:500;restored.squad()}
       }
+      Battle.fitDeck(restored,keep);
       return restored;
     }
     town(){return this.routeVersion===1?W.maps[this.map].zones[this.routeZone]:origin}
@@ -542,7 +565,7 @@ ward(n,t=5){
       if(norm>1){dx/=norm;dz/=norm}
       this.skillBuffer=input.skill ? .22 : Math.max(0,this.skillBuffer-dt);
       if(input.skill)this.queued=input.slot??0;
-      const slot=p.deck[this.queued||0];
+      const slot=(this.queued||0)<Battle.slots?p.deck[this.queued||0]:null;
       this.dashBuffer=input.dash ? .16 : Math.max(0,this.dashBuffer-dt);
       if(this.dashBuffer>0 && !p.dashCd){
         this.dashBuffer=0;
@@ -560,7 +583,7 @@ ward(n,t=5){
       }else{
         const fighting=input.attack&&!p.guarding;
         if(fighting && norm<.1 && this.routeVersion===1 &&
-           (this.rally||(!target&&W.nearZone(this.map,p.x,p.z)!==this.routeZone)||(target&&W.nearZone(this.map,p.x,p.z)!==this.routeZone&&d>reach))){
+           (this.rally||W.nearZone(this.map,p.x,p.z)!==this.routeZone)){
           const q=globalThis.SecretTrail?.leave(this,waypoint)?waypoint:W.guide(this.map,p,this.routeZone,waypoint,false);
           const length=distance(p,q),v=clamp(length*1.4,0,1)/Math.max(.01,length);
           dx=(q.x-p.x)*v;dz=(q.z-p.z)*v;
@@ -1053,11 +1076,11 @@ prepare(loadout={}){
       this.state='choice';
       const deck=this.p.deck,owned=deck.map(q=>q.id);
       const fresh=techniques.filter(a=>!owned.includes(a.key));
-      const pool=deck.length<6?fresh:deck.map(q=>arts[q.id]);
+      const pool=deck.length<Battle.slots?fresh:deck.map(q=>arts[q.id]);
       const take=list=>list.splice(Math.floor(this.rand()*list.length),1)[0];
-      this.choices=[take(pool),take(pool),deck.length<6&&this.rand()<.55?arts[owned[Math.floor(this.rand()*owned.length)]]:take(fresh)].map(a=>{
+      this.choices=[take(pool),take(pool),deck.length<Battle.slots&&this.rand()<.55?arts[owned[Math.floor(this.rand()*owned.length)]]:take(fresh)].map(a=>{
         const q=deck.find(slot=>slot.id===a.key),rank=q?q.rank+1:1;
-        const replace=!q&&deck.length===6;
+        const replace=!q&&deck.length===Battle.slots;
         return {key:a.key,name:a.name,kind:q?'Nâng cấp '+rank:replace?'Thay một ô':'Học chiêu',rarity:a.index%4,desc:describeArt(a.key,rank),replace,active:true};
       });
     }
@@ -1068,7 +1091,7 @@ prepare(loadout={}){
       if(!arts[c.key])return false;
       const slot=deck.find(q=>q.id===c.key);
       if(slot)slot.rank++;
-      else if(deck.length<6)deck.push({id:c.key,rank:1,cd:0});
+      else if(deck.length<Battle.slots)deck.push({id:c.key,rank:1,cd:0});
       else if(Number.isInteger(replace)&&deck[replace])deck[replace]={id:c.key,rank:1,cd:deck[replace].cd};
       else return false;
       this.state='fight';this.choices=[];this.upgrades.push(c.name);

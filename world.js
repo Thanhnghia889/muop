@@ -111,10 +111,10 @@
     scale=Math.min((cv.width-14)/(b.toX-b.atX),(cv.height-13)/(b.toZ-b.atZ));
     dx=(cv.width-(b.toX-b.atX)*scale)/2-b.atX*scale;
     dz=(cv.height-(b.toZ-b.atZ)*scale)/2-b.atZ*scale;
-    g.fillStyle='#101c29';g.fillRect(0,0,cv.width,cv.height);
+    g.fillStyle='#224558';g.fillRect(0,0,cv.width,cv.height);
     for(const r of [...maps[i].paths,...maps[i].zones]){
       const x=(r.x-r.hx)*scale+dx,z=(r.z-r.hz)*scale+dz,w=r.hx*2*scale,h=r.hz*2*scale;
-      g.fillStyle=r.name?['#2f5145','#563e46','#355269','#4c3653'][i]:'#7e654a';
+      g.fillStyle=r.name?['#427a65','#8c5645','#487699','#72527f'][i]:'#d2a162';
       g.fillRect(x,z,w,h);
       if(r.name){g.strokeStyle='#b2966a';g.lineWidth=.7;g.strokeRect(x+.3,z+.3,w-.6,h-.6)}
     }

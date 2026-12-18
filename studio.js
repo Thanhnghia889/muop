@@ -35,12 +35,13 @@ const studio={
   init(){
     if(this.view)return;
     const canvas=this.canvas=document.createElement('canvas');
-    canvas.width=canvas.height=512;
+    canvas.width=canvas.height=Math.min(512,Math.max(256,Math.round(innerHeight*1.1)));
     canvas.setAttribute('aria-label','Mẫu thử của Mướp. Kéo ngang để xem góc khác.');
     const v=this.view=new Stage3D(canvas),g=v.geo;
-    g.tube(0,-.09,0,1.5,1.43,.18,'#123850',48);
+    g.closeup=true;
+    g.tube(0,-.09,0,1.5,1.43,.18,'#a45638',48);
     g.ring(0,.01,0,1.42,.042,'#f6c76a');g.ring(0,.015,0,1.32,.018,'#fff7cc');
-    g.ring(0,.02,0,.64,.64,'#0f2540');v.bake();
+    g.ring(0,.02,0,.64,.64,'#653330');v.bake();
     canvas.addEventListener('pointerdown',e=>{
       this.drag={x:e.clientX,angle:this.angle};canvas.setPointerCapture(e.pointerId);
     });
@@ -57,7 +58,7 @@ const studio={
     if(!head&&model.pet){
       g.push(-.93,.06,.4,0,.26);Actors.pet(g,model.pet,t,0,model.gearIds?.pet);g.pop();
     }
-    v.end(g.n/7);
+    v.end(g.count);
   },
   mount(model,title,subtitle){
     this.init();
@@ -92,7 +93,8 @@ const studio={
     this.item=id;
     const row=$('.cards [data-item="'+id+'"]');
     if(row)row.scrollIntoView({block:'nearest'});
-    for(const a of $$('.cards article'))a.classList.toggle('previewed',a.dataset.item===id);
+    $('.cards .previewed')?.classList.remove('previewed');
+    row?.classList.add('previewed');
     this.mount(compareGear(s,id).after,name,desc);
     const tag=document.createElement('div');
     tag.className='detailTag rank'+r;
@@ -100,7 +102,9 @@ const studio={
     $('#displayCase').append(tag);
   },
   animate(now){
-    if(!this.canvas?.isConnected||now-this.last<32)return;
+    if(!this.canvas?.isConnected||now-this.last<(s.lite?48:32))return;
+    if(scene.reduced&&this.last&&this.lastAngle===this.angle)return;
+    this.lastAngle=this.angle;
     this.time+=Math.min(.05,(now-this.last)/1000);
     this.last=now;
     this.paint(this.model,scene.reduced?0:this.time);
