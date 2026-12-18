@@ -1,0 +1,27 @@
+
+/* Smaller than thumb controls; lives below, not behind, the pause button. */
+#routeRadar{position:absolute;top:calc(var(--top) + clamp(49px,8.8vh,78px));right:var(--pad);z-index:3;
+  width:clamp(88px,14.5vw,136px);box-sizing:border-box;display:grid;gap:2px;
+  padding:3px 4px 4px;border:1px solid #b89660aa;border-radius:10px;
+  background:#12262cde;color:#ffe3a3;pointer-events:none;text-align:left;
+  font:700 10px/1.18 "Segoe UI",sans-serif;text-shadow:0 1px 3px #0a1822}
+#routeRadar[hidden]{display:none}
+#routeRadar strong{font-size:9px;letter-spacing:.12em;color:#ffe4ac}
+#routeRadar canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:160/114;
+  border:1px solid #9d94714f;border-radius:5px;pointer-events:none}
+#routeRadarGoal{display:block;color:#dff5e6;overflow-wrap:normal;letter-spacing:.012em}
+@media (max-height:360px){
+  #routeRadar{top:calc(var(--top) + 47px);width:clamp(80px,15vw,100px);padding:2px 3px;font-size:8px}
+  #routeRadar canvas{aspect-ratio:160/101}
+}
+
+/* Keep the original thumb target unobstructed during the lantern blackout. */
+@media (orientation:landscape) and (max-height:400px){
+  #stage.lightsOut~#hud #routeRadar strong{display:none}
+  #stage.lightsOut~#hud #routeRadar canvas{width:auto;height:40px;max-width:100%;aspect-ratio:160/114;margin-inline:auto}
+}
+@media (orientation:landscape) and (max-height:305px){
+  #stage.lightsOut~#hud #light{right:calc(var(--pad) + clamp(80px,15vw,100px) + 7px)}
+}
+
+

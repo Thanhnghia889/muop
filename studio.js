@@ -1,0 +1,108 @@
+'use strict';
+
+const skins={
+  dawn:['Mướp Bình Minh','Giáp lam, khăn điều','Trang phục của người canh cổng đầu tiên.'],
+  lunar:['Nguyệt Bạch','Vương miện trăng khuyết','Mèo tuyết khoác dải lụa tím của đêm trăng.'],
+  festival:['Mướp Rước Đèn','Mở khi thắng Lễ Hội Đèn Mèo','Theo ánh đèn son, Mướp dẫn đoàn rước về nhà.'],
+  jade:['Trúc Ảnh','Áo choàng lá ngọc','Bước chân lặng lẽ giữa rừng trúc.']
+};
+const sigils={armor:'ward',dash:'dash',storm:'storm'};
+function seal(pic,tier=0){
+  return '<span class="seal rank'+tier+'">'+gearIcon(pic)+'<span class="gems" aria-hidden="true">'+
+    '<i></i>'.repeat(tier+1)+'</span></span>';
+}
+function skinPanel(){
+  panel('skins','Ngoại hình','<div class="studio"><div id="displayCase"></div><div class="looks"><div id="suits">'+
+    Object.entries(skins).map(([k,v])=>'<button id="skin-'+k+'" class="suit '+k+'" data-skin="'+k+'"><canvas width="128" height="128"></canvas><span>'+v[0]+'<small>'+v[1]+'</small></span><i></i></button>').join('')+
+    '</div><p>Trang phục không đổi chỉ số chiến đấu</p>'+btn('applySkin','Mặc ngay','gold')+'</div></div>');
+  studio.showSkin(s.skin,true);
+}
+function chooseLook(k){
+  if(!skins[k])return;
+  $('#notice').hidden=true;
+  studio.showSkin(k,false);
+}
+function applyLook(){
+  if(studio.selection==='festival'&&!s.wins[3])return;
+  s.skin=studio.selection;
+  bar();sound.play('upgrade');skinPanel();
+  tell('Đã mặc '+skins[s.skin][0]);
+}
+
+// Một khung WebGL tái sử dụng cho phòng thay đồ, kho và cửa hàng.
+const studio={
+  selection:'dawn',angle:0,time:0,last:0,
+  init(){
+    if(this.view)return;
+    const canvas=this.canvas=document.createElement('canvas');
+    canvas.width=canvas.height=512;
+    canvas.setAttribute('aria-label','Mẫu thử của Mướp. Kéo ngang để xem góc khác.');
+    const v=this.view=new Stage3D(canvas),g=v.geo;
+    g.tube(0,-.09,0,1.5,1.43,.18,'#123850',48);
+    g.ring(0,.01,0,1.42,.042,'#f6c76a');g.ring(0,.015,0,1.32,.018,'#fff7cc');
+    g.ring(0,.02,0,.64,.64,'#0f2540');v.bake();
+    canvas.addEventListener('pointerdown',e=>{
+      this.drag={x:e.clientX,angle:this.angle};canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(this.drag&&canvas.hasPointerCapture(e.pointerId))this.angle=this.drag.angle+(e.clientX-this.drag.x)*.016;
+    });
+    canvas.addEventListener('lostpointercapture',()=>this.drag=null);
+  },
+  paint(model,t,head=false){
+    const v=this.view,g=v.geo;
+    v.camera(0,head?1.57:.87,0,head?2.26:4.24,.15,2.37,0,0,'#92ebee');
+    g.push(0,.03,0,0,head?-.21:this.angle-.29+.14*Math.sin(t*.78),0,head?.9:1);
+    Actors.hero(g,model,t,0);g.pop();
+    if(!head&&model.pet){
+      g.push(-.93,.06,.4,0,.26);Actors.pet(g,model.pet,t,0,model.gearIds?.pet);g.pop();
+    }
+    v.end(g.n/7);
+  },
+  mount(model,title,subtitle){
+    this.init();
+    const d=$('#displayCase');
+    d.innerHTML='<div class="orbit"><div class="sigil"></div></div><b>'+title+'</b><span>'+subtitle+'</span>';
+    this.model=model;this.angle=0;this.last=0;
+    d.querySelector('.orbit').appendChild(this.canvas);
+    this.paint(model,0);
+  },
+  showSkin(k,thumbs){
+    this.init();this.selection=k;
+    for(const b of $$('#suits button')){
+      const name=b.dataset.skin;
+      b.setAttribute('aria-pressed',String(k===name));
+      const festival=name==='festival';
+      b.querySelector('i').textContent=name===s.skin?'Đang mặc':festival&&!s.wins[3]?'Khóa':'';
+      if(festival&&s.wins[3])b.querySelector('small').textContent='Đèn son và lụa vàng';
+      if(thumbs){
+        this.paint({...kit,skin:name},.3,true);
+        const c=b.querySelector('canvas').getContext('2d');
+        c.drawImage(this.canvas,0,0,128,128);
+      }
+    }
+    const locked=k==='festival'&&!s.wins[3];
+    $('#applySkin').disabled=locked||k===s.skin;
+    $('#applySkin').textContent=locked?'Thắng ải 04 để mở':k===s.skin?'Đang mặc':'Mặc ngay';
+    this.mount({...kit,skin:k},skins[k][0],skins[k][2]);
+  },
+  preview(id){
+    if(!id||!items[id])return;
+    const [name,k,r,desc]=items[id];
+    this.item=id;
+    const row=$('.cards [data-item="'+id+'"]');
+    if(row)row.scrollIntoView({block:'nearest'});
+    for(const a of $$('.cards article'))a.classList.toggle('previewed',a.dataset.item===id);
+    this.mount(compareGear(s,id).after,name,desc);
+    const tag=document.createElement('div');
+    tag.className='detailTag rank'+r;
+    tag.innerHTML=seal(emblem(id),r)+'<span>'+ranks[r]+'</span>';
+    $('#displayCase').append(tag);
+  },
+  animate(now){
+    if(!this.canvas?.isConnected||now-this.last<32)return;
+    this.time+=Math.min(.05,(now-this.last)/1000);
+    this.last=now;
+    this.paint(this.model,scene.reduced?0:this.time);
+  }
+};

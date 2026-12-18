@@ -1,0 +1,66 @@
+
+/* Vạn Dặm: lớp Mỹ thuật tách rời để có thể gỡ từng phần mà không đổi save. */
+:root{--atlas-gold:#fbe2a1;--atlas-ink:#0e2229;--atlas-paper:#ffedc8;--atlas-seam:#aa8d60}
+#gameUi[data-region="0"]{--regional:#f2b09d}
+#gameUi[data-region="1"]{--regional:#ffb471}
+#gameUi[data-region="2"]{--regional:#a8eafa}
+#gameUi[data-region="3"]{--regional:#f6a8df}
+@media(orientation:landscape){
+ #home{background:linear-gradient(90deg,#08141af4, #11202775 34%, transparent 58%, #0b171e82 84%, #101c25de),linear-gradient(0deg,#08161dea,transparent 34%)}
+ #brand{top:clamp(67px,24vh,240px)}
+ #brand>div{color:var(--regional,#fbe2a1);letter-spacing:.18em}
+ #selectMap{border-color:var(--regional,#fbe2a1);border-radius:11px 11px 4px 4px;background:linear-gradient(125deg,#193e40,#10282f 53%,#182f37)}
+ #map small{color:var(--regional,#fbe2a1);font-weight:850}
+ #map{line-height:1.17;min-height:42px}
+ #prev,#next{min-height:44px}
+ #start{box-shadow:0 3px #6e4f2d,inset 0 0 0 2px #ac71374d;letter-spacing:.06em}
+ #quick span{border-radius:12px 12px 9px 9px;border-color:#d4bb84;background:linear-gradient(135deg,#315956,#123238 58%,#102931)}
+ #quick button:focus-visible span{border-color:#fff0ae}
+ #quick button:nth-child(2) span{background:linear-gradient(135deg,#765068,#352737)}
+ #quick button:nth-child(3) span{background:linear-gradient(135deg,#796238,#3f362e)}
+ #quick button:nth-child(4) span{background:linear-gradient(135deg,#486784,#20384b)}
+ #wave,#boss{border-block-start-color:var(--regional,#fbe2a1);font-variant-numeric:tabular-nums}
+ #life .meter b{letter-spacing:.015em}
+ #lanternHint,#combatCue{border-color:#e9c183}
+}
+#modal .heading h2{letter-spacing:.025em}
+#modal:is(.gear,.shop,.skins,.chests) .heading h2{color:#ffe7b4}
+#modal:is(.settings,.updates,.help) .heading h2{color:#d7f4e5}
+#modal .atlas-help{margin:.25em 0 .55em;border-left:3px solid #dfad62;padding:.38em .72em;background:#203c3d;color:#fff3d4}
+#modal.maps{width:min(760px,100%);background:radial-gradient(ellipse at 70% 0%,#364e46,transparent 70%),linear-gradient(155deg,#172d32,#0d1e27)}
+#modal .atlasGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em}
+#modal .atlasCard{display:grid;grid-template-columns:clamp(38px,9vw,66px) minmax(0,1fr) auto;align-items:center;text-align:left;gap:.45em;min-height:66px;padding:.45em .55em;background:linear-gradient(128deg,#274348,#132931);border:1px solid #7ca193;color:#fff2d2;border-radius:9px;box-shadow:0 2px #07191e}
+#modal .atlasCard.selected{background:linear-gradient(127deg,#fff1ba,#ddbb79);color:#27251e;border-color:#fff0b9}
+.atlasCard .atlasLabel{min-width:0;display:grid;gap:2px}
+.atlasCard .atlasLabel b{font-size:clamp(12px,2vw,17px);line-height:1.12}
+.atlasCard .atlasLabel small{font-size:clamp(9px,1.44vw,13px);white-space:normal;line-height:1.25;color:#d1e4dc}
+.atlasCard.selected .atlasLabel small{color:#33362a}
+.atlasCard .atlasLabel em{font-size:.78em;font-style:normal;color:#a5daca}
+.atlasCard.selected .atlasLabel em{color:#513921}
+.atlasCard .atlasPlate{width:100%;aspect-ratio:1.35;display:block;border-radius:5px;border:1px solid #fae1a67a}
+.atlasCard .cost{justify-self:end;font-size:11px;margin:0;gap:2px;white-space:nowrap}
+.atlasCard .cost svg{width:11px;height:11px}
+#modal .atlasBrief{font-size:.86em;line-height:1.32;margin:.6em .15em .2em;color:#d2e9e1}
+#modal .atlasBrief b{color:#ffe2a4}
+#modal.choice #draft button{border-block-start:2px solid var(--tint);background:linear-gradient(172deg,#2e4f4a,#162e37 52%,#10222f)}
+#modal.choice #draft button:focus-visible{outline-offset:1px}
+#modal:is(.won,.lost,.loot) h3{font-variant-numeric:tabular-nums}
+@media(max-height:370px) and (orientation:landscape){#modal .atlasCard{min-height:56px}#modal .atlasPlate{max-width:48px}}
+
+/* Sổ Thám Hiểm: hồ sơ tiến độ, không đổi quy tắc thưởng. */
+#bottom #journal{color:#fff1c6;border-color:#bb946e;background:linear-gradient(145deg,#664636ee,#303333ef)}
+#modal.journal{width:min(780px,96vw);background:radial-gradient(ellipse at 50% 0%,#4c4536,transparent 72%),#192c32}
+#modal.journal .heading h2{color:#ffe4ad}
+#modal .journalCover{display:flex;align-items:center;justify-content:space-between;gap:.75em;margin:0 0 .65em;padding:.55em .85em;text-align:left;border-radius:11px;border:1px solid #977a52;background:linear-gradient(115deg,#543e31,#263c3b);color:#fff0c3}
+#modal .journalCover small{display:block;color:#e6dfcc;margin-top:.18em}
+#modal .journalTally{padding:.22em .55em;border:1px solid #e7c388;border-radius:8px;background:#263238;color:#ffe4ad;font-variant-numeric:tabular-nums;font-weight:900;white-space:nowrap}
+#modal .journalGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+#modal .journalCard{display:grid;grid-template-columns:clamp(26px,7vw,62px) minmax(0,1fr);gap:.5em;align-items:start;text-align:left;padding:.45em .55em;border:1px solid #70897d;border-radius:9px;background:linear-gradient(140deg,#2d4444,#1c3039)}
+#modal .journalCard .atlasPlate{width:100%;margin-top:.15em}
+#modal .journalCard h3{font-size:1.02em;color:#fff3d5;margin:0 0 .35em}
+#modal .journalCard ul{padding:0;margin:0;list-style:none;display:grid;gap:.22em}
+#modal .journalCard li{display:grid;grid-template-columns:1.05em minmax(0,1fr);gap:.32em;align-items:start;color:#e0e6df;font-size:.89em;line-height:1.18}
+#modal .journalCard li svg{width:1em;height:1em}
+#modal .journalCard li.earned{color:#ffe5a6}
+#modal .journalCard small{display:block;font-size:.9em;margin-top:.08em}
+@media(max-width:520px) and (orientation:landscape){#bottom #journal{max-width:6.3em;line-height:1.05;padding-inline:.4em}#modal .journalCard{grid-template-columns:1fr}#modal .journalCard .atlasPlate{display:none}}

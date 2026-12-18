@@ -1,0 +1,66 @@
+/* Giao diện ngang: hai vùng ngón cái và một vùng quan sát ở giữa. */
+#gameUi{position:absolute;inset:0;overflow:hidden}
+#rotateNotice{display:none}
+@media(orientation:portrait){
+ #rotateNotice{position:absolute;z-index:20;inset:0;display:grid;place-items:center;
+   padding:max(22px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+   background:radial-gradient(ellipse at 50% 25%,#235662,#101e38 65%,#0a1427);color:#fff4d7;overflow:auto;touch-action:pan-y}
+ .rotateCard{margin:auto;text-align:center;width:min(100%,360px);padding:26px 19px;border:1px solid #e8be7b94;border-radius:26px;box-shadow:0 16px 44px #07152b96,inset 0 0 0 5px #152a43;background:linear-gradient(140deg,#244962,#111e3d)}
+ .rotateCard>svg{display:block;width:104px;height:104px;margin:0 auto 12px}
+ .rotateCard>small{letter-spacing:.23em;color:#9cf4e7}
+ .rotateCard h2{margin:8px 0;color:#ffe2a1;font-size:clamp(20px,6.3vw,30px)}
+ .rotateCard p{margin:9px auto 0;max-width:33ch;color:#dcecf0;font-size:14px}
+}
+@media(orientation:landscape){
+ :root{--pad:max(clamp(10px,2.2vw,42px),env(safe-area-inset-right),env(safe-area-inset-left));--top:max(clamp(8px,2.4vh,22px),env(safe-area-inset-top));--bottom:max(clamp(9px,3.4vh,30px),env(safe-area-inset-bottom))}
+ #home{background:linear-gradient(90deg,#071731dd,transparent 47%,transparent 66%,#07173156),linear-gradient(0deg,#07132abd,transparent 35%)}
+ #brand{left:var(--pad);top:clamp(62px,26vh,270px);font-size:clamp(25px,min(6.2vw,8.4vh),92px)}
+ #quick{top:auto;left:var(--pad);bottom:calc(var(--bottom) + clamp(51px,12vh,106px));width:min(39vw,470px);justify-content:space-between;gap:clamp(3px,1vw,14px)}
+ #quick button{min-width:0;flex:1;font-size:clamp(11px,min(1.72vw,2.55vh),18px)}
+ #quick svg{width:clamp(27px,8.4vh,61px);height:clamp(27px,8.4vh,61px)}
+ #bottom{bottom:var(--bottom);gap:.5em}
+ #bottom button{min-height:44px;padding:0 .65em}
+ #journey{width:clamp(177px,29vw,410px)}
+ #selectMap{padding:.21em 0}
+ #map{white-space:normal;min-width:0}
+ #prev,#next{flex:none;min-width:38px;min-height:44px}
+ #festivalGuide{left:auto;top:auto;right:var(--pad);bottom:calc(var(--bottom) + clamp(108px,25vh,220px));transform:none}
+ #life{width:clamp(114px,22vw,310px);max-width:30vw}
+ #wave,#boss{max-width:44vw}
+ #joystick{left:calc(var(--pad) + clamp(2px,1.5vw,18px));bottom:calc(var(--bottom) + clamp(4px,2vh,22px));width:clamp(95px,33vh,188px)}
+ #actions{--keySize:clamp(46px,15vh,84px);width:calc(var(--keySize)*3.05);height:calc(var(--keySize)*2.35);bottom:var(--bottom)}
+ #actions :is(#guard,#dash,#skill){width:var(--keySize);height:var(--keySize)}
+ #actions #attack{width:calc(var(--keySize)*1.35);height:calc(var(--keySize)*1.35);right:0;bottom:0}
+ #actions #guard{left:calc(var(--keySize)*.38);top:calc(var(--keySize)*.2)}
+ #actions #dash{left:0;bottom:0}
+ #actions #skill{right:calc(var(--keySize)*.13);top:0}
+ #actions small{font-size:clamp(10px,1.9vh,16px)}
+ #light{right:var(--pad);bottom:calc(var(--bottom) + clamp(116px,35.25vh,197.4px) + 6px)}
+ #combatCue{top:auto;bottom:calc(var(--bottom) + 5px);max-width:40vw;padding:.35em .58em;font-size:clamp(10px,2.05vh,16px)}
+ #modal.maps{width:min(760px,96vw)}
+ #modal.maps .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #draft{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #draft button{min-width:0}
+}
+@media(orientation:landscape) and (max-height:440px){
+ #shade{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ #modal{font-size:clamp(12px,3.5vh,15px)}
+ #modal:is(.choice,.shop,.gear,.skins){width:min(900px,100%);max-height:100%}
+ .showroom,.studio{gap:.55em}
+ #profile{gap:clamp(4px,1vw,12px)}
+ #role{padding-right:.58em;gap:.42em}
+ #wallet,.wallet{gap:.34em}
+ #wallet .coin,.wallet .coin{padding-right:.42em}
+ #category,.tabs{gap:.27em}
+ .tabs button{min-width:0;padding-inline:.25em;white-space:normal}
+ #draft{gap:.45em}
+ #draft button{padding:.42em .28em;gap:.26em}
+ #draft .seal{font-size:.9em;margin:.27em auto}
+ #draft strong{padding:.28em .85em}
+ #lanternHint{top:calc(var(--top) + 6.15em);max-width:51vw;white-space:normal;text-align:center}
+ #modal .summary{gap:.4em}
+ .catalog article{margin:0;padding:.38em;gap:.46em}
+ article aside{gap:.22em}
+}
+#fpsMeter{position:absolute;z-index:3;top:max(2px,env(safe-area-inset-top));left:var(--pad);color:#b9ffe6;background:#091c31eb;border:1px solid #67bea586;border-radius:5px;padding:1px 5px;min-width:55px;text-align:center;font:750 11px/1.22 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+@media(orientation:landscape){#gameUi.withFps{--top:calc(max(clamp(8px,2.4vh,22px),env(safe-area-inset-top)) + 17px)}}

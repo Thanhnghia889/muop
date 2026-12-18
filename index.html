@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mèo Mướp 2.5D · Hộ Vệ Tam Giới</title>
+<meta name="theme-color" content="#111e38">
+<link rel="manifest" href="game.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shrine.css"><link rel="stylesheet" href="festival.css"><link rel="stylesheet" href="landscape.css"><link rel="stylesheet" href="polish.css"><link rel="stylesheet" href="atlas.css"><link rel="stylesheet" href="world-hud.css">
+</head>
+<body>
+<div id="gameUi">
+<canvas id="stage"></canvas><canvas id="labels"></canvas>
+<main id="home">
+ <div id="profile"><button id="role"></button><button id="energy" aria-label="Thể lực"></button><div id="wallet"></div><button id="settings" class="round" aria-label="Cài đặt"></button></div>
+ <div id="brand"><h1>Mèo <span>Mướp</span></h1><div><i></i>Hộ vệ Tam Giới<i></i></div></div>
+ <button id="realm">Dị bản · Tập</button>
+ <button id="festivalGuide" hidden>Sổ hội đèn</button>
+ <div id="quick"></div>
+ <div id="bottom"><button id="help">Hướng dẫn</button><button id="journal" aria-label="Sổ thám hiểm">Sổ tay</button><button id="updates"><span id="version"></span><i id="redDot" hidden></i></button></div>
+ <div id="journey"><div id="selectMap"><button id="prev" aria-label="Đảo trước">‹</button><button id="map"></button><button id="next" aria-label="Đảo sau">›</button></div>
+ <button id="start" class="gold"></button></div>
+</main>
+<section id="hud" hidden>
+ <div id="life"></div><div id="wave"></div><button id="pause" class="round" aria-label="Tạm dừng"></button>
+ <div id="boss" hidden></div>
+ <button id="resetRange" hidden>Đặt lại</button><div id="quest" hidden></div>
+ <div id="joystick" aria-label="Di chuyển"><div id="nub"></div></div>
+ <div id="lanternHint" hidden></div><button id="light" aria-label="Giữ để thắp đèn" data-hold="light" hidden></button>
+ <div id="actions"></div><div id="combatCue"></div>
+</section>
+<div id="shade" hidden><section id="modal" role="dialog" aria-modal="true"></section></div>
+<div id="notice" role="status" hidden></div>
+<div id="fpsMeter" aria-hidden="true" title="FPS thực tế của cảnh game" hidden>— FPS</div>
+</div>
+<aside id="rotateNotice" role="status" aria-labelledby="rotateTitle">
+ <div class="rotateCard"><svg viewBox="0 0 96 96" aria-hidden="true" focusable="false" fill="none">
+ <path d="M12 38c4-14 14-23 29-26m-8-5 9 5-6 9" stroke="#8fe4dd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ <g transform="rotate(-12 47 49)" stroke="#ffe2a1" stroke-width="4">
+ <rect x="14" y="30" width="66" height="40" rx="8"/><path d="M25 42v16m44-16v16" stroke-linecap="round"/>
+ <path d="M37 54c-1-8 5-11 11-11 6 0 12 3 11 11-1 4-6 6-11 4-5 2-10 0-11-4Z" fill="#ffe2a1" stroke="none"/><circle cx="42" cy="39" r="2" fill="#ffe2a1" stroke="none"/><circle cx="49" cy="38" r="2" fill="#ffe2a1" stroke="none"/><circle cx="56" cy="40" r="2" fill="#ffe2a1" stroke="none"/>
+ </g><path d="M84 59c-4 14-14 23-29 26m8 5-9-5 6-9" stroke="#8fe4dd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ </svg><small>MÈO MƯỚP 2.5D</small><h2 id="rotateTitle">Xoay ngang để chơi</h2>
+ <p>Nếu màn hình chưa xoay, hãy tắt khóa xoay. Trận đang chơi được tạm dừng, không mất thể lực.</p></div>
+</aside>
+<script src="gl.js"></script><script src="actors.js"></script>
+<script src="world.js"></script><script src="secret-trail.js"></script><script src="islands.js"></script><script src="motion.js"></script><script src="scene.js"></script>
+<script src="combat.js"></script><script src="sound.js"></script><script src="icons.js"></script>
+<script src="items.js"></script><script src="update.js"></script><script src="studio.js"></script><script src="festival.js"></script><script src="ui.js"></script><script src="play.js"></script>
+</body></html>

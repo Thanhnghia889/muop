@@ -1,0 +1,39 @@
+{
+  "version": "2.7.0",
+  "notes": [
+    "Dị Bản Tam Giới mở hai thử thách mới, Hỏa Ngục Rạn Giáp và Kỳ Lân Lồng Đèn. Boss xuất hiện phút thứ 5, trận kéo dài tối đa 10 phút.",
+    "Chọn một trong ba kỹ năng khi lên cấp. Phối hợp 6 ô chiến đấu, một phụ trợ và một pet. Khám phá 50 vũ khí, 50 trang bị và 50 kỹ năng.",
+    "Lưu ba bộ đồ, luyện chiêu miễn phí trong Phòng tập và xem thống kê sau trận. Mướp chuyển bước, tung chiêu và thu thế mượt hơn."
+  ],
+  "files": {
+    "actors.js": "095ec88e73e801ff9b46d3246a305099dd2b6fe846d50c34cd8c583d54198e44",
+    "atlas.css": "d354f7b0fb85c163e9eaadf966a2018e3cea30c4a72e80ee97111f8547a86bcd",
+    "combat.js": "49bd1072be5d073968fe66f74f63fbec0bd1505acbfec09d89e06ed408b1023d",
+    "festival.css": "4eb474b38bc495e5e54b8176bc12447bed39713b2fc1848f1bee964a10380036",
+    "festival.js": "d1b73232f9837698784b237f2c1596c464ef248ce2aa38aa6f45272fd95848d0",
+    "game.webmanifest": "a801d7de5dec6fc6cba0999f1e8d74ee40c2c5026c675a27f1d70f209e7359a7",
+    "gl.js": "d013f2a78fdbaa139659f09328c61d738457a463a72e2ecef65f173e6e61269b",
+    "icon-192.png": "2a706daa3666eedc82cd3d649de4aab0e19b29206e939e184e4fce8a7c00f8d2",
+    "icon-512.png": "0199da0612f96e49ef14dbf132415fa34aaa93539592a231b99fdade90c511d8",
+    "icons.js": "144366db0582ee93397d10ed04df9379a3e88f77f469bbee3c8fc16763b8446a",
+    "index.html": "4b29b266897eb016a188795049657a67ad3eeb247bd8b6e5e75c520ea08108c3",
+    "islands.js": "9e8c5adf22ada479731b95a9460713b1e60c04cea1be9d20740674f635a9da22",
+    "items.js": "21df6b2d3344e69a60fa4bdf8d24dda57570abc9fb9eb04b2c61fef72a56c66c",
+    "landscape.css": "3691aac4915edb9bb76810443b49b229e634d85669de9317df420afd59b388bb",
+    "motion.js": "2c3f1da75307d57ef83beccaa2dae0995cc7159522100a2ff964751cccdd346c",
+    "play.js": "356648a6e2d7053f1a9e3872232e54e4a702b1961e834b17e6d060c4cf9c9ee6",
+    "polish.css": "3d3d1f0f4159b476806432a1efa4966d45884750f9591c0d192654210ba4cd40",
+    "scene.js": "02b9eb25eddd69a038a38d81535d903e81a4c638061f7fb1e3cbca0779e2a54a",
+    "secret-trail.js": "eeacca742c088c899703888871c21bd01ca8dccb4ed0404420b2f3d4da5b8da2",
+    "shrine.css": "6676fa8b76787731c635eb6804291c9c14273fe5a7e27b80c0a4b2c0733eb009",
+    "sound.js": "04c0f9dc426c13547306561afe650f5eecea7cca0a82a2e07201b268ec658478",
+    "studio.js": "c441b581f5d83efc5c855c45b030a8ed9540cea666efbaea627739d74e91e7d5",
+    "style.css": "5818f2fe732ecace6ae379159b1f6d18933063a65db60ff581b171b56d740cb3",
+    "ui.js": "9a3638291481965289e56bf64017679ff8ca15931ac0237c713070288b50eae5",
+    "update.js": "994ad65afc1fb9dff089d6e65b12abfec9c1a337ce61a1008628c6cbf13a1067",
+    "world-hud.css": "dabaee38b490228b8fb62409f7f3ade8cef18c977647f576e75aafbb4efcac4f",
+    "world.js": "4fec8b9e18977b8973561d0c7870856e2cc0a76251a14acc645a9662145e7b21"
+  },
+  "androidApp": "vn.meomuop.tamgioi",
+  "androidProtocol": 1
+}

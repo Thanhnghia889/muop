@@ -1,0 +1,52 @@
+/* Lễ hội: sắc son, chỉ vàng, nền chàm. */
+#festivalGuide{position:absolute;top:var(--top);left:39%;height:44px;padding:.18em .7em;background:linear-gradient(#a53547,#65203d);color:#fff7c5;border:1px solid #ffd170;border-radius:20px;gap:.35em;font-size:clamp(12px,1.3vw,16px)}
+#festivalGuide svg,#island3 svg,.festivalText h3 svg{width:2em;height:2em}
+#prev.newIsland{position:relative}
+#prev.newIsland::after{content:"04";position:absolute;top:-.68em;left:-.35em;font:bold 11px/1.5 Arial;color:#fff7c5;background:#ac2c41;border:1px solid #ffe482;padding:0 .35em;border-radius:10px}
+#island3:not(.selected){background:linear-gradient(110deg,#773049,#421c49);border-color:#efb664}
+#island3>svg{font-size:1em;width:2.3em;height:2.3em;margin-right:.1em}
+#brand:has(+ #festivalGuide:not([hidden])) span{color:#ffe07d}
+.festivalText,.festPrize{border:1px solid #ffb06e91;border-radius:16px;background:linear-gradient(110deg,#541c3a,#1e2049);padding:.4em 1em;margin:.5em auto;text-align:left}
+.festivalText b,.festivalText h3,.festPrize small{color:#ffda91}
+.festPrize{display:flex;gap:1em;align-items:center;justify-content:center;max-width:340px}
+.festPrize svg{width:4em;height:4em}
+.festPrize b,.festPrize span{display:block}
+.festPrize b{font-size:1.22em}
+.festPrize span{font-size:.88em;color:#fff5c0}
+.suit.festival{background:linear-gradient(90deg,#922947,#3d1949)}
+.suit.festival i:not(:empty){background:#5e1533;color:#ffda84}
+#stage.lightsOut{filter:brightness(.67) saturate(.93)}
+#light{position:absolute;right:calc(var(--pad) + 10px);bottom:calc(var(--bottom) + clamp(164px,36vmin,330px));width:100px;height:54px;font-size:13px;border-radius:24px;border:2px solid #ffd988;color:#fff8c4;display:flex;gap:3px;background:linear-gradient(110deg,#79314a,#271a48);box-shadow:0 3px 1px #190d30,0 0 20px #ffc96b55;padding:.26em;z-index:1}
+#light.near{background:linear-gradient(to right,#09716a var(--lit),#ae412d var(--lit));border-color:#fff4ce;box-shadow:0 2px 1px #190d30,0 0 0 3px #ec9f3c}
+#light svg{width:2.4em;height:2.4em}
+#light span{white-space:normal;line-height:1.15}
+#lanternHint{position:absolute;left:50%;top:calc(var(--top) + 6.05em);transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:.42em .95em;border:1px solid #ffcc74;border-radius:14px;font-size:clamp(12px,2vmin,19px);background:#431c39ed;color:#ffe59e;font-weight:850;box-shadow:0 3px 12px #0c1329aa}
+#lanternHint.counter{background:#084c41ed;color:#d1ffe7;border-color:#55ffc0}
+#lanternHint.warning{color:#fff0ce;background:#87183dd9}
+@media(max-aspect-ratio:96/100){
+ #festivalGuide{left:50%;transform:translateX(-50%);top:auto;bottom:28%;height:42px}
+ #lanternHint{top:calc(var(--top) + 112px)}
+ #light{right:var(--pad);bottom:calc(var(--bottom) + 175px)}
+ .studio{grid-template-rows:40% minmax(0,1fr)}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #festivalGuide{left:29%}
+ #modal.maps .list button{min-height:48px;padding:.26em .8em}
+ #modal.maps .list{gap:.34em}
+ #suits{gap:.35em}
+ .suit{min-height:46px}
+ .suit canvas{width:40px}
+ #light{height:48px}
+}
+@media(max-width:710px) and (orientation:landscape){
+ #festivalGuide{top:var(--top);left:29%;height:44px;font-size:11px}
+}
+@media(max-height:700px) and (orientation:portrait){
+ #festivalGuide{bottom:31%;height:44px}
+ .studio{grid-template-rows:33% minmax(0,1fr)}
+ #suits{gap:4px}
+ .suit{min-height:46px;padding:.14em .5em}
+ .suit canvas{width:40px}
+ .looks p{margin:.36em auto}
+}
+html.quiet *{animation:none!important;transition:none!important}

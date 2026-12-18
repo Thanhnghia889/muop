@@ -1,0 +1,32 @@
+{
+  "name": "Mèo Mướp 2.5D · Hộ Vệ Tam Giới",
+  "short_name": "Mèo Mướp",
+  "description": "Bốn đấu trường 2.5D của Mèo Mướp. Đón đêm hội, thắp đèn và đối đầu với Kỳ Lân Giấy.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "theme_color": "#102742",
+  "background_color": "#102742",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
