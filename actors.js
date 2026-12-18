@@ -409,7 +409,10 @@ globalThis.Actors = (() => {
     // elbow. Keep the weapon's arc distinct from the player's travel heading.
     const steer=m?.steer||0,heading=m?.heading||0;
     const lead=(m?.lead||0)*(1-.76*steer)+.66*steer*heading;
-    const cut=.56*sweep+finisher-.31*load*sign;
+    // A turning strike travels through the waist, shoulders, wrist and neck.
+    // The boots stay in their planted frame even when the hit is behind us.
+    const back=m?.strikeTurn||0,overShoulder=Math.abs(back)/2.69;
+    const cut=(.56*sweep+finisher-.31*load*sign)*(1-.78*overShoulder);
     const turn=lead+(.096*chest+.075*counter-.14*lag)*(1-.47*steer)
       +cut*(1-.38*steer)+cast*.29+aim+twist+(lounge?.pivot||0);
     const tilt=.19*run+.141*drive+.67*dash-.35*recoil+.15*settle+.19*guard-(heavy?.26:.13)*load+(heavy?.23:.115)*slash-.13*brake+.29*reachArm-.088*gather+(lounge?.lean||0);
@@ -424,9 +427,9 @@ globalThis.Actors = (() => {
     const idle=lounge?-.67*shift:quiet?0:.032*sin(t*2)*(1-run);
     const attention=quiet?0:max(0,1-run*2.3-(dash+hit+guard+prep+slash+cast)*1.2);
     const look=lounge?lounge.look:attention*.145*poseEase((sin(t*.76)-.55)*2.24);
-    g.push(shift,.49+bob+(m?.extension||0),.097*slash-.105*recoil+.041*settle+.024*drive,tilt-.058*thrust,turn-.17*pelvis-.28*twist,idle+recoil*.135-.134*bank-weight*.51-.021*hipRoll);
+    g.push(shift,.49+bob+(m?.extension||0),.097*slash-.105*recoil+.041*settle+.024*drive,tilt-.058*thrust,turn-.17*pelvis-.28*twist+.22*back,idle+recoil*.135-.134*bank-weight*.51-.021*hipRoll);
     // Đuôi uốn theo từng đốt, hạ thấp khi lướt.
-    g.push(-.109,.024,-.182,-1.88+(quiet?0:.14*sin(t*3))-.42*dash,1.19+(quiet?0:.17*sin(t*2.6))-.72*travel-.44*cloth-.72*aim-.31*twist+.35*drag+.22*(m?.tip||0)+(lounge?.tail||0),.40);
+    g.push(-.109,.024,-.182,-1.88+(quiet?0:.14*sin(t*3))-.42*dash,1.19+(quiet?0:.17*sin(t*2.6))-.72*travel-.44*cloth-.72*aim-.20*back-.31*twist+.35*drag+.22*(m?.tip||0)+(lounge?.tail||0),.40);
     for(let n=0;n<7;n++){
       g.push(0,n ? .156 : 0,0,.286-dash*.19-.066*run,.043+.017*cloth*n+.035*hipRoll-.028*(m?.tip||0),
         (quiet?0:.055*cos(t*2.46-.41*n))+.039*run*sin(phase-.55*n)+.026*elbow);
@@ -435,7 +438,7 @@ globalThis.Actors = (() => {
     g.ball(0,.157,0,.082,.087,.082,cream,7,4);
     for(let n=0;n<8;n++)g.pop();
     // The belt follows the hips. Shoulder armour, scarf and arms follow the chest.
-    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest,.052*hipRoll);
+    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest+.39*back,.052*hipRoll);
     g.push(0,-.096,0);
     g.tube(0,.212,0,.288,.328,.469,teal,10);
     for(let i=0;i<3;i++){
@@ -455,7 +458,7 @@ globalThis.Actors = (() => {
         g.box(0,.005,0,.036,.261,.027,coat===dawn?'#41d2c8':light);g.pop();
       }
     }
-    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest,.052*hipRoll);
+    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest+.39*back,.052*hipRoll);
     g.push(0,-.096,0);
     jewel(g,0,.285,.312,.116,.261,gold);
     jewel(g,0,.285,.355,.082,.192,armorTone?.[0]||(crown?'#8dffd2':chain?'#ff672a':accent));
@@ -496,7 +499,7 @@ globalThis.Actors = (() => {
       const ez=z*.47-.115*fold+.044*chest*s-.065*gather;
       link(g,s*.357,.317,0,ex,ey,ez,.108,teal);
       link(g,ex,ey,ez,x,y,z,.103,sea);
-      g.push(x,y,z,0,main?(1.08-.24*steer)*sweep:0);
+      g.push(x,y,z,0,main?(1.08-.24*steer)*(1-.7*overShoulder)*sweep+.24*back:0);
       g.ball(0,0,0,.118,.129,.113,cream,8,4);
       g.tube(0,-.03,-.045,.126,.112,.135,teal,8);
       if(!main&&p.style?.family==='twin'){
@@ -530,7 +533,7 @@ globalThis.Actors = (() => {
     const gaze=m?.lookAt||0;
     const restYaw=look-turn*.37+.215*bank+.54*gaze-.42*twist-.132*chest;
     const movingYaw=max(-.74,min(.74,heading-.84*turn+.08*bank+.35*gaze-.06*chest));
-    const neck=restYaw+(movingYaw-restYaw)*steer;
+    const neck=max(-1.17,min(1.17,restYaw+(movingYaw-restYaw)*steer+.39*back));
     g.push(0,.911,.033,-.128-.57*tilt+(quiet?0:.017*sin(t*2.5))+.94*nod+(lounge?.glanceDown||0)-.064*thrust+.039*returning,(quiet?0:.034*cos(t*1.56))+neck,(quiet?0:-.028*sin(t*1.38))-look*.39+.096*lag+.044*hipRoll);
     face(g,t,hit,cast,guard,coat,attention,(m?.ear||0)+(quiet?0:1.28*nod+.077*lagArm)+(lounge?.restEar||0),lounge?.blink);
     if(coat!==dawn)headpiece(g,quiet?0:t,coat,lag);

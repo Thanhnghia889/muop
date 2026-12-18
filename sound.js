@@ -260,7 +260,7 @@ globalThis.sound = (() => {
     if(!active||!out||!enabled||document.hidden)return;
     const t=ctx.currentTime;
     if(sceneId>0&&danger.has(name))dangerUntil=t+7.2;
-    if(t-recent.get(name)<(name==='hit' ? .09 : .049))return;
+    if(t-recent.get(name)<(name==='pickup'?.16:name==='hit' ? .09 : .049))return;
     recent.set(name,t);makeRoom(name,t);
     if(jingles[name]){
       const interval=name==='lose' ? .175 : name==='win' ? .115 : .072;
@@ -270,6 +270,13 @@ globalThis.sound = (() => {
       });
     }
     switch(name){
+      case 'pickup':
+        // A pair of light coin edges. The higher inharmonic partial decays first.
+        tone(out,t,1264,1256,.235,.104);
+        tone(out,t,3124,3114,.105,.034);
+        tone(out,t+.047,1715,1707,.32,.069);
+        tone(out,t+.047,3986,3960,.125,.017);
+        break;
       case 'wind':wash(out,t,2200,141,.58,.42);tone(out,t,259,76,.64,.15);break;
       case 'attack':wash(out,t,680,2950,.196,.295);tone(out,t,380,97,.16,.088);break;
       case 'anvil':tone(out,t,150,48,.42,.22);tone(out,t+.11,610,172,.27,.105,'triangle');break;

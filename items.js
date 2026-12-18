@@ -268,6 +268,7 @@ function treasure(key='star',rng=Math.random){
   const result={chest:key};
   if(pool){
     result.id=pool[Math.floor(rng()*pool.length)];
+    if(s.bag[result.id])result.duplicate=true;
     result.msg=grant(result.id);
   }else if(resource){
     if(Object.hasOwn(supplyKinds,resource))s.supplies[resource]+=amount;

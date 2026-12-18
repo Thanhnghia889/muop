@@ -4,7 +4,7 @@
 const poses=new WeakMap();
 const motionFields=['run','phase','yaw','bank','lag','dash','hurt','prep','swing','guard','cast','brake',
   'lx','ly','lz','rx','ry','rz'];
-const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','steer','heading','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag');
+const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','steer','heading','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','strikeTurn','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag');
 const motionTau=Math.PI*2;
 const cin=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{n=cin(n);return n*n*(3-2*n)};
@@ -170,9 +170,28 @@ function gesture(m,e,layered,manual){
   m.twist=blend(m.twist,amount*((wide?.18:.27)*gather-(thrust?.37:high?.21:wide?.09:.26)*release-.11*finish),.62);
   m.drag=blend(m.drag,m.twist,.235);
   const directional=m.casting&&(thrust||k==='meteor');
-  // Simulation yaw still aims attacks at enemies. When the stick steers the
-  // body, glance only into the forward arc for the moment of contact. A target
-  // behind the player must never steer the chest or pull the head backwards.
+  // Latch the direction used by the swing, never the continuous auto-aim
+  // between hits. Keep the support leg on its own heading. Unwrap the rear
+  // seam on the same shoulder and let go early on a deliberate stick reversal.
+  if(e.swing===1){
+    m.cutFrom=m.steerYaw;
+    const relative=manual?turnDelta(e.yaw,m.cutFrom):0;
+    if(Math.abs(relative)<2.84||!m.cutSide)m.cutSide=relative<0?-1:1;
+    m.cutArc=m.cutSide*Math.abs(relative);
+  }
+  let reach=0;
+  if(manual&&m.cutArc&&e.swing>0&&!directional){
+    const pivot=turnDelta(m.steerYaw,m.cutFrom),arc=m.cutArc-pivot;
+    const age=(1-e.swing)*.33+1/60;
+    const end=Math.min(.238,m.strokeDuration*.86);
+    const peak=Math.min(.074,end*.38);
+    const contact=ease(age/peak)*(1-ease((age-peak*1.31)/(end-peak*1.31)));
+    const yaw=Math.min(2.69,Math.abs(arc)*.93);
+    reach=Math.sign(arc)*yaw*contact*(1-ease((Math.abs(pivot)-.48)/1.08))*
+      (m.reduced?.94:1)*(1-m.dash)*(1-m.guard);
+  }
+  m.strikeTurn+=Math.max(-.72,Math.min(.72,reach-m.strikeTurn));
+  // A short glance is enough for minor corrections within the front arc.
   const angle=turnDelta(directional?m.target:e.yaw,manual?m.steerYaw:m.yaw);
   const strength=directional?ease(u/.18)*(1-ease((u-.44)/.49)):
     layered&&e.swing>0?ease(e.swing*3):0;
@@ -264,7 +283,7 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0,stickDown=false){
     gesture(m,e,layered,steering);
     plantFeet(m,e,dx,dz,relocate);
     if(relocate){
-      m.aimSpeed=m.gazeSpeed=m.leadSpeed=m.turnSpeed=m.bank=m.lag=m.cloth=m.aim=m.lookAt=m.steer=m.heading=0;
+      m.aimSpeed=m.gazeSpeed=m.leadSpeed=m.turnSpeed=m.bank=m.lag=m.cloth=m.strikeTurn=m.cutArc=m.aim=m.lookAt=m.steer=m.heading=0;
       for(const k of m.fields)m.previous[k]=m[k];
     }
     const trail=m.trail,free=m.free;

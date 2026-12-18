@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.8.2","notes":["Mặt, vai và tay Mướp xoay theo hướng cần khi giữ Đánh, kể cả khi có quái ở sau lưng.","Nối mượt các nhát đánh liên tiếp và lúc đảo hướng qua tâm cần. Giữ nguyên sát thương, hồi chiêu và tiến độ."]};
+  const build = {"version":"2.8.3","notes":["Khi chạy và đánh ra sau, Mướp ngoái đầu và xoay vai theo nhát đánh rồi nhìn lại hướng chạy.","Đồ rơi và bay về túi kèm tiếng kim loại nhẹ. Biểu tượng mờ trong 5 giây. Vào Tạm dừng → Cài đặt để xem đồ đã nhặt trong trận."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

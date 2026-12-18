@@ -59,7 +59,7 @@ function stepGame(){
   let v=joy.z+dir('ArrowDown','KeyS')-dir('ArrowUp','KeyW');
   const scale=Math.max(1,Math.hypot(u,v));u/=scale;v/=scale;
   const c=Math.cos(ISO),h=Math.sin(ISO),touch=[...fingers.values()];
-  const waveBefore=battle.wave;
+  const waveBefore=battle.wave,killsBefore=battle.kills;
   const dark=battle.dark;
   const lastPlan=battle.variant&&battle.enemies.find(e=>e.type==='boss')?.plan;
   const moveX=u*c+v*h,moveZ=v*c-u*h;
@@ -69,10 +69,11 @@ function stepGame(){
     const plan=battle.enemies.find(e=>e.type==='boss')?.plan;
     if(plan&&plan!==lastPlan)sound.play(battle.variant==='kiln'?'anvil':'lantern');
   }
+  if(battle.kills>killsBefore&&battle.wave===waveBefore)firstDrop();
   const excursion=!battle.training&&globalThis.SecretTrail?.tick(battle);
   if(excursion==='reward'){
     // mark and balance are committed together in one serialized save.
-    s.gold+=60;checkpoint();sound.play('loot');
+    s.gold+=60;dropLoot({gold:60},battle.p);checkpoint();
   }else if(excursion==='step'){checkpoint();sound.play('relight')}
   motionStep(battle,keys.has('KeyJ')||touch.includes('attack'),scene.reduced,moveX,moveZ,joy.id!=null);
   if(battle.dark!==dark)sound.play(battle.dark?'wind':'relight');
@@ -169,6 +170,7 @@ function draw(a,now){
   WorldRoute.paint(battle);
   scene.setScale(renderScale);
   scene.render(battle,kit,battle?battle.time:lobbyTime,a);
+  if(falling.length)paintDrops(a);
 }
 const fpsLabel=$('#fpsMeter');
 let healthyWindows=0,perfMode=null,perfStart=0,perfTicks=0,perfDraws=0,perfCost=0,underWindows=0,lastFrameStats=null;
@@ -268,7 +270,9 @@ function syncOrientation(){
 }
 if(portrait.addEventListener)portrait.addEventListener('change',syncOrientation);
 else portrait.addListener(syncOrientation);
-window.addEventListener('resize',()=>{syncOrientation();scene.resize();draw(1)});
+window.addEventListener('resize',()=>{syncOrientation();scene.resize();draw(1);
+  if(pickupRack.childElementCount)pickupRack.style.top=($('#life').getBoundingClientRect().bottom+5)+'px';
+});
 $('#light').innerHTML=lanternIcon+'<span>Giữ thắp <kbd>E</kbd></span>';
 $('#festivalGuide').innerHTML=lanternIcon+' Sổ hội đèn';
 $('#settings').innerHTML=icon('settings');$('#pause').innerHTML=icon('pause');

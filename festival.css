@@ -49,4 +49,5 @@
  .suit canvas{width:40px}
  .looks p{margin:.36em auto}
 }
-html.quiet *{animation:none!important;transition:none!important}
+/* Receipts use opacity for their 5 s lifetime. Their movement is disabled separately. */
+html.quiet *:not(.pickupReceipt){animation:none!important;transition:none!important}

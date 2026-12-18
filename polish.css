@@ -780,3 +780,50 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
  #gameUi #home #quick button svg{width:28px;height:28px}
  #gameUi #home #festivalGuide{right:calc(var(--pad) + 93px);width:41px;font-size:0}
 }
+
+/* Đồ nhặt được. All temporary art is transparent to the player's fingers. */
+#pickupAir,#pickupRack,#pickupMenu,.pickupBurst,.pickupBurst>span{position:absolute;pointer-events:none}
+#pickupAir,.pickupBurst{inset:0;overflow:hidden}
+.pickupBurst>span{top:0;left:0;width:clamp(19px,6vh,26px);height:clamp(19px,6vh,26px);filter:drop-shadow(0 2px 1px #381e38a6)}
+#gameUi .pickupBurst svg{display:block;width:100%;height:100%;filter:none}
+#pickupRack{left:var(--pad);width:clamp(122px,23vw,270px);display:grid;gap:3px;z-index:2}
+#pickupMenu{z-index:26;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 5px);width:max-content;max-width:94vw}
+#shade:has(#modal.shop)~#pickupMenu{left:calc(var(--pad) + 14px);transform:none;bottom:calc(var(--bottom) + 9px)}
+#pickupRack:empty,#pickupMenu:empty{display:none}
+.pickupReceipt{display:flex;gap:3px;flex-wrap:wrap;align-items:center;animation:pocketFade 5s linear both}
+.pickupReceipt>span{display:inline-flex;gap:2px;align-items:center;background:#382733ed;border:1px solid #f5d196;
+ padding:2px 5px 2px 3px;border-radius:7px;box-shadow:0 1px 1px #45233466;color:#fffbe8;
+ line-height:1.2;font-size:clamp(12px,3.2vh,16px);font-variant-numeric:tabular-nums}
+#gameUi .pickupReceipt svg{height:1.55em;width:1.55em;flex:none;filter:none}
+#hud[inert] .pickupReceipt{animation-play-state:paused}
+#hud[inert] #pickupAir,#hud[inert] #pickupRack{visibility:hidden}
+.pickupReceipt.menuDrop{justify-content:center;animation:menuCatch .57s ease-in-out both,pocketFade 5s linear .57s forwards}
+.quiet .pickupReceipt.menuDrop{animation-name:menuCatch,pocketFade;--leap:0px;--hop:0px;--twirl:0deg}
+@keyframes menuCatch{
+ 0%{transform:translateY(var(--leap,-58px)) rotate(var(--twirl,-7deg));opacity:.12}
+ 48%,88%,100%{transform:none;opacity:1}
+ 68%{transform:translateY(var(--hop,-10px))}
+}
+@keyframes pocketFade{0%{opacity:1}45%{opacity:.81}100%{opacity:0}}
+#gameUi #shade #modal #runPickups{grid-column:1/-1;text-align:left;color:#492f32;
+ background:#fff5dd;border:1px solid #cb9d6c;border-radius:10px;padding:7px 10px;margin:2px 0 4px;width:100%;font-size:clamp(12px,3vh,16px)}
+#gameUi #shade #modal #runPickups h3{display:flex;align-items:center;gap:.45em;margin:0 0 .28em;font-size:1.05em;line-height:1.32;color:#6e3226}
+#runPickups ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr));gap:3px 14px}
+#runPickups li{display:flex;gap:.43em;align-items:center;text-align:left;line-height:1.25;min-width:0}
+#gameUi #runPickups svg{flex:none;width:1.75em;height:1.75em;filter:none}
+#gameUi #runPickups h3 svg{width:1.47em;height:1.47em}
+#gameUi #shade #modal #runPickups li b{margin-left:auto;font-variant-numeric:tabular-nums;color:#106164;font-weight:700}
+@media(max-height:315px){
+ #gameUi #shade #modal #runPickups{padding:4px 8px}
+ #gameUi #runPickups ul{gap:3px 10px}
+ #gameUi .pickupReceipt>span{padding:1px 4px 1px 2px}
+ #gameUi .pickupReceipt svg{width:18px;height:18px}
+}
+
+#gameUi #modal.won .wallet,#gameUi #modal.loot .heading{position:relative}
+#gameUi #modal.won .wallet:has(.pickupReceipt)>.coin{visibility:hidden}
+#gameUi #modal.won #pickupMenu{bottom:auto;top:50%;transform:translate(-50%,-50%);max-width:100%}
+#gameUi #modal.loot #pickupMenu{bottom:auto;left:0;top:50%;transform:translateY(-50%)}
+#gameUi #shade #modal #pickupMenu .pickupReceipt b{color:#fffae8;font-size:inherit}
+#gameUi #modal #pickupMenu .pickupReceipt{--leap:-20px;--hop:-4px}
+html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}

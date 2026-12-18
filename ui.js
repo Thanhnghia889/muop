@@ -130,7 +130,7 @@ function roomAction(id){
    }
    if(!spend(q.map)){tell('Không đủ thể lực');return true}
    s.map=q.map;battle=new Battle(s.map,{...kit,variant:key});
-   scene.setup(s.map,false,battle.p);checkpoint();resumeFight();cue(q.objective+' · 0/2');draw(1);return true;
+   resetDrops();resumePickups();scene.setup(s.map,false,battle.p);checkpoint();resumeFight();cue(q.objective+' · 0/2');draw(1);return true;
  }
  return false;
 }
@@ -142,6 +142,9 @@ function cue(text){
   $('#combatCue').textContent=text;cueUntil=battle.time+1.8;
 }
 function setMode(m){
+  if(pickupMenu.parentElement!==$('#gameUi'))$('#gameUi').append(pickupMenu);
+  if(m==='home'||m==='won'||(m==='fight'&&battle.training))resetDrops();
+  else pickupMenu.replaceChildren();
   mode=m;last=due=null;bank=0;
   keys.clear();fingers.clear();command={};
   joy.x=joy.z=0;joy.id=null;$('#nub').style.transform='';
@@ -254,8 +257,130 @@ function selectMap(i){
   if(s.run)return panel('change','Đổi vùng khám phá?','<p>Đổi ải sẽ kết thúc lượt hiện tại. Vật phẩm và tiền đã nhận vẫn thuộc về bạn.</p>'+btn('replace'+i,'Đổi sang '+islands[i].name,'gold'));
   s.map=i;home();
 }
+// The grant, wave marker and receipt share the same checkpoint. Flying icons
+// are view state only. Resuming a run must never grant an item a second time.
+const coinNames={gold:'Vàng',gem:'Kim cương',ruby:'Ruby'};
+const falling=[],pickupRack=$('#pickupRack'),pickupAir=$('#pickupAir'),pickupMenu=$('#pickupMenu');
+function pickupInfo(id){
+  if(Object.hasOwn(coinNames,id))return [coinNames[id],icon(id)];
+  if(Object.hasOwn(chestKinds,id))return [chestKinds[id].name,chestIcon(id)];
+  if(Object.hasOwn(supplyKinds,id))return [supplyKinds[id].name,icon(supplyKinds[id].icon)];
+  if(Object.hasOwn(items,id))return [items[id][0],gearIcon(emblem(id))];
+  if(Object.hasOwn(variants,id))return [variants[id].prize,icon(variants[id].icon)];
+  if(id==='festival')return ['Mướp Rước Đèn',lanternIcon];
+}
+function awardFor(w,split=false){
+  const pack={gold:35+w*8-(split?5:0),gem:w===10?25:split?3:4};
+  if(w===10||w%3===0)pack.ruby=w===10?10:3;
+  if(w%5===0)pack.star=1;
+  return pack;
+}
+function tally(pack){
+  const found=battle.picked??={};
+  for(const [id,n] of Object.entries(pack))found[id]=(found[id]||0)+n;
+}
+function resumePickups(){
+  if(battle.picked)return;
+  // Pre-2.8.3 saves already received all completed waves and claimed trails.
+  // Rebuild their log only. Do not modify the wallet or start any animations.
+  battle.picked={};battle.paidThrough=battle.wave-1;
+  for(let w=1;w<battle.wave&&w<10;w++)tally(awardFor(w));
+  if(battle.secretTrail?.claimed)tally({gold:60});
+}
+function pickupLog(){
+  if(!battle||battle.training)return '';
+  let list='';
+  for(const [id,n] of Object.entries(battle.picked||{})){
+    const info=pickupInfo(id);
+    if(info&&Number.isSafeInteger(n)&&n>0)list+='<li data-loot="'+id+'">'+info[1]+'<span>'+info[0]+'</span><b>×'+num(n)+'</b></li>';
+  }
+  return '<section id="runPickups" aria-label="Đã nhặt trong trận"><h3>'+icon('bag')+'Đã nhặt trong trận</h3>'+
+    (list?'<ul>'+list+'</ul>':'<span>Chưa nhặt được vật phẩm nào.</span>')+'</section>';
+}
+function receipt(pack,menu=false){
+  const rack=menu?pickupMenu:pickupRack;
+  if(!menu)rack.style.top=($('#life').getBoundingClientRect().bottom+5)+'px';
+  const group=document.createElement('div');
+  group.className='pickupReceipt';
+  for(const [id,n] of Object.entries(pack)){
+    const info=pickupInfo(id);if(!info)continue;
+    const badge=document.createElement('span');
+    badge.dataset.loot=id;
+    badge.setAttribute('aria-label',info[0]+' ×'+n);
+    badge.innerHTML=info[1]+'<b>+'+num(n)+'</b>';
+    group.append(badge);
+  }
+  if(!group.childElementCount)return;
+  if(menu){
+    rack.replaceChildren();
+    if(mode==='won')$('#modal .wallet').append(rack);
+    if(mode==='loot')$('#modal .heading').append(rack);
+    group.classList.add('menuDrop');
+  }
+  sound.play('pickup');
+  group.addEventListener('animationend',e=>{if(e.animationName==='pocketFade')group.remove()});
+  rack.append(group);
+}
+function dropLoot(pack,at){
+  tally(pack);
+  const ids=Object.keys(pack);
+  const group=document.createElement('div');
+  group.className='pickupBurst';
+  for(const id of ids){
+    const piece=document.createElement('span');
+    piece.innerHTML=pickupInfo(id)[1];piece.dataset.loot=id;
+    group.append(piece);
+  }
+  pickupAir.append(group);
+  falling.push({group,pack,x:at.x,z:at.z,start:battle.ticks});
+}
+function grantCoins(pack){
+  for(const [id,n] of Object.entries(pack)){
+    if(id==='star')s.chest+=n;
+    else s[id]+=n;
+  }
+}
+function firstDrop(){
+  // The first defeat advances a small part of this wave's existing reward.
+  // A cleared wave always pays exactly the same total as before.
+  if(battle.training||battle.wave>=10||battle.paidEarly===battle.wave)return;
+  const pack={gold:5,gem:1};
+  battle.paidEarly=battle.wave;grantCoins(pack);
+  const death=battle.effects.find(e=>e.type==='death'&&e.life===e.maxLife);
+  dropLoot(pack,death||battle.p);
+  checkpoint();
+}
+function paintDrops(a){
+  if(!falling.length||mode!=='fight')return;
+  const p=battle.p,view=scene.view,quiet=scene.reduced;
+  const [hx,hy]=view.project(p.px+(p.x-p.px)*a,.72,p.pz+(p.z-p.pz)*a);
+  for(let j=falling.length-1;j>=0;j--){
+    const f=falling[j],age=Math.max(0,battle.ticks-f.start+a-1)/60;
+    const t=Math.min(1,age/(quiet?.38:.79));
+    if(t>=1){
+      receipt(f.pack);f.group.remove();falling.splice(j,1);continue;
+    }
+    const [x,y]=view.project(f.x,0,f.z);
+    const fly=ease((t-.56)/.44);
+    const u=Math.min(1,t/.36),bounce=Math.max(0,1-Math.abs(t-.445)/.085);
+    const lift=quiet?6*(1-t):Math.min(41,innerHeight*.097)*(1-u*u+.22*bounce);
+    const size=Math.min(26,Math.max(19,innerHeight*.06));
+    for(let k=0;k<f.group.children.length;k++){
+      const piece=f.group.children[k],side=k-(f.group.children.length-1)/2;
+      const startX=quiet?hx:x,startY=quiet?hy+8:y;
+      const dx=(startX+side*size*(.68+.58*u))*(1-fly)+hx*fly;
+      const dy=(startY-10-lift)*(1-fly)+hy*fly-(quiet?0:Math.sin(fly*Math.PI)*size*.89);
+      const spin=quiet?0:side*(1-u)*52;
+      piece.style.transform='translate3d('+Math.max(11,Math.min(innerWidth-11,dx))+'px,'+Math.max(12,Math.min(innerHeight-12,dy))+'px,0) translate(-50%,-50%) rotate('+spin+'deg) scale('+(1-.59*fly)+')';
+    }
+  }
+}
+function resetDrops(){
+  falling.length=0;pickupAir.replaceChildren();pickupRack.replaceChildren();pickupMenu.replaceChildren();
+}
+
 function settings(){
-  panel('settings','Cài đặt','<div class="line"><b>Âm thanh</b>'+btn('music',s.music?'Bật':'Tắt',s.music?'selected':'')+'</div>'+
+  panel('settings','Cài đặt',pickupLog()+'<div class="line"><b>Âm thanh</b>'+btn('music',s.music?'Bật':'Tắt',s.music?'selected':'')+'</div>'+
     '<div class="line"><b>Khung hình</b><div>'+[60,120].map(n=>btn('fps'+n,n+' FPS',s.fps===n?'selected':'')).join('')+'</div></div>'+
     '<div class="line"><b>Hiện FPS</b><button id="showFrameRate" aria-pressed="'+(s.showFps===true)+'" class="'+(s.showFps===true?'selected':'')+'">'+(s.showFps===true?'Bật':'Tắt')+'</button></div>'+
     '<div class="line"><b>Giảm rung và nháy</b>'+btn('motion',scene.reduced?'Bật':'Tắt',scene.reduced?'selected':'')+'</div>'+
@@ -362,7 +487,7 @@ function openChest(key='star'){
   if(mode!=='chests'||battle)return;
   const loot=treasure(key);
   if(!loot)return tell(key==='star'?'Cần 25 kim cương':'Bạn chưa có rương này');
-  sound.play('loot');bar();
+  bar();
   const labels={gold:'vàng',gem:'kim cương',ruby:'ruby'};
   const supply=supplyKinds[loot.resource];
   const prize=loot.id?item(loot.id,'')+'<p>'+loot.msg+'</p>':'<div class="lootPrize">'+
@@ -371,6 +496,7 @@ function openChest(key='star'){
   panel('loot',chestKinds[key].name,prize+
     (loot.energy?'<p>Hồi '+loot.energy+' thể lực.</p>':'')+
     '<div class="row">'+btn('chests','Quay lại kho')+(supply?btn('supplies','Vật phẩm','gold'):btn('gear','Trang bị','gold'))+'</div>');
+  receipt(loot.id?(loot.duplicate?{gold:160}:{[loot.id]:1}):{[loot.resource]:loot.amount},true);
 }
 function supplies(){
   if(battle)return;
@@ -406,7 +532,7 @@ function shopAction(op,id){
     s.gold-=n*95;s.bag[id]++;sound.play('upgrade');
   }else if(op==='buy'&&!n&&o[4]!==null){
     if(s[o[4]]<o[5])return tell('Chưa đủ tiền cho vật phẩm này');
-    s[o[4]]-=o[5];grant(id);sound.play('loot');
+    s[o[4]]-=o[5];grant(id);receipt({[id]:1},true);
   }else return;
   // Updating two rows avoids rebuilding every SVG and losing the shop's scroll position.
   const shop=mode==='shop',scroller=$('.catalog'),scroll=scroller.scrollTop;
@@ -419,7 +545,7 @@ function shopAction(op,id){
   }
   previewGear(id);scroller.scrollTop=scroll;
   $('#preview-'+id)?.focus({preventScroll:true});
-  if(op==='buy')tell('Đã nhận '+o[0]);
+  if(op==='buy')$('#notice').hidden=true;
 }
 function cost(i){return '<span class="cost">'+icon('energy')+fee[i]+'</span>'}
 function paintEnergy(){
@@ -464,8 +590,10 @@ function start(map=s.map,restart=false,keep){
     else energy();
     return;
   }
+  resetDrops();
   s.map=map;
   battle=continuing?Battle.restore(s.run,keep):new Battle(map,{...kit,variant:restart&&map===battle?.map?battle.variant:null});
+  resumePickups();
   scene.setup(s.map,false,battle.p);
   checkpoint();
   if(battle.state==='choice'){choice();draw(1)}
@@ -513,7 +641,7 @@ function pause(){
   checkpoint();
   const b=battle,p=b.p;
   panel('pauseMenu',trial?'Tạm dừng · Túi thử':'Tạm dừng','<h3>'+islands[s.map].name+' · '+clock(b.time)+' / 10:00</h3><p>'+clock(b.time)+' · '+b.kills+' quái · Công '+p.atk+' · Giảm đòn '+Math.round(p.def*100)+'%</p>'+
-  '<p>'+aides[p.aid][0]+' · '+(items[p.petId]?.[0]||'Chưa chọn pet')+'</p><div class="loadout">'+p.deck.map((q,i)=>'<p><b>'+(i+1)+' · '+arts[q.id].name+' '+q.rank+'</b> '+describeArt(q.id,q.rank)+'</p>').join('')+'</div>'+
+  '<p>'+(items[p.gearIds?.weapon||p.weapon]?.[0]||'')+' · '+aides[p.aid][0]+' · '+(items[p.petId]?.[0]||'Chưa chọn pet')+'</p><div class="loadout">'+p.deck.map((q,i)=>'<p><b>'+(i+1)+' · '+arts[q.id].name+' '+q.rank+'</b> '+describeArt(q.id,q.rank)+'</p>').join('')+'</div>'+
   btn('resume','Tiếp tục','gold')+'<div class="row">'+btn('settings','Cài đặt')+btn('help','Cách chơi')+btn('exit','Về sảnh')+'</div><p>Về sảnh sẽ lưu trận. Tiếp tục không tốn thể lực.</p>'+btn('abandon','Kết thúc lượt'),false);
 
 }
@@ -536,24 +664,32 @@ function pick(i,replace){
   else{resumeFight();cue(c.name+' · Cấp '+battle.level)}
 }
 function cleared(w){
-  s.gold+=35+w*8;s.gem+=w===10?25:4;
-  s.ruby+=w===10?10:w%3===0?3:0;if(w%5===0)s.chest++;
+  if(battle.training||w<=(battle.paidThrough||0))return;
+  const pack=awardFor(w,battle.paidEarly===w);
+  battle.paidThrough=w;grantCoins(pack);
   if(w<10){
-    sound.play('loot');
-    cue('Đợt '+battle.wave+' · +'+(35+w*8)+' vàng · +4 kim cương'+(w===5?' · +1 rương':''));
+    dropLoot(pack,battle.p);
+    cue(battle.wave===10?'Trùm xuất hiện':'Đợt '+battle.wave);
     sound.scene(battle.wave===10?4:s.map===3?5:s.map+1,battle.map);
     checkpoint();return;
   }
   issuePrize();
-  grantBossChest(s.map);
-  if(s.map===3)return festivalWin();
-  const id=['fox','fire','crown'][s.map],msg=grant(id);
+  pack[grantBossChest(s.map)]=1;
+  if(battle.newPrize)pack[battle.variant]=1;
+  if(s.map===3){
+    if(!s.wins[3])pack.festival=1;
+    tally(pack);festivalWin();receipt(pack,true);return;
+  }
+  const id=['fox','fire','crown'][s.map],duplicate=!!s.bag[id],msg=grant(id);
+  if(duplicate)pack.gold+=160;else pack[id]=1;
+  tally(pack);
   s.wins[s.map]++;s.run=null;recover(2);save();sound.play('win');
-  panel('won',s.wins.slice(0,3).every(Boolean)?'Hộ vệ Tam Giới':'Chiến thắng!', '<div class="winsign">'+icon('lotus')+'</div><h3>'+islands[s.map].name+' · '+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bonus(w)+'</div><p>'+ (s.wins.slice(0,3).every(Boolean)?'Ba cánh cổng đã an toàn. Mướp cùng dân làng mở tiệc mừng!':'Mướp đã giải phóng hòn đảo. Những cánh cổng khác vẫn đang chờ.')+'</p>'+resultStats()+item(id,'')+'<p>'+msg+' · Hồi 2 thể lực (tối đa 20)</p><div class="row">'+btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map))+btn('advance','Ải kế '+cost((s.map+1)%islands.length),'gold')+'</div>',false);
+  panel('won',s.wins.slice(0,3).every(Boolean)?'Hộ vệ Tam Giới':'Chiến thắng!', '<div class="winsign">'+icon('lotus')+'</div><h3>'+islands[s.map].name+' · '+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bonus(w)+'</div><p>'+ (s.wins.slice(0,3).every(Boolean)?'Ba cánh cổng đã an toàn. Mướp cùng dân làng mở tiệc mừng!':'Mướp đã giải phóng hòn đảo. Những cánh cổng khác vẫn đang chờ.')+'</p>'+pickupLog()+resultStats()+item(id,'')+'<p>'+msg+' · Hồi 2 thể lực (tối đa 20)</p><div class="row">'+btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map))+btn('advance','Ải kế '+cost((s.map+1)%islands.length),'gold')+'</div>',false);
+  receipt(pack,true);
 }
 function lost(){
   sound.play('lose');
-  panel('lost',battle.timedOut?'Hết giờ · 10:00':'Mướp cần nghỉ sức','<h3>Đợt '+battle.wave+' · '+battle.kills+' quái · '+clock(battle.time)+'</h3>'+resultStats()+'<p>Canh vùng đỏ sắp khép lại để lướt hoặc đỡ đòn.</p>'+
+  panel('lost',battle.timedOut?'Hết giờ · 10:00':'Mướp cần nghỉ sức','<h3>Đợt '+battle.wave+' · '+battle.kills+' quái · '+clock(battle.time)+'</h3>'+pickupLog()+resultStats()+'<p>Canh vùng đỏ sắp khép lại để lướt hoặc đỡ đòn.</p>'+
     (battle.usedRevive?'':btn('revive','Hồi sinh miễn phí ×1','gold'))+'<div class="row">'+btn('retry','Chơi lại '+cost(s.map))+btn('exit','Về sảnh')+'</div>',false);
 }
 function back(){

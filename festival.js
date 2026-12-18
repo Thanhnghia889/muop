@@ -22,7 +22,7 @@ function festivalWin(){
   panel('won','Đêm hội bừng sáng!',
     '<h3>'+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bonus(10)+'</div>'+
     '<section class="festPrize">'+lanternIcon+'<div><small>'+(first?'MỞ NGOẠI HÌNH MỚI':'ĐÃ CÓ TRONG TỦ ĐỒ')+'</small><b>Mướp Rước Đèn</b><span>Về sảnh → Ngoại hình để mặc</span></div></section>'+
-    resultStats()+'<p>'+battle.relights+' lần thắp đèn · '+battle.detonations+' lần nổ dấu · Hồi 2 thể lực</p>'+
+    pickupLog()+resultStats()+'<p>'+battle.relights+' lần thắp đèn · '+battle.detonations+' lần nổ dấu · Hồi 2 thể lực</p>'+
     '<div class="row">'+btn('exit','Về sảnh','gold')+btn('retry','Chơi lại '+cost(3))+'</div>',false);
 }
 function festivalHUD(b,boss){
