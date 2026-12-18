@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.8.0","notes":["Hiên Nắng · Sảnh mới, nền sáng, tiệm và túi đồ gọn hơn.","Mỗi trận có 3 kỹ năng chính, 1 phụ trợ và 1 pet. Tự chọn 3 chiêu giữ lại khi tiếp tục trận cũ.","Vào Túi thử để mua và nâng đồ bằng tài nguyên riêng. Trở về hồ sơ chính bất cứ lúc nào ở sảnh.","Giảm tải dựng hình, thêm chế độ Nhẹ cho thiết bị yếu."]};
+  const build = {"version":"2.8.1","notes":["Đổi hướng nhanh hơn khi vừa chạy vừa đánh.","Kéo cần qua tâm không còn làm Mướp tự chạy ngược về quái. Giữ nguyên tiến độ và túi thử."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

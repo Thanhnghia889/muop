@@ -62,7 +62,8 @@ function stepGame(){
   const waveBefore=battle.wave;
   const dark=battle.dark;
   const lastPlan=battle.variant&&battle.enemies.find(e=>e.type==='boss')?.plan;
-  battle.step({light:keys.has('KeyE')||touch.includes('light'),x:u*c+v*h,z:v*c-u*h,attack:keys.has('KeyJ')||touch.includes('attack'),
+  const moveX=u*c+v*h,moveZ=v*c-u*h;
+  battle.step({steering:joy.id!=null,light:keys.has('KeyE')||touch.includes('light'),x:moveX,z:moveZ,attack:keys.has('KeyJ')||touch.includes('attack'),
     guard:keys.has('KeyL')||touch.includes('guard'),...command});
   if(battle.variant&&battle.wave===10){
     const plan=battle.enemies.find(e=>e.type==='boss')?.plan;
@@ -73,7 +74,7 @@ function stepGame(){
     // mark and balance are committed together in one serialized save.
     s.gold+=60;checkpoint();sound.play('loot');
   }else if(excursion==='step'){checkpoint();sound.play('relight')}
-  motionStep(battle,keys.has('KeyJ')||touch.includes('attack'),scene.reduced);
+  motionStep(battle,keys.has('KeyJ')||touch.includes('attack'),scene.reduced,moveX,moveZ);
   if(battle.dark!==dark)sound.play(battle.dark?'wind':'relight');
   command={};scene.follow(battle.p,battle);
   for(const fx of battle.effects){

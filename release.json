@@ -1,15 +1,13 @@
 {
-  "version": "2.8.0",
+  "version": "2.8.1",
   "notes": [
-    "Hiên Nắng · Sảnh mới, nền sáng, tiệm và túi đồ gọn hơn.",
-    "Mỗi trận có 3 kỹ năng chính, 1 phụ trợ và 1 pet. Tự chọn 3 chiêu giữ lại khi tiếp tục trận cũ.",
-    "Vào Túi thử để mua và nâng đồ bằng tài nguyên riêng. Trở về hồ sơ chính bất cứ lúc nào ở sảnh.",
-    "Giảm tải dựng hình, thêm chế độ Nhẹ cho thiết bị yếu."
+    "Đổi hướng nhanh hơn khi vừa chạy vừa đánh.",
+    "Kéo cần qua tâm không còn làm Mướp tự chạy ngược về quái. Giữ nguyên tiến độ và túi thử."
   ],
   "files": {
     "actors.js": "ba79c55f727fa9f6f1acb7962b02169dc6efc9447b12aa609aa4554bf50bc667",
     "atlas.css": "d354f7b0fb85c163e9eaadf966a2018e3cea30c4a72e80ee97111f8547a86bcd",
-    "combat.js": "00de19b80ae15d0de4dc0449cbbdf99b581b6ea77c7162b55302c1ad3c9c1955",
+    "combat.js": "c78b08c42d92b72f1c9ec08a8fad90f723b156afcaddfddd7b0bf1d977d27fad",
     "festival.css": "4eb474b38bc495e5e54b8176bc12447bed39713b2fc1848f1bee964a10380036",
     "festival.js": "6751786579fdcd17d77d691f7f280d3d646e9b8eabfa6bd13c0ce013fa8106a2",
     "game.webmanifest": "c6155f975dd31fcdf12cfc1d798cac4ee41217862228b120ecd178b3a034ec3d",
@@ -21,8 +19,8 @@
     "islands.js": "aa4f9ef201b57a94dfaf43d487cedb0cb1da672d5d94b0cb946aa2ddd69e3d98",
     "items.js": "eb8e20056e28bfecb96966e7d736d6d8f7c344143c9b5a296a995435ad392816",
     "landscape.css": "3691aac4915edb9bb76810443b49b229e634d85669de9317df420afd59b388bb",
-    "motion.js": "2c3f1da75307d57ef83beccaa2dae0995cc7159522100a2ff964751cccdd346c",
-    "play.js": "a4e32797c16821b1acfa90af943c0dd0129e3f138ca7f26d81840f370b818e88",
+    "motion.js": "707b568c272504d0c29060d781d1904a137812d4f087d099d22fb89021abdefa",
+    "play.js": "1d45e598dd5b0f492003988e839a19732e6de4d2c17f60195cc88b4d23e77db5",
     "polish.css": "6e77c1fa78295e53f805ac0603f5668f79baf9b39bcd0bd001036a0e1f27ca34",
     "scene.js": "09eb0b55b69d17ab43de3d688b3891447652224774f96ab6cca71f0b1e0213c3",
     "secret-trail.js": "eeacca742c088c899703888871c21bd01ca8dccb4ed0404420b2f3d4da5b8da2",
@@ -31,7 +29,7 @@
     "studio.js": "0242b8bd08435e7368e17a863112f02cefcbb44e10df3242b9e03b64c53fcfc1",
     "style.css": "5818f2fe732ecace6ae379159b1f6d18933063a65db60ff581b171b56d740cb3",
     "ui.js": "55a5a2e6f031073caf745a627d34e0df9b36a22a4caf75be62268fc4d90e4f15",
-    "update.js": "bb8b727911257190b5e9d77c0b04e688aee07a6c7dc62ca2c23e52b53c5b1df8",
+    "update.js": "43ab3f82abe43ac5f322d5ccf985b48f506c633b7d17f25c153d121bd8489d27",
     "world-hud.css": "dabaee38b490228b8fb62409f7f3ade8cef18c977647f576e75aafbb4efcac4f",
     "world.js": "95308d924de340bde7feeba24758d74765804280ae6d47f942df009bf16d73a9"
   },

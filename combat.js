@@ -582,12 +582,13 @@ ward(n,t=5){
         if(p.dashTime<=0){p.vx*=.21;p.vz*=.21;dashFinished=true}
       }else{
         const fighting=input.attack&&!p.guarding;
-        if(fighting && norm<.1 && this.routeVersion===1 &&
+        const autoClose=fighting && norm<.1 && !input.steering;
+        if(autoClose && this.routeVersion===1 &&
            (this.rally||W.nearZone(this.map,p.x,p.z)!==this.routeZone)){
           const q=globalThis.SecretTrail?.leave(this,waypoint)?waypoint:W.guide(this.map,p,this.routeZone,waypoint,false);
           const length=distance(p,q),v=clamp(length*1.4,0,1)/Math.max(.01,length);
           dx=(q.x-p.x)*v;dz=(q.z-p.z)*v;
-        }else if(fighting && norm<.1 && target){
+        }else if(autoClose && target){
           // Giữ đánh để tự áp sát. Di chuyển tay luôn được ưu tiên.
           const v=clamp((d-reach*.73)*1.7,0,1)/Math.max(d,.01);
           dx=(target.x-p.x)*v;dz=(target.z-p.z)*v;
@@ -595,6 +596,14 @@ ward(n,t=5){
         if((fighting && d<=reach)||p.guarding&&target)p.yaw=angle(p,target);
         else if(norm>.1 || Math.abs(dx)+Math.abs(dz)>.1)p.yaw=Math.atan2(dx,dz);
         const speed=p.move*(p.boost>0?1.4:1)*(p.chill>0?.65:1)*(p.guarding ? .48 : 1);
+        // Pivot off the planted foot. Lose only sideways/backward momentum,
+        // without changing forward acceleration, top speed or attack timing.
+        if(norm>.1 && !p.guarding && (fighting || p.swing>0)){
+          const inv=1/Math.min(1,norm),ux=dx*inv,uz=dz*inv;
+          const forward=Math.max(0,p.vx*ux+p.vz*uz);
+          p.vx+=(ux*forward-p.vx)*.52;
+          p.vz+=(uz*forward-p.vz)*.52;
+        }
         p.vx=approach(p.vx,dx*speed,dt*36);
         p.vz=approach(p.vz,dz*speed,dt*36);
         if(this.skillBuffer>0 && slot && slot.cd<=0 && p.ki>=arts[slot.id].ki && p.cast<.65 && !p.guarding){

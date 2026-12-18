@@ -182,7 +182,7 @@ function gesture(m,e,casting){
   m.gazeSpeed=.31*m.gazeSpeed+.31*(goal-m.lookAt);
   m.lookAt+=m.gazeSpeed;
 }
-function motionStep(b,attacking,reduced){
+function motionStep(b,attacking,reduced,moveX=0,moveZ=0){
   function update(e,hero){
     const rawX=e.x-e.px,rawZ=e.z-e.pz,length=Math.hypot(rawX,rawZ);
     const relocate=length>.44||!Number.isFinite(length);
@@ -190,15 +190,17 @@ function motionStep(b,attacking,reduced){
     const oldRun=m.run;
     const dx=relocate?0:rawX,dz=relocate?0:rawZ,dist=relocate?0:length;
     const speed=e.speed||0;
-    const layered=hero&&!e.dashing&&!e.guarding&&dist>.003&&(e.cast>0||e.swing>0||attacking);
+    const steering=hero&&!relocate&&!e.dashing&&!e.guarding&&(attacking||e.swing>0)&&moveX*moveX+moveZ*moveZ>.01;
+    const layered=steering||(hero&&!e.dashing&&!e.guarding&&dist>.003&&(e.cast>0||e.swing>0||attacking));
     // Let the lower body follow travel during attacks, not a one-frame aim override.
-    const baseYaw=layered?Math.atan2(dx,dz):e.yaw;
+    const baseYaw=steering?Math.atan2(moveX,moveZ):layered?Math.atan2(dx,dz):e.yaw;
     const facing=turnDelta(baseYaw,m.yaw);
     for(const k of m.fields)m.previous[k]=m[k];
     m.reduced=!!reduced;
     if(hero){
       const quick=e.dashing||(!layered&&(e.swing>.84||e.guarding));
-      const limit=quick?Math.max(.42,.54*Math.abs(facing)):.195+.064*m.run;
+      const limit=quick?Math.max(.42,.54*Math.abs(facing)):
+        steering?Math.min(.51,.22+.16*Math.abs(facing)):.195+.064*m.run;
       const rate=Math.max(-limit,Math.min(limit,facing*(quick?.62:.38)));
       m.turnSpeed=blend(m.turnSpeed,rate,quick?.82:.61);
       if(m.turnSpeed*facing<0)m.turnSpeed=0;
