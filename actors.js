@@ -701,12 +701,17 @@ globalThis.Actors = (() => {
     }
     if(coat!==dawn)mantle(g,quiet?0:t,coat,travel,cloth);
     const slam=combo===3?slash:0,windup=load*(heavy?1:staff?.59:.78)*(quiet?.54:1);
+    // Distal accents keep the planted feet and target turn untouched.
+    const family=p.style?.family,point=family==='spear'||family==='whip'||(family==='saber'&&combo===3);
+    const draw=family==='bow'||family==='crossbow',spread=family==='fan'||family==='umbrella';
+    const snap=quiet?0:slash-.39*rebound,stab=point?snap:0,release=draw?snap:0,open=spread?snap:0;
+    const twirl=family==='disc'||family==='lute'||family==='brush'?snap*.44:0;
     // Hai tay khép lại khi đỡ và dang rộng khi tung đòn.
     for(let s=-1;s<=1;s+=2){
       const main=s>0,dual=p.style?.family==='duals',lead=dual&&p.dualLeft;
-      const x=(main?.067:-.25)*restReach+(main ? .51-.27*guard+.15*sweep-.071*slash+.085*cast+.08*windup+fan : -.451+.27*guard-.11*slash+(staff?.18*cast:0)-fan*.82);
-      const y=(main?.22:.79)*restReach+s*.045*elbow*(1-.8*cast)+(main ? .153+.073*run+air*.71+(staff?.21:heavy?.04:.142)*slash+.17*guard+.17*cast+(m?.raise||0)+(heavy?.375:.145)*windup-(heavy?.13:.04)*rebound : .131+.131*run+.173*guard+.242*cast+.10*windup+.31*fan+air*.52+.062*gather);
-      const z=(lead?(main?-.33:.49)*slash:0)+.28+.13*restReach-(.128*arms+.058*elbow)*s*(1-.83*cast)+(main?reachArm-.13*gather:.17*gather-.31*reachArm)+(main ? (staff?.35:heavy?.295:.315)*slash-.155*windup+(staff?-.12:.11)*rebound : .15*cast-.141*slash)+.162*guard-.254*dash;
+      const x=(main?.167*open-.069*stab:-.046*open+.084*release)+(main?.067:-.25)*restReach+(main ? .51-.27*guard+.15*sweep-.071*slash+.085*cast+.08*windup+fan : -.451+.27*guard-.11*slash+(staff?.18*cast:0)-fan*.82);
+      const y=.073*release+.06*open+(main?.22:.79)*restReach+s*.045*elbow*(1-.8*cast)+(main ? .153+.073*run+air*.71+(staff?.21:heavy?.04:.142)*slash+.17*guard+.17*cast+(m?.raise||0)+(heavy?.375:.145)*windup-(heavy?.13:.04)*rebound : .131+.131*run+.173*guard+.242*cast+.10*windup+.31*fan+air*.52+.062*gather);
+      const z=(main?.144*stab-.086*release:.174*release-.071*stab)+(lead?(main?-.33:.49)*slash:0)+.28+.13*restReach-(.128*arms+.058*elbow)*s*(1-.83*cast)+(main?reachArm-.13*gather:.17*gather-.31*reachArm)+(main ? (staff?.35:heavy?.295:.315)*slash-.155*windup+(staff?-.12:.11)*rebound : .15*cast-.141*slash)+.162*guard-.254*dash;
       // Shoulder and wrist stay clear of the torso. The elbow folds out
       // and back on recovery, then straightens as the weapon extends.
       const reach=poseEase((z-.22)/.46),fold=1-reach;
@@ -736,8 +741,8 @@ globalThis.Actors = (() => {
       }
       if(main){
         const grip=p.style?.family==='spear'?-.35:p.style?.family==='fan'?(weaponId in classicArt?-.88:-.44):p.style?.family==='bow'?-.24:p.weapon==='hammer'?-.99:-.84;
-        g.push(0,.029,.017,.25+.51*guard+(m?.pitch||0)+(lead?.23:staff?.53:heavy?1.47:1.14)*slash+(staff?0:.22)*slam-.19*cast+.14*run+.108*wrist-.082*drive+.16*(lagArm-thrust)-.28*restReach-(heavy?.94:.52)*windup-.78*dash+(heavy?.51:.19)*rebound,
-          .181-.148*lag+.51*fan-.31*twist+(.24*rebound-.32*windup)*sign,grip+.112*wrist+.62*guard+.23*cast+.34*gather+.25*drag-.47*dash+.09*windup);
+        g.push(0,.029,.017,.25+.26*stab-.27*open-.096*release+.51*guard+(m?.pitch||0)+(lead?.23:staff?.53:heavy?1.47:1.14)*slash+(staff?0:.22)*slam-.19*cast+.14*run+.108*wrist-.082*drive+.16*(lagArm-thrust)-.28*restReach-(heavy?.94:.52)*windup-.78*dash+(heavy?.51:.19)*rebound,
+          .181-.23*stab+open*.52*sign-.148*lag+.51*fan-.31*twist+(.24*rebound-.32*windup)*sign,grip+twirl+.34*open+.17*stab+.112*wrist+.62*guard+.23*cast+.34*gather+.25*drag-.47*dash+.09*windup);
         relic(g,p.weapon,quiet?0:t,weaponId);
         g.pop();
       }
@@ -1110,7 +1115,7 @@ globalThis.Actors = (() => {
   }
 
   // Một thân nhỏ dùng chung, ghép chi và phụ kiện theo loài. Chuyển động chỉ theo đồng hồ vẽ.
-  function fairBuddy(g,i,t,pace,fly,main){
+  function fairBuddy(g,i,t,pace,fly,main,pose){
     const snow='#fff8e5',dark='#3a2330',blue='#247da2',rose='#ff8786';
     const moth=i===1,bird=i===5||i===16,wing=moth||bird||i===10||i===11;
     const crab=i===14,panda=i===4,frog=i===18,koi=i===7,fish=koi||i===13;
@@ -1128,7 +1133,7 @@ globalThis.Actors = (() => {
     g.ball(0,.061,.128,moth?.216:.314,moth?.19:crab?.175:.258,.276,faceTone,10,6);
     if(i===2){
       for(let j=-3;j<=3;j++){
-        g.push(0,0,-.085,-.49,0,.527*j);g.tube(0,.331,0,.142,0,.318,j%2?main:stripe,5);g.pop();
+        g.push(0,0,-.085,-.49-.33*(pose?.fold||0),0,(.527+.05*(pose?.hit||0))*j);g.tube(0,.331,0,.142,0,.318,j%2?main:stripe,5);g.pop();
       }
       star(g,.234,.302,.137,.136,gold);
     }else if(i===3||i===8){
@@ -1211,7 +1216,7 @@ globalThis.Actors = (() => {
         if(koi)g.ball(.284*s,.065,-.637,.158,.19,.067,'#7bdcc9',6,4);
         g.ball(.313*s,-.096,-.155,.128,.052,.18,koi?light:main,6,4);
       }else if(crab){
-        g.push(.432*s,.059+.048*fly,.14);
+        g.push(.432*s,.059+.048*fly+.13*(pose?.load||0),.14+.23*(pose?.hit||0));
         g.ball(0,0,0,.167,.166,.111,main,6,4);g.tube(0,.144,0,.09,0,.167,gold,5);g.pop();
       }
       const dx=s*(moth?.092:.139),dz=panda?.379:moth?.368:.369;
@@ -1231,18 +1236,21 @@ globalThis.Actors = (() => {
       if(g.closeup)g.ball(x*s-r*.22,y+r*.31,z+r*.56,r*.27,r*.28,r*.2,white,5,3);
     }
   }
-  function pet(g,type,t,run=0,variant){
+  function pet(g,type,t,run=0,variant,pose=null){
     const id=variant||type,palette=gearTone[id],owl=type==='owl',main=palette?.[1]||(owl?'#645cdd':fur);
-    const rim=palette?.[0]||cream,fly=sin(11*t),pace=sin(15*t)*run;
-    g.push(0,owl ? .956+.113*sin(t*4) : .271+.086*Math.abs(pace),0,.149*run,0,.054*sin(t*4));
+    const wind=pose?.load||0,pounce=pose?.hit||0,fold=pose?.fold||0,drum=pose?.drum||0;
+    const rim=palette?.[0]||cream,fly=sin(11*t+.9*fold)+.62*wind-.54*pounce,pace=sin(pose?.phase??15*t)*run;
+    const y=owl?.956+.113*sin(t*4):.271+.086*Math.abs(pace);
+    g.push(0,y+(pose?.lift||0)+.078*drum,pose?.push||0,
+      .149*run-.27*wind+.33*pounce-.12*fold+.18*drum,0,.054*sin(t*4)+(pose?.roll||0));
     const fairIndex=globalThis.TamGioi?.fairPetIndex?.[id];
-    if(fairIndex!=null){fairBuddy(g,fairIndex,t,pace,fly,main);g.pop();return}
+    if(fairIndex!=null){fairBuddy(g,fairIndex,t,pace,fly,main,pose);g.pop();return}
     if(id==='crab'){
       g.ball(0,0,0,.349,.187,.279,main,8,4);g.ball(0,-.058,.152,.261,.105,.162,rim,7,4);
       for(let s=-1;s<=1;s+=2){
         for(let j=-1;j<=1;j++)link(g,s*.228,-.048,.144*j,s*(.394+.039*j),-.222,.177*j+.047*pace,.046,main);
         link(g,s*.231,.05,.196,s*.427,.19,.209,.056,rim);
-        g.push(s*.417,.205+fly*.044,.218,0,0,-s*.29);
+        g.push(s*(.417-.13*pounce),.205+fly*.044+.083*wind,.218+.22*pounce,0,0,s*(.53*fold-.29));
         g.ball(0,0,0,.169,.142,.144,main,7,4);
         for(let j=-1;j<=1;j+=2)g.tube(j*.097,.108,0,.081,.012,.225,main,5);
         g.pop();

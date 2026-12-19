@@ -1,10 +1,10 @@
 'use strict';
 
-const bindings={KeyQ:'aid',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',KeyL:'guard',Space:'dash'};
+const bindings={KeyQ:'petSkill',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',KeyL:'guard',Space:'dash'};
 const audioEvents={thread:'attack',inkPath:'dash',parasol:'guard',slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;
-  if(action==='aid')command.aid=true;
+  if(action==='petSkill'&&battle?.pet&&petSkills[battle.p.petId])command.petSkill=true;
   if(action==='skill'||action?.startsWith('cast')){command.skill=true;command.slot=action==='skill'?0:+action.at(-1)}
   if(action)$('#'+action)?.classList.add('held');
 }
@@ -65,6 +65,13 @@ function stepGame(){
   const moveX=u*c+v*h,moveZ=v*c-u*h;
   battle.step({steering:joy.id!=null,light:keys.has('KeyE')||touch.includes('light'),x:moveX,z:moveZ,attack:keys.has('KeyJ')||touch.includes('attack'),
     guard:keys.has('KeyL')||touch.includes('guard'),...command});
+  if(command.petSkill&&battle.pet&&petSkills[battle.p.petId]){
+    const move=petSkills[battle.p.petId],ok=battle.pet.signal?.tick===battle.ticks&&battle.pet.signal.mode==='cast';
+    if(ok||!battle.petCooldown()){
+      if(ok)sound.play('pet');
+      cue(ok?move[0]:battle.dark&&battle.chargingLamp>=0?'Thả nút thắp để gọi pet':move[2]);
+    }
+  }
   if(battle.variant&&battle.wave===10){
     const plan=battle.enemies.find(e=>e.type==='boss')?.plan;
     if(plan&&plan!==lastPlan)sound.play(battle.variant==='kiln'?'anvil':'lantern');
@@ -81,7 +88,9 @@ function stepGame(){
   for(const fx of battle.effects){
     if(fx.life<fx.maxLife-.017||heard.has(fx))continue;
     heard.add(fx);
-    if(fx.pair)sound.play(fx.type==='storm'?'moon':'crystal');
+    if(fx.petSeal){
+      if(!fx.breath&&!petSkills[fx.petSeal])sound.play('familiar');
+    }else if(fx.pair)sound.play(fx.type==='storm'?'moon':'crystal');
     else if(audioEvents[fx.type])sound.play(fx.hostile?'hurt':audioEvents[fx.type]);
   }
   if(battle.state==='won'){cleared(10);return}
@@ -122,8 +131,8 @@ function hud(){
     meter(bossEl,0,variants[b.variant]?.name||islands[s.map].boss,boss.hp,boss.maxHp,'#c52655');
   }
   for(let i=-2;i<p.deck.length;i++){
-    const el=$(i===-2?'#aid':i===-1?'#dash':i?'#cast'+i:'#skill');if(!el)continue;
-    const slot=p.deck[i],cd=slot?slot.cd:i===-1?p.dashCd:p.aidCd;
+    const el=$(i===-2?'#petSkill':i===-1?'#dash':i?'#cast'+i:'#skill');if(!el)continue;
+    const slot=p.deck[i],cd=slot?slot.cd:i===-1?p.dashCd:b.petCooldown();
     const label=cd>.02?cd.toFixed(1):slot&&p.ki<arts[slot.id].ki?arts[slot.id].ki+' Ki':'';
     const tag=el.querySelector('i');if(tag.textContent!==label)tag.textContent=label;
   }
@@ -157,7 +166,7 @@ function hud(){
   }
   if(b.training){
     const q=b.closest(),text=(q?Math.hypot(q.x-p.x,q.z-p.z).toFixed(1)+' m · ':'')+'Pet '+b.report.petDamage+' · '+b.detonations+' nổ dấu';
-    if(hint.textContent!==text)hint.textContent=text;
+    if(b.time>cueUntil&&hint.textContent!==text)hint.textContent=text;
     hint.hidden=false;
   }
 }

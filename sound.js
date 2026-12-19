@@ -273,6 +273,13 @@ globalThis.sound = (() => {
       });
     }
     switch(name){
+      case 'familiar':tone(out,t,686,786,.122,.044,'triangle');break;
+      case 'pet':{
+        const flight=battle?.pet?.type==='owl',root=flight?624:392;
+        tone(out,t,root*.88,root,.144,.096,'triangle');
+        tone(out,t+.072,root*1.32,root*1.5,.21,.082,'triangle');
+        break;
+      }
       case 'pickup':
         // A pair of light coin edges. The higher inharmonic partial decays first.
         tone(out,t,1264,1256,.235,.104);

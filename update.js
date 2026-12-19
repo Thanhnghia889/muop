@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.9.1","notes":["Thay hình 50 vũ khí, 50 trang bị, 13 pet, 6 ấn và 10 phụ trợ. Xem mẫu trong Tiệm hoặc Túi đồ, kéo ngang để xoay.","Mướp cầm đúng vũ khí đã chọn. Hình rương, vật phẩm nhận được, tiền và thể lực đồng bộ với kho. Giữ nguyên đồ đã mua, cấp rèn, tiền và trận đang chơi."]};
+  const build = {"version":"2.10.0","notes":["Ba chiêu chính, bỏ ô phụ trợ. Chạm Pet hoặc nhấn Q để ra lệnh cho 17 pet chủ động. 16 pet bị động tự hỗ trợ, không chiếm chỗ trên màn hình.","Vũ khí có vệt đánh riêng, trang bị phản ứng theo động tác và pet chuyển thế khi tung chiêu. Bộ Mây Thêu rút hồi chiêu pet hoặc hồi Ki. Giữ túi đồ và trận đang chơi."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

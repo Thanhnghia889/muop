@@ -297,6 +297,7 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0,stickDown=false){
       }
     }
   }
+  globalThis.RelicFX?.step(b);
   update(b.p,true);
   for(const e of b.enemies)update(e,false);
 }

@@ -340,7 +340,7 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
  --key:clamp(44px,min(12vh,8vw),68px);
  right:var(--pad);bottom:calc(var(--bottom) + 4px);width:auto;height:auto;
  display:grid;grid-template-columns:repeat(4,var(--key));grid-template-rows:repeat(2,var(--key));
- gap:clamp(2px,.62vh,6px);grid-template-areas:"s1 s2 s3 support" ". block dash hit";
+ gap:clamp(2px,.62vh,6px);grid-template-areas:"s1 s2 s3 pet" ". block dash hit";
 }
 #gameUi #hud #actions>:is(button,.vacant){
  position:relative;inset:auto;width:100%;height:100%;min-width:0;padding:0;
@@ -351,7 +351,7 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
 #gameUi #hud #actions #guard{grid-area:block}
 #gameUi #hud #actions #dash{grid-area:dash;background:#185474}
 #gameUi #hud #actions #attack{grid-area:hit;background:#a55027;border:2px solid #ffdf92;border-radius:50%}
-#gameUi #hud #actions #aid{grid-area:support;border:2px solid #ffe093;border-radius:50%;background:#4d3454}
+#gameUi #hud #actions #petSkill{grid-area:pet;border:2px solid #ffe093;border-radius:50%;background:#4d3454}
 #gameUi #actions button svg{width:62%;height:62%;margin:0 0 21%}
 #gameUi #hud #actions button small{font-size:clamp(10px,2.4vh,14px);line-height:1.2;bottom:1px;padding:0 1px;white-space:nowrap}
 #gameUi #hud #actions button.held{background:#8c5b2f;transform:scale(.94)}
@@ -692,7 +692,10 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
 #gameUi #hud #actions{
  --key:clamp(45px,min(13.4vh,8.9vw),76px);--seam:clamp(3px,.94vh,8px);
  grid-template-columns:repeat(4,var(--key));grid-template-rows:var(--key) var(--key);
- grid-template-areas:"s1 s2 s3 support" ". block dash hit";gap:var(--seam);
+ grid-template-areas:"s1 s2 s3 pet" ". block dash hit";gap:var(--seam);
+}
+#gameUi #hud #actions.threeOnly{
+ grid-template-columns:repeat(3,var(--key));grid-template-areas:"s1 s2 s3" "block dash hit";
 }
 #gameUi #hud #actions>:nth-child(1){grid-area:s1}
 #gameUi #hud #actions>:nth-child(2){grid-area:s2}
@@ -708,7 +711,7 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
 #gameUi #hud #actions #guard{background:#16837a}
 #gameUi #hud #actions #dash{background:#2067a7}
 #gameUi #hud #actions #attack{background:#da5e22;border:2px solid #ffef9d}
-#gameUi #hud #actions #aid{background:#834e84;border:2px solid #ffe895;border-radius:30%}
+#gameUi #hud #actions #petSkill{background:#834e84;border:2px solid #ffe895;border-radius:30%}
 #gameUi #hud #actions button.held{outline:2px solid #fff9d6;box-shadow:inset 0 0 0 4px #ffd258;transform:scale(.94)}
 #gameUi #hud #life,#gameUi #hud #wave,#gameUi #hud #routeRadar,#gameUi #hud #pause{
  border:1.5px solid #502f36;background:#fff0c7ed;box-shadow:0 2px #8b4d36;color:#492935;text-shadow:none
@@ -925,4 +928,12 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
   #gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag{left:3%;top:10%}
   #gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag>.seal{width:clamp(29px,7.1vw,43px)}
   #gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag>span:last-child{display:none}
+}
+
+@media (max-height:340px){
+ #gameUi #shade #modal .cards article[data-slot=pet]{align-items:center;min-height:74px;padding:4px;gap:5px}
+ #gameUi #shade #modal .cards article[data-slot=pet]>div>small{display:block;line-height:1.14}
+ #gameUi #shade #modal .cards article[data-slot=pet] b{margin:0}
+ #gameUi #shade #modal .cards article[data-slot=pet] .gearPreview{padding:2px 0;line-height:1.15}
+ #gameUi #shade #modal .cards article[data-slot=pet] aside{gap:3px}
 }

@@ -31,8 +31,8 @@ const items={
  wildfire:['Hỏa Ấn Vũ Khúc','skill',2,'Bùng nổ lửa · Tăng công, giảm Ki',null,0,{atk:4,ki:-5},'fire'],
  snowflower:['Tuyết Liên Ấn','skill',2,'Làm chậm diện rộng · Thêm HP và Ki',null,0,{ki:13,hp:10},'ice']
 };
-const {arts,techniques,aides,pets,armory,describeArt}=TamGioi;
-Object.assign(slots,{skill:'Ấn',pants:'Quần',glove:'Găng',boot:'Giày',ring:'Nhẫn',aid:'Phụ trợ'});
+const {arts,techniques,petSkills,pets,armory,describeArt}=TamGioi;
+Object.assign(slots,{skill:'Ấn',pants:'Quần',glove:'Găng',boot:'Giày',ring:'Nhẫn'});
 const collections=[
  ['Lông Vũ',{atk:5},{ki:25,atk:6}],
  ['Mai Đá',{hp:42},{def:.07,hp:38}],
@@ -89,9 +89,6 @@ techniques.forEach((a,i)=>{
  if(i>=6&&i<=11)rec[0]=['Thương Lá Tre','Cung Hạt Dẻ','Quạt Gió','Song Đao Lông Vũ','Búa Chuông','Trượng Đom Đóm'][i-6];
  rec[3]=a.name+' · '+style.reach+' m · '+cd+'s/đòn · '+Math.round(mul*100)+'%'+(family==='bow'?' · xuyên 2':family==='fan'?' · đẩy, gom':family==='spear'?' · đâm xa +40%':model==='blade'?' · dấu Trăng':model==='hammer'?' · phá giáp, vỡ Sương':' · đòn ba làm chậm vùng');
 });
-for(const [id,[name,image,cd,note]] of Object.entries(aides)){
- items[id]=[name,'aid',id==='ward'?0:1,note+' · '+cd+'s','gold',id==='ward'?0:100,{}];pic[id]=image;
-}
 for(const [id,name] of Object.entries({bat:'Dơi Chuông',turtle:'Rùa Bánh Ú',fish:'Cá Mây',ferret:'Chồn Lá',firefly:'Đom Đóm',crab:'Cua Gạch'})){
  const fly=['bat','fish','firefly'].includes(id);
  items[id]=[name,'pet',2,'','gold',120,{hp:10},fly?'owl':'fox'];pic[id]=fly?'owl':'fox';
@@ -104,7 +101,7 @@ for(const [id,note] of Object.entries(pets)){
  if(!pic[id]&&!art[id]&&!['jadefox','sunowl','frostfox'].includes(id))pic[id]='fox';
 }
 for(const [id,o] of Object.entries(items))if(o[1]==='skill'){
- o[3]='Ấn bổ trợ · '+({storm:'+5 Ki',ice:'+12 HP',fire:'+1 công'}[o[7]||id])+(statText(o[6])?' · '+statText(o[6]):'');
+ o[3]='Ấn · '+({storm:'+5 Ki',ice:'+12 HP',fire:'+1 công'}[o[7]||id])+(statText(o[6])?' · '+statText(o[6]):'');
 }
 const gearTone={
  tideblade:['#43f2da','#168aa9'],emberhammer:['#ffb650','#ad352a'],cometstaff:['#ffdb8b','#8554db'],
@@ -167,7 +164,7 @@ const fairArms=[
 ];
 const fairSets=[
   ["Hổ Rừng","Chí mạng",{"crit":6},{"atk":3},"Chí mạng hồi 5 Ki, tối đa một lần mỗi giây.",[{"def":0.13},{"hp":28},{"crit":5},{"hp":14},{"crit":6},{"hp":17},{"atk":2},{"def":0.03},{"ki":8},{"crit":4}]],
-  ["Mây Thêu","Phép thuật",{"ki":14},{"atk":3},"Dùng chiêu rút 1,5 giây chờ phụ trợ. Hồi sau 4 giây.",[{"def":0.12},{"hp":23},{"atk":2},{"ki":9},{"ki":12},{"ki":10},{"crit":4},{"def":0.03},{"hp":17},{"ki":10}]],
+  ["Mây Thêu","Phép thuật",{"ki":14},{"atk":3},"Dùng chiêu chính rút 1,5 giây chờ chiêu pet. Nếu không chờ, hồi 6 Ki. Mỗi 4 giây.",[{"def":0.12},{"hp":23},{"atk":2},{"ki":9},{"ki":12},{"ki":10},{"crit":4},{"def":0.03},{"hp":17},{"ki":10}]],
   ["Vảy Rồng","Chống chịu",{"hp":30},{"def":0.05},"Mất HP nhận khiên 24 trong 4 giây. Hồi sau 10 giây.",[{"def":0.17},{"hp":35},{"def":0.03},{"hp":20},{"hp":22},{"def":0.04},{"ki":11},{"def":0.04},{"hp":24},{"atk":2}]],
   ["Hải Yến","Đánh sau lướt",{"atk":3},{"crit":6},"Trong 2 giây sau lướt, đòn thường đầu trúng địch mạnh hơn 55%.",[{"def":0.12},{"hp":24},{"atk":3},{"ki":10},{"crit":4},{"hp":16},{"atk":2},{"crit":3},{"def":0.03},{"ki":9}]]
 ];
@@ -194,6 +191,15 @@ for(const [i,[id,name,job,m,cd,note,base,tint]] of TamGioi.fairPets.entries()){
   const tier=[1,2,1,2,3,1,1,3,3,1,2,1,2,2,3,1,3,2,1,3][i];
   items[id]=[name,'pet',tier,job+' · '+statText(m)+' · '+(id==='fairPhoenix'?'Một lần mỗi trận':'Hồi '+cd+' giây')+'. '+note,fairMoney[tier-1],[245,32,15][tier-1],m,base];
   gearTone[id]=['#ffe795',tint];fairArt[id]=60+i;
+}
+function petLabel(id){
+  const move=petSkills[id];
+  return move?'Chủ động · '+move[0]+' · '+move[1]+' giây':'Bị động';
+}
+for(const id of Object.keys(pets)){
+  const entry=items[id];
+  if(id in petSkills&&id in fairArt)entry[3]=entry[3].replace(/ · Hồi \d+ giây\./,'.');
+  entry[3]=petLabel(id)+' · '+entry[3];
 }
 function setCounts(equip){
  const counts=collections.map(()=>0);
@@ -242,7 +248,7 @@ function stats(s){
     if(k==='weapon')out.atk+=2*n;
     if(k==='armor')out.hp+=15*n;
     if(k==='skill')out.ki+=5*n;
-    if(k==='aid'||(k!=='armor'&&fairSlots.includes(k)))out.hp+=n*8;
+    if(k!=='armor'&&fairSlots.includes(k))out.hp+=n*8;
     if(k==='pet')out.hp+=10*n;
   }
   const count=setCounts(s.equip);
@@ -253,10 +259,10 @@ function stats(s){
   out.set4=count.findIndex(n=>n>=4);
   out.setMask=count.reduce((bits,n,i)=>n>=4?bits|(1<<i):bits,0);
   out.crit=Math.min(55,out.crit);
-  out.kitIds={...s.equip};
+  out.kitIds={...s.equip};delete out.kitIds.aid;
   out.style=armory[s.equip.weapon]||armory.blade;
   out.opening=out.skill=out.style.opening;
-  out.petId=s.equip.pet||null;out.aid=s.equip.aid||'ward';
+  out.petId=s.equip.pet||null;
   out.speed=Math.round(out.speed*100)/100;out.def=Math.min(.62,out.def);
   return out;
 }
@@ -299,7 +305,7 @@ function switchPouch(){
   }catch{return false}
 }
 let s={skin:'dawn',energy:20,energyAt:Date.now(),gold:380,gem:58,ruby:10,chest:1,chestStock:{dawn:0,eclipse:0},supplies:{shard:0,tea:0},wins:[0,0,0,0],role:0,map:0,fps:60,music:true,run:null,
-  bag:{blade:1,armor:1,storm:1,ward:1,fox:1},equip:{weapon:'blade',armor:'armor',skill:'storm',aid:'ward',pet:'fox'}};
+  bag:{blade:1,armor:1,storm:1,fox:1},equip:{weapon:'blade',armor:'armor',skill:'storm',pet:'fox'}};
 let writable=true;
 try{
   const old=JSON.parse(localStorage.getItem(storageKey));
@@ -351,7 +357,7 @@ function treasure(key='star',rng=Math.random){
   let pool,resource,amount;
   if(key==='star'){
     const r=rng(),tier=r<.06?3:r<.36?2:1;
-    pool=Object.keys(items).filter(id=>items[id][2]===tier&&(!items[id][7]||items[id][4]!==null)&&items[id][1]!=='aid');
+    pool=Object.keys(items).filter(id=>items[id][2]===tier&&(!items[id][7]||items[id][4]!==null));
   }else{
     let draw=rng()*100;
     for(const [weight,prize,n] of chestKinds[key].choices){

@@ -89,24 +89,26 @@ const arts=Object.fromEntries([
  ['comet','Sao Chổi','fire',10,29,6,3.8,'Xuyên hàng 2 m, gây phá giáp 3s lên địch đầu.']
 ].map(([key,name,pose,r,ki,cd,power,note],index)=>[key,{key,name,pose,r,ki,cd,power,note,index}]));
 const techniques=Object.values(arts);
-const aides={
- tonic:['Hồi Sức','bloom',24,'Hồi 40 HP'],
- cleanse:['Giải Hiệu Ứng','ice',14,'Gỡ chậm và miễn đòn 1s'],
- torch:['Đèn Dò Rương','fire',14,'Chỉ hướng rương bí mật 10s'],
- speedAid:['Bùa Tăng Tốc','gale',16,'Tăng tốc chạy 40% trong 6s'],
- ward:['Khiên Khẩn Cấp','mirror',16,'Khiên 65 trong 5s'],
- teaKi:['Hồi Ki','bloom',15,'Hồi 48 Ki'],
- pull:['Chuông Gọi','gale',12,'Gom lính trong 9 m'],
- scent:['Phấn Nguyệt','storm',12,'Gắn Trăng 4s trong 9 m'],
- rust:['Cát Sắt','meteor',15,'Phá giáp 6s trong 8 m'],
- drum:['Trống Trận','fire',18,'Tăng tốc đánh 35% trong 6s']
+// Có lệnh riêng mới hiện nút Pet. Chỉ ghi nhận một lần lúc nhấn, không tự thi triển.
+const petSkills={
+ fox:['Tam Hỏa',7,'Đến gần địch trong 10 m'],
+ ferret:['Lốc Lá',6,'Cần lính cách Mướp từ 2 đến 8 m'],
+ crab:['Kẹp Sắt',7,'Đến gần địch trong 10 m'],
+ frostfox:['Gió Bấc',4,'Đến gần địch trong 10 m'],
+ lynx:['Dấu Trăng',5,'Đến gần địch trong 10 m'],
+ fairMoth:['Phấn Sương'],fairQuill:['Gai Sao',0,'Cần địch trong 6,5 m'],
+ fairSprig:['Rễ Đào'],fairKoi:['Đảo Dòng',0,'Dùng một chiêu chính trước'],
+ fairDragon:['Long Hỏa'],fairPinkbat:['Hồng Hấp'],
+ fairSquid:['Màn Mực',0,'Cần lính bắn xa trong 10 m'],fairSeal:['Băng Ngục'],
+ fairPotcrab:['Kìm Đồng'],fairRam:['Húc Mây',0,'Cần địch cách Mướp dưới 4 m'],
+ fairFrog:['Trống Hội'],fairGhost:['Ảnh Khói',0,'Cần lính trong 10 m']
 };
 const pets={
  bat:'Dò đường tới rương mỗi 8s',turtle:'Che 20 sát thương mỗi 8s',fish:'Hồi 12 Ki mỗi 6s',
- ferret:'Gom lính gần mỗi 6s',firefly:'Gắn Trăng 4s mỗi 5s',crab:'Phá giáp 4s mỗi 7s',
- fox:'Đạn lửa đơn mỗi giây',owl:'Đạn nổ 2,7 m mỗi 1,6s',
- frostfox:'Làm chậm địch 2s mỗi 4s',sunowl:'Hồi 9 Ki mỗi 5s',
- jadefox:'Khiên 18 mỗi 8s',lynx:'Gắn Trăng 4s mỗi 5s',mole:'Phá giáp 3s mỗi 6s'
+ ferret:'Kéo lính cách Mướp 2–8 m về sát vòng 2 m',firefly:'Gắn Trăng 4s mỗi 5s',crab:'Phá giáp địch gần trong 4 giây',
+ fox:'Phóng 3 đốm lửa bám địch, mỗi đốm 60% công. Vẫn tự bắn mỗi giây',owl:'Đạn nổ 2,7 m mỗi 1,6s',
+ frostfox:'Làm chậm địch gần trong 2 giây',sunowl:'Hồi 9 Ki mỗi 5s',
+ jadefox:'Khiên 18 mỗi 8s',lynx:'Gắn dấu Trăng 4 giây. Dùng Ấn Lôi để kích nổ',mole:'Phá giáp 3s mỗi 6s'
 };
 const armory={};
 function describeArt(id,rank=1){
@@ -121,7 +123,7 @@ const fairPets=[
   ["fairPanda","Gấu Trúc","Chắn đạn",{"def":0.03},8,"Chặn tối đa 3 viên đạn địch trong vòng 3 m quanh Mướp. Không đỡ được đòn quét.","fox","#f5e9d2"],
   ["fairSwift","Én Gió","Đánh nhanh",{"hp":12},8,"Khi địch vào tầm, tăng 25% tốc đánh thường trong 3 giây. Hợp vũ khí có đòn thứ ba mạnh.","owl","#234689"],
   ["fairSprig","Mầm Đào","Trói lính",{"ki":14},7,"Trói tối đa 3 lính trong 1,5 giây. Trùm không bị trói, thay vào đó giảm 10% công trong 2 giây.","fox","#ffb59b"],
-  ["fairKoi","Cá Chép Mây","Rút hồi chiêu",{"ki":12},7,"Giảm 1,5 giây chờ cho chiêu chiến đấu còn lâu nhất. Không áp dụng cho phụ trợ.","owl","#ff702d"],
+  ["fairKoi","Cá Chép Mây","Rút hồi chiêu",{"ki":12},7,"Giảm 1,5 giây chờ cho chiêu chính còn lâu nhất.","owl","#ff702d"],
   ["fairDragon","Rồng Ngọc","Phun lửa",{"atk":2},6,"Phun lửa hình quạt. Địch cháy chịu 40% công mỗi giây trong 3 giây.","owl","#23c7ad"],
   ["fairPup","Cún Dò Đường","Tìm rương",{"hp":18},12,"Đánh hơi rương chưa mở gần nhất. Dấu chân chỉ hướng hiện trong 5 giây.","fox","#e9994a"],
   ["fairPinkbat","Dơi Hồng","Hút máu",{"crit":3},7,"Lao tới địch gần nhất, gây 80% công. Khi bay về, hồi 6 HP nếu đã đánh trúng.","owl","#f17eb0"],
@@ -136,8 +138,12 @@ const fairPets=[
   ["fairGhost","Miu Khói","Đánh lạc hướng",{"crit":3},10,"Tạo một bóng giả trong 2 giây để dụ tối đa 4 lính. Trùm vẫn nhắm vào Mướp.","owl","#bd76fa"]
 ];
 const fairPetIndex=Object.fromEntries(fairPets.map((p,i)=>[p[0],i]));
-for(const [id,name,job,m,cd,text] of fairPets)pets[id]=text;
-Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt,fairPets,fairPetIndex}});
+for(const [id,name,job,m,cd,text] of fairPets){
+  pets[id]=text;
+  if(petSkills[id])petSkills[id][1]=cd;
+}
+for(const a of Object.values(petSkills))a[2]||='Đến gần địch trong 10 m';
+Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describeArt,fairPets,fairPetIndex}});
   const cards = [
     ['storm','Ấn Lôi','Chủ động',1,'Đổi chiêu. Gọi sét đánh vòng rộng, ngắt đòn lính.'],
     ['ice','Bão Tuyết','Chủ động',2,'Đổi chiêu. Làm chậm địch trong vùng 4 giây.'],
@@ -242,6 +248,9 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
         restored.rally=false;
         if(!restored.enemies.length&&!restored.finished){restored.left=restored.wave===10?1:500;restored.squad()}
       }
+      // Dữ liệu cũ có thể chỉ ghi loài gốc trong petId. Giữ nguyên bản lưu đầu vào.
+      const p=restored.p;
+      p.petId=p.kitIds?.pet||p.gearIds?.pet||p.petId||p.pet||null;
       Battle.fitDeck(restored,keep);
       return restored;
     }
@@ -269,7 +278,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
       Object.assign(p,actor(x,z,yaw),{vx:0,vz:0,combo:0,guarding:false,guardTime:0,
         skillCd:0,dashCd:0,dashing:false,dashTime:0,attackCd:0,cast:0,invuln:1});
       if(p.ward){p.ward=0;p.wardTime=0}
-      this.pet=p.pet?{...actor(x-1.1,z+1,yaw),type:p.pet,cd:.4}:null;
+      this.pet=p.pet?{...actor(x-1.1,z+1,yaw),type:p.pet,cd:petSkills[p.petId]&&p.petId!=='fox'?0:.4}:null;
       if(this.map===3&&this.wave===10&&this.routeVersion===1)this.lamps=[-4,4].map(x=>({x:q.x+x,z:q.z,lit:true}));
       if(!this.rally)this.squad();
     }
@@ -454,7 +463,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
           }
           return;
         case 'whip':case 'spear':line(reach,.9);break;
-        case 'fan':this.effect('gale',p,reach,.33);break;
+        case 'fan':this.effect('gale',p,reach,.33,{fan:true,fold:third});break;
         case 'umbrella':this.effect('parasol',p,reach,.28);break;
         case 'maul':if(third)this.effect('meteor',target||point(p,p.yaw,reach*.6),3,.33);else arc();break;
         case 'saber':if(third)line(reach,.84);else arc();break;
@@ -558,7 +567,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
       if(n===2&&hasSet(p,2))this.fields.push({x:p.x,z:p.z,r:4,pose:'fire',mine:true,life:420,dmg:p.atk*2,count:1});
       if(w.fair)this.fairAttack(w,target,n,damage,crit);
       else if(family==='fan'){
-        this.effect('gale',p,w.reach,.35);
+        this.effect('gale',p,w.reach,.35,{fan:true,fold:n!==2});
         for(const e of this.enemies)if(distance(p,e)<=w.reach&&Math.cos(angle(p,e)-p.yaw)>.35){
           this.normalHit(e,damage*.92,crit);this.pushFoe(e,n===2?2:-1);
         }
@@ -569,7 +578,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,aides,pets,armory,describeArt
         }
         this.shoot(p,p.yaw,19,damage,{friendly:true,...(p.crit||hasSet(p,7)||p.petId==='fairFrog'?{ordinary:true,crit}:{}),pierce:w.family==='bow'?2:n===2?3:1,splash:w.family==='fan'?2:0,life:.57});
       }else{
-        this.effect('slash',p,w.reach,.23,{combo:n+1});
+        this.effect('slash',p,w.reach,Math.min(.29,p.attackCd*.96),{combo:n+1});
         const hammer=p.weapon==='hammer';
         for(const e of this.enemies){
           if(e.hp<=0 || distance(p,e)>w.reach+(e.type==='boss' ? .85 : 0))continue;
@@ -592,28 +601,19 @@ ward(n,t=5){
       const loc=point(e,angle(this.p,e),meters);
       e.x=loc.x;e.z=loc.z;this.arenaLimit(e,15.7);
     }
-    assist(){
-      const p=this.p,id=p.aid,a=aides[id];
-      if(p.aidCd>0||!a)return;
-      p.aidCd=a[2];
-      if(id==='tonic')p.hp=Math.min(p.maxHp,p.hp+40);
-      if(id==='cleanse'){p.chill=0;p.invuln=1}
-      if(id==='torch')p.scout=10;
-      if(id==='speedAid')p.boost=6;
-      if(id==='ward')this.ward(65);
-      if(id==='teaKi')p.ki=Math.min(p.maxKi,p.ki+48);
-      if(id==='drum')p.drum=6;
-      for(const e of this.enemies)if(distance(e,p)<=(id==='rust'?8:9)){
-        if(id==='rust')e.fracture=6;
-        if(id==='scent'){e.mark='moon';e.markTime=4}
-        if(id==='pull')this.pushFoe(e,-Math.max(0,distance(e,p)-1.6));
-      }
-      this.effect(a[1],p,id==='rust'?8:['pull','scent'].includes(id)?9:1.8,.44);
+    petCooldown(){
+      return this.p.petId==='fox'?this.pet?.burstCd||0:this.pet?.cd||0;
+    }
+    // One record per pet. Its point of contact stays in world space while the pet follows.
+    signalPet(at,mode='cast'){
+      const h=this.pet;
+      h.swing=1;
+      h.signal={tick:this.ticks,x:at.x,z:at.z,yaw:h.yaw,mode};
     }
     tickArts(){
       const p=this.p;
       for(const slot of p.deck)slot.cd=Math.max(0,slot.cd-dt);
-      for(const id of ['boost','scout','chill','aidCd','focus','drum','reflect'])if(p[id]>0)p[id]=Math.max(0,p[id]-dt);
+      for(const id of ['boost','scout','chill','focus','drum','reflect'])if(p[id]>0)p[id]=Math.max(0,p[id]-dt);
       for(const e of this.enemies){
         for(const id of ['fracture','weak','root'])if(e[id]>0)e[id]-=dt;
         if(e.markTime>0&&(e.markTime-=dt)<=1e-9){e.markTime=0;e.mark=null}
@@ -643,8 +643,12 @@ ward(n,t=5){
       this.origin=k;
       p.skill=k;p.cast=1;p.ki-=a.ki;slot.cd=a.cd;p.skillCd=slot.cd;
       p.invuln=Math.max(.15,p.invuln);
-      if(hasSet(p,5)&&p.aidCd>0&&this.ticks>=(p.cloudReady||0)){
-        p.aidCd=Math.max(0,p.aidCd-1.5);p.cloudReady=this.ticks+240;this.effect('bloom',p,1,.24);
+      if(hasSet(p,5)&&this.ticks>=(p.cloudReady||0)){
+        if(this.pet&&petSkills[p.petId]&&this.petCooldown()>0){
+          const key=p.petId==='fox'?'burstCd':'cd';
+          this.pet[key]=Math.max(0,this.pet[key]-1.5);
+        }else p.ki=Math.min(p.maxKi,p.ki+6);
+        p.cloudReady=this.ticks+240;this.effect('bloom',p,1,.24);
       }
       const dmg=p.atk*p.bonus*a.power*(1+.2*(slot.rank-1));
       const pool=this.enemies.filter(e=>e.hp>0&&distance(p,e)<=a.r).sort((e,f)=>distance(p,e)-distance(p,f));
@@ -859,7 +863,7 @@ ward(n,t=5){
             if(e.type==='boss')e.sapUntil=now+120;
             else if(n<3){e.root=Math.max(1.5,e.root||0);n++}
             else continue;
-            this.effect('bloom',e,.74,.36);
+            this.effect('bloom',e,.74,.36,{petSeal:id});
           }
           break;
         }
@@ -871,7 +875,7 @@ ward(n,t=5){
           if(!inReach)return;
           for(const e of this.enemies)if(valid(e)&&Math.cos(angle(pet,e)-pet.yaw)>.56){
             this.fields.push({burn:true,target:e.id,source:'pet',single:true,dmg:p.atk*.4,wait:60,count:3});
-            this.effect('fire',e,1,.33);
+            this.effect('fire',e,.72,.44,{petSeal:id,breath:true,fromX:pet.x,fromZ:pet.z});
           }
           fx='fire';break;
         case 'fairPup':
@@ -886,7 +890,7 @@ ward(n,t=5){
         case 'fairSquid':{
           let n=0;
           for(const e of this.enemies)if(e.type==='archer'&&valid(e)&&n++<3){
-            this.interrupt(e);e.stun=Math.max(e.stun,2);this.effect('venom',e,.87,.35)
+            this.interrupt(e);e.stun=Math.max(e.stun,2);this.effect('venom',e,.87,.35,{petSeal:id})
           }
           if(!n)return;fx='venom';break;
         }
@@ -923,20 +927,20 @@ ward(n,t=5){
         }
         default:return;
       }
-      pet.cd=id==='fairPhoenix'?601:cool;pet.swing=1;
-      this.effect(fx,at,r,.29);
+      pet.cd=id==='fairPhoenix'?601:cool;this.signalPet(at);
+      if(id!=='fairDragon')this.effect(fx,at,r,.42,{petSeal:id});
     }
     gatherDrop(at,count){
       const h=this.pet;
       if(!h||this.p.petId!=='fairOtter'||h.cd>0||!count||distance(this.p,at)>6)return 0;
       const n=Math.min(count,5);
-      h.cd=4;h.swing=1;h.yaw=angle(h,at);
+      h.cd=4;h.yaw=angle(h,at);this.signalPet(at);
       this.report.petUses++;
       this.report.fetched=(this.report.fetched||0)+n;
-      this.effect('ripple',at,.96,.25);
+      this.effect('ripple',at,.96,.36,{petSeal:'fairOtter'});
       return n;
     }
-    companion(){
+    companion(pressed=false){
       const pet=this.pet;
       if(!pet)return;
       previous(pet);
@@ -944,39 +948,56 @@ ward(n,t=5){
       pet.x+=(loc.x-pet.x)*.096; pet.z+=(loc.z-pet.z)*.096;
       if(this.routeVersion===1){if(!globalThis.SecretTrail?.keep(this,pet,.25))W.keep(this.map,pet,.25)}else confine(pet,16.8);
       pet.cd=Math.max(0,pet.cd-dt);pet.swing=Math.max(0,pet.swing-dt/.32);
-      const id=this.p.petId;
+      const id=this.p.petId||pet.type;
+      if(pet.burstCd>0)pet.burstCd=Math.max(0,pet.burstCd-dt);
+      if(pet.cd<1e-8)pet.cd=0;
+      if(pet.burstCd<1e-8)pet.burstCd=0;
+      if(petSkills[id]&&id!=='fox'&&!pressed)return;
       if(Object.hasOwn(fairPetIndex,id)){this.fairCompanion(id);return}
       if(pet.cd<=0&&['bat','turtle','fish'].includes(id)){
         pet.cd=id==='fish'?6:8;
         if(id==='bat')this.p.scout=7;
         if(id==='fish')this.p.ki=Math.min(this.p.maxKi,this.p.ki+12);
         if(id==='turtle')this.ward(20);
-        this.effect(id==='turtle'?'mirror':'bloom',pet,1,.34);return;
+        this.signalPet(this.p);this.effect(id==='turtle'?'mirror':'bloom',this.p,1,.41,{petSeal:id});return;
       }
       if(pet.cd<=0&&(id==='sunowl'||id==='jadefox')){
         if(id==='sunowl')this.p.ki=Math.min(this.p.maxKi,this.p.ki+9);else this.ward(18);
-        pet.cd=id==='sunowl'?5:8;this.effect('bloom',pet,1,.32);return;
+        pet.cd=id==='sunowl'?5:8;this.signalPet(this.p);this.effect('bloom',this.p,1,.41,{petSeal:id});return;
       }
       const e=this.closest(pet);
       if(!e)return;
       pet.yaw=angle(pet,e);
-      if(pet.cd<=0 && distance(pet,e)<10){
+      if(id==='fox'&&pressed&&!pet.burstCd&&distance(pet,e)<=10){
+        for(let i=-1;i<=1;i++)this.shoot(pet,pet.yaw+i*.84,16,this.p.atk*.6,{friendly:true,track:e.id,ember:i,life:1.05});
+        pet.burstCd=petSkills.fox[1];this.report.petUses++;
+        this.signalPet(e);
+      }
+      if(pet.cd<=0 && distance(pet,e)<=10){
         if(['ferret','firefly','crab'].includes(id)){
-          if(id==='ferret')for(const q of this.enemies)if(distance(q,this.p)<8)this.pushFoe(q,-Math.max(0,distance(q,this.p)-2));
+          if(id==='ferret'){
+            let pulled=false;
+            for(const q of this.enemies){
+              const d=distance(q,this.p);
+              if(q.hp>0&&q.type!=='boss'&&d>2&&d<=8){this.pushFoe(q,2-d);pulled=true}
+            }
+            if(!pulled)return;
+          }
           if(id==='firefly'){e.mark='moon';e.markTime=4}
           if(id==='crab')e.fracture=4;
-          pet.swing=1;pet.cd=id==='ferret'?6:id==='firefly'?5:7;
-          this.effect(id==='ferret'?'gale':id==='crab'?'meteor':'storm',e,1,.4);return;
+          this.signalPet(id==='ferret'?this.p:e);pet.cd=petSkills[id]?.[1]||5;
+          this.effect(id==='ferret'?'gale':id==='crab'?'meteor':'storm',id==='ferret'?this.p:e,1,.4,{petSeal:id});return;
         }
         if(id==='frostfox'||id==='mole'||id==='lynx'){
           if(id==='frostfox')e.slow=2;
           if(id==='mole')e.fracture=3;
           if(id==='lynx'){e.mark='moon';e.markTime=4}
-          pet.swing=1;pet.cd=id==='frostfox'?4:id==='lynx'?5:6;
-          this.effect(id==='frostfox'?'ice':id==='lynx'?'storm':'meteor',e,1,.27);return;
+          this.signalPet(e);pet.cd=petSkills[id]?.[1]||6;
+          this.effect(id==='frostfox'?'ice':id==='lynx'?'storm':'meteor',e,1,.37,{petSeal:id});return;
         }
         const owl=pet.type==='owl';
-        pet.swing=1;pet.cd=owl?1.6:1;
+        if(pet.signal?.mode!=='cast'||this.ticks-pet.signal.tick>30)this.signalPet(e,'shot');
+        pet.cd=owl?1.6:1;
         this.shoot(pet,pet.yaw,14,this.p.atk*(owl ? .58 : .75),{friendly:true,splash:owl?2.7:0,life:.92});
       }
     }
@@ -987,7 +1008,7 @@ ward(n,t=5){
         previous(s);
         if(s.track){
           const prey=this.enemies.find(e=>e.id===s.track&&e.hp>0);
-          if(prey)s.yaw=angle(s,prey);
+          if(prey)s.yaw=angle(s,prey)+(s.ember||0)*.84*clamp((s.life-.87)/.18,0,1)*Math.min(1,distance(s,prey)/3);
         }
         if(s.returning){
           if(distance(s,p)<.53){
@@ -1024,7 +1045,7 @@ ward(n,t=5){
           else this.harm(e,s.amount);
           s.passed.push(e.id);
           if(s.splash){
-            this.effect('ice',e,s.splash,.24);
+            this.effect('ice',e,s.splash,.29,s.origin==='pet'?{petSeal:p.petId}:{});
             for(const other of this.enemies)if(other!==e&&distance(e,other)<s.splash){
               if(s.ordinary)this.normalHit(other,s.amount*.7,s.crit);
               else this.harm(other,s.amount*.7);
@@ -1235,12 +1256,11 @@ ward(n,t=5){
       for(const fx of this.effects)fx.life-=dt;
       this.tickArts();
       if(this.dark&&input.light)input={x:input.x,z:input.z,light:true};
-      if(input.aid)this.assist();
 
       if(this.variant&&this.ticks<18000)this.objectivesStep(input);
       this.control(input);
       const beforeCD=this.pet?.cd;
-      this.companion();
+      this.companion(input.petSkill===true);
       if(this.pet&&this.pet.cd>beforeCD)this.report.petUses++;
       if(this.routeVersion===1){
         const at=W.nearZone(this.map,this.p.x,this.p.z);
@@ -1294,7 +1314,7 @@ initVariant(id){
     }
     practice(count){
       this.training=count===1?1:5;
-      this.wave=1;this.left=0;this.pet && (this.pet.cd=.4);
+      this.wave=1;this.left=0;this.pet && (this.pet.cd=petSkills[this.p.petId]&&this.p.petId!=='fox'?0:.4);
       this.enemies.length=this.training;
       this.enemies.forEach((e,i)=>{
         const x=[0,-2,2,-1,1][i],z=i<3?-2:-4;
@@ -1413,7 +1433,6 @@ prepare(loadout={}){
       if(loadout.kitIds)p.kitIds={...loadout.kitIds};
       if(loadout.setMask!=null)p.setMask=loadout.setMask;
       if(loadout.crit){p.crit=Math.min(55,loadout.crit);p.critSeed=((this.seed^0xa8743eb9)>>>0)||1}
-      p.aid=loadout.aid||'ward';p.aidCd=0;
       const key=loadout.opening||p.skill;
       p.deck=[{id:arts[key]?key:'storm',rank:1,cd:p.skillCd||0}];
       p.skill=p.deck[0].id;
