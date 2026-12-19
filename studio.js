@@ -53,16 +53,18 @@ const studio={
   paint(model,t,head=false){
     const v=this.view,g=v.geo;
     if(!head&&this.petFocus&&model.pet){
-      const flying=model.pet==='owl',id=model.gearIds?.pet;
+      const flying=model.pet==='owl',id=equippedVisual(model,'pet');
       v.camera(0,.85,0,4.24,.15,2.37,0,0,'#92ebee');
-      g.push(0,flying?-.91:.02,0,0,this.angle-.32+.13*Math.sin(t*1.2),0,flying?1.91:2.18);
+      const side=id==='fish'||id==='ferret'||id==='jadefox'||id==='turtle'||id==='firefly';
+      g.push(0,flying?-.91:.02,0,0,this.angle-(side?.87:.32)+.13*Math.sin(t*1.2),0,flying?1.91:2.18);
       Actors.pet(g,model.pet,t,0,id);g.pop();v.end(g.count);return;
     }
-    v.camera(0,head?1.57:.87,0,head?2.26:4.24,.15,2.37,0,0,'#92ebee');
+    const wide=model.weapon==='hammer'||model.style?.family==='spear';
+    v.camera(0,head?1.57:.87,0,head?2.26:wide?4.55:4.24,.15,2.37,0,0,'#92ebee');
     g.push(0,.03,0,0,head?-.21:this.angle-.29+.14*Math.sin(t*.78),0,head?.9:1);
     Actors.hero(g,model,t,0);g.pop();
     if(!head&&model.pet){
-      g.push(-.93,.06,.4,0,.26);Actors.pet(g,model.pet,t,0,model.gearIds?.pet);g.pop();
+      g.push(-.93,.06,.4,0,.26);Actors.pet(g,model.pet,t,0,equippedVisual(model,'pet'));g.pop();
     }
     v.end(g.count);
   },
@@ -102,7 +104,7 @@ const studio={
     if(row)row.scrollIntoView({block:'nearest'});
     $('.cards .previewed')?.classList.remove('previewed');
     row?.classList.add('previewed');
-    this.mount(compareGear(s,id).after,name,desc,k==='pet'&&TamGioi.fairPetIndex[id]!=null);
+    this.mount(compareGear(s,id).after,name,desc,k==='pet');
     const tag=document.createElement('div');
     tag.className='detailTag rank'+r;
     tag.innerHTML=seal(emblem(id),r)+'<span>'+ranks[r]+'</span>';

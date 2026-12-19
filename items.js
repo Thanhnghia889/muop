@@ -112,21 +112,37 @@ const gearTone={
  frostfox:['#bffaff','#5aa9d5'],sunowl:['#ffe893','#cf6a32'],jadefox:['#c4fab4','#1f967e'],
  thunderseal:['#a9ffce','#146e98'],wildfire:['#ffe5a5','#df453f'],snowflower:['#dbf7ff','#6372d2']
 };
-const relicPaths={
- tideblade:['M6 44 43 7Q38 18 35 23L17 37 13 32 36 11Z','M7 35 15 32 20 39 16 43Z','M25 27Q32 25 35 18'],
- emberhammer:['M7 42 25 18 30 24 12 46Z','M12 13 23 3 43 18 38 32 24 29Z','M17 16 24 9 32 17 25 24Z M32 20 38 16 41 20 35 27Z'],
- cometstaff:['M8 45 13 44 37 12 31 9Z','M23 10Q29 2 43 4Q46 15 36 22Q29 22 23 10Z','M34 5 36 11 43 13 36 15 34 21 31 15 26 13 31 11Z'],
- reedplate:['M24 3 42 14 36 34 24 45 12 34 6 14Z','M24 9 34 18 30 35 24 40 18 35 14 18Z','M12 23 24 28 36 23 M24 12V39'],
- iceguard:['M8 15 24 4 40 15 40 32 24 44 8 32Z','M24 10 35 18 32 31 24 37 16 31 13 18Z','M18 19 30 28 M30 19 18 28 M24 14V34'],
- duskcarapace:['M5 16 11 38 24 45 37 38 43 16 35 21 30 7 24 17 18 7 13 21Z','M13 26 24 21 35 26 30 38 24 42 18 38Z','M18 31 24 25 30 31 24 36Z'],
- frostfox:['M8 4 16 13H32L40 4 43 30 24 44 5 30Z','M6 27 24 21 42 27 24 43Z','M12 27 19 30 M29 30 36 27 M21 35H27'],
- sunowl:['M7 17 17 6 24 11 31 6 41 17 42 36 24 44 6 36Z','M12 20 21 17 24 22 27 17 36 20 32 34H16Z','M16 24 20 26 M28 26 32 24 M22 28 24 32 26 28Z'],
- jadefox:['M6 5 17 14 24 10 31 14 42 5 42 29 36 37 24 44 12 37 6 29Z','M9 24 24 19 39 24 34 34 24 42 14 34Z','M14 26 20 30 M28 30 34 26 M21 35H27'],
- thunderseal:['M24 3 41 16 39 36 24 45 9 36 7 16Z','M24 9 35 19 33 33 24 39 15 33 13 19Z','M28 12 17 26H24L20 36 32 21H25Z'],
- wildfire:['M24 4 40 14 42 31 32 43H16L6 31 8 14Z','M21 41Q8 33 16 18L23 26Q29 19 27 10Q43 25 35 37Z','M19 36Q18 30 24 27 31 30 29 36L24 39Z'],
- snowflower:['M3 24 11 17 10 10 17 11 24 3 31 11 38 10 37 17 45 24 37 31 38 38 31 37 24 45 17 37 10 38 11 31Z','M24 11 37 24 24 37 11 24Z','M15 24H33 M24 15V33 M18 18 30 30 M30 18 18 30']
-};
-// Hội chợ Linh Khí. Giữ nguyên mã cũ, kể cả khi tên gọi cùng một họ.
+// Màu men và khảm trên mẫu xoay, trong sảnh và trên đảo. Không ghi bảng màu vào save.
+const clothTones=[
+ ['#e7f2ff','#354da9'],['#ffbb54','#504155'],['#deff47','#09625f'],['#ffcd3a','#ca2038'],
+ ['#ffb83d','#b51931'],['#71f8bc','#00716f'],['#ffac39','#904127'],['#dfa2ff','#6e2399'],
+ ['#ff93cf','#5c3c9e'],['#fff682','#e87716']
+];
+for(const slot of ['armor','pants','glove','boot','ring']){
+  for(let i=0;i<clothTones.length;i++)if(items[slot+i])gearTone[slot+i]=clothTones[i];
+}
+// Bảng màu theo họa tiết của từng hàng vũ khí. Màu thứ ba dùng cho chuôi.
+const classicPatterns=[
+ ['#fff0b7','#5b4a50','#c02130'],['#ffb138','#ef5729','#205299'],
+ ['#fff1b8','#e7432b','#163e84'],['#caff45','#499424','#215d20'],
+ ['#e0b2ff','#7437b3','#402358'],['#e9ffff','#3385f0','#1647af'],['#ff9bbe','#d61b65','#921533']
+];
+Object.assign(gearTone,{
+ blade:['#89fff2','#099faf','#af1834'],hammer:['#ffef76','#ed801c','#a22331'],
+ staff:['#f3b0ff','#9b40d6','#672388'],tideblade:['#70feee','#1882d1','#1150ab'],
+ emberhammer:['#ff851b','#522c40','#b42613'],cometstaff:['#93eaff','#264adc','#e5edff'],
+ arm6:['#edff8d','#4c9a39','#cd3041'],arm7:['#c4e55b','#944725','#714123'],
+ arm8:['#fff5dc','#47beb9','#118487'],arm9:['#e6ffff','#3f91ed','#1e409b'],
+ arm10:['#ffd359','#bf5213','#cb1727'],arm11:['#d6ff46','#45aa46','#25661f'],
+ armor:['#ffbe4b','#047d82'],chain:['#ffb274','#c92454'],crown:['#ffbc42','#177e55'],
+ reedplate:['#ffff95','#53751c'],iceguard:['#b7faff','#3872df'],duskcarapace:['#ffad27','#46245e'],
+ fox:['#fff0b3','#f37c21'],owl:['#53e6ff','#7d43b8'],frostfox:['#dfffff','#92bafb'],
+ jadefox:['#b2ffc7','#158968'],sunowl:['#ffed61','#f18b18'],lynx:['#ffe29f','#de8933'],
+ bat:['#fa81b9','#503087'],fish:['#eee8ff','#3d9aef'],firefly:['#ffff52','#536a1e'],
+ turtle:['#cce861','#338031'],ferret:['#fff2ca','#ae6331'],crab:['#ffaf1a','#d0281a'],mole:['#ffcc77','#623c42']
+});
+for(let i=12;i<50;i++)gearTone['arm'+i]=classicPatterns[Math.floor((i-9)/6)];
+
 const fairArms=[
   ["fairDisc","Phi Luân Trăng Non","Phi luân","disc","blade","storm",6.6,430,102,{"crit":6},"Lượt đi gắn dấu Trăng 4 giây. Lượt về gây 65% sát thương. Dùng Ấn Lôi để kích nổ dấu.","#18bbad"],
   ["fairBuckler","Khiên Lò Rèn","Khiên","buckler","hammer","crush",3.3,580,176,{"atk":4},"Đòn ba đẩy lính và phá giáp 3 giây. Địa Chấn tiêu dấu phá giáp để đánh gấp đôi.","#74374a"],
@@ -184,20 +200,35 @@ function setCounts(equip){
  for(const [slot,id] of Object.entries(equip||{}))if(Object.hasOwn(setOf,id)&&items[id][1]===slot)counts[setOf[id]]++;
  return counts;
 }
-function fairIcon(id){
- const n=fairArt[id];
- return '<svg class="fairIcon" data-relic="'+id+'" viewBox="'+(n%10*144)+' '+(Math.floor(n/10)*144)+' 144 144" aria-hidden="true" style="overflow:hidden"><image href="linh-khi.webp" width="1440" height="1152"/></svg>';
-}
-
+// Hai bảng hình dùng chung mã trang bị. Thứ tự từng hàng cố định, độc lập với thứ tự Tiệm.
+// fairArt đồng thời xác định bộ lọc Mới, nên các món trong bản cũ có bảng riêng.
+const classicArt=Object.create(null);
+[
+ 'blade hammer staff tideblade emberhammer cometstaff arm6 arm7 arm8 arm9 arm10 arm11',
+ 'arm12 arm13 arm14 arm45 arm46 arm47 arm48 arm49 arm15 arm16 arm17 arm18',
+ 'arm19 arm20 arm21 arm22 arm23 arm24 arm25 arm26 arm27 arm28 arm29 arm30',
+ 'arm31 arm32 arm33 arm34 arm35 arm36 arm37 arm38 arm39 arm40 arm41 arm42',
+ 'arm43 arm44 armor chain crown reedplate iceguard armor0 pants0 glove0 boot0 ring0',
+ 'armor1 pants1 glove1 boot1 ring1 armor2 pants2 glove2 boot2 ring2 armor3 pants3',
+ 'glove3 boot3 ring3 duskcarapace pants4 glove4 boot4 ring4 pants5 glove5 boot5 ring5',
+ 'pants6 glove6 boot6 ring6 pants7 glove7 boot7 ring7 pants8 glove8 boot8 ring8',
+ 'pants9 glove9 boot9 ring9 fox owl frostfox sunowl jadefox bat turtle fish',
+ 'ferret firefly crab lynx mole chest-star chest-dawn chest-eclipse storm fire ice thunderseal',
+ 'wildfire snowflower tonic cleanse torch speedAid ward teaKi pull scent rust drum',
+ 'gold gem ruby supply-shard supply-tea energy'
+].join(' ').split(' ').forEach((id,i)=>classicArt[id]=i);
 function gearIcon(id){
-  if(id in fairArt)return fairIcon(id);
-  const palette=gearTone[id],shapes=relicPaths[id];
-  if(!palette||!shapes)return icon(pic[id]||id);
-  const [light,base]=palette,[frame,inner,mark]=shapes;
-  const cut=id==='tideblade'||id==='reedplate'||id==='iceguard'||id==='frostfox'||id==='sunowl'||id==='jadefox'||id==='snowflower';
-  return '<svg data-relic="'+id+'" viewBox="0 0 48 48" aria-hidden="true"><path d="'+frame+'" fill="'+base+'" stroke="#13223b" stroke-width="2.8" stroke-linejoin="round"/><path d="'+inner+'" fill="'+light+'" stroke="#19243d" stroke-width="1.5" stroke-linejoin="round"/><path d="'+mark+'" fill="'+(cut?'none':'#faffdf')+'" stroke="'+(cut?'#253355':'#faffdf')+'" stroke-width="'+(cut?'1.7':'.9')+'" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const isFair=id in fairArt, i=isFair?fairArt[id]:classicArt[id];
+  if(i==null)return icon(pic[id]||id);
+  const cols=isFair?10:12, src=isFair?'linh-khi.webp':'co-vat.webp';
+  // Cùng hệ tọa độ 48×48 để huy hiệu cấp chiêu nằm đúng góc mọi thẻ.
+  return '<svg class="fairIcon" data-relic="'+id+'" viewBox="0 0 48 48" aria-hidden="true" style="overflow:hidden"><image href="'+src+'" x="'+(-48*(i%cols))+'" y="'+(-48*Math.floor(i/cols))+'" width="'+(cols*48)+'" height="'+(isFair?384:576)+'"/></svg>';
 }
-function emblem(id){return pic[id]|| (art[id]||gearTone[id]?id:'up')}
+function emblem(id){return id in classicArt||id in fairArt||art[id]?id:pic[id]||'up'}
+// Các trận trước bản 2.7 chỉ có gearIds cho biến thể, còn petId có thể là loài gốc.
+function equippedVisual(p,slot){
+  return p.kitIds?.[slot]||p.gearIds?.[slot]||(slot==='pet'&&p.petId)||p[slot];
+}
 function stats(s){
   const out={skin:s.skin,hp:240,atk:30,ki:100,def:0,crit:0,speed:6,pet:null};
   const add=o=>{for(const [k,v] of Object.entries(o))out[k]+=v};
@@ -306,13 +337,7 @@ function chestTotal(){return s.chest+chestCount('dawn')+chestCount('eclipse')}
 function bossChest(map){return map===0||map===1?'dawn':'eclipse'}
 function grantBossChest(map){const id=bossChest(map);s.chestStock[id]++;return id}
 function gearChest(id){return chestKinds.dawn.choices[0][1].includes(id)?'dawn':chestKinds.eclipse.choices[0][1].includes(id)?'eclipse':null}
-function chestIcon(key){
- const [light,dark]=(chestKinds[key]||chestKinds.star).tone;
- const core=key==='dawn'?'M24 12 27 18 34 20 27 23 24 30 21 23 14 20 21 18Z':
-   key==='eclipse'?'M32 14Q19 10 17 20Q16 30 32 28Q29 32 22 32Q12 30 13 21Q14 11 24 11Z':
-   'M24 13 30 20 24 27 18 20Z';
- return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 18Q6 7 17 6H32Q41 6 43 18L43 38 36 43H12L5 38Z" fill="'+dark+'" stroke="#18233e" stroke-width="3"/><path d="M7 23H41V30H7Z M11 9H16V39H11Z M32 9H37V39H32Z" fill="'+light+'" opacity=".8"/><path d="M16 16 24 10 32 16V31L24 37 16 31Z" fill="#251d3a" stroke="'+light+'" stroke-width="1.4"/><path d="'+core+'" fill="'+light+'"/></svg>';
-}
+function chestIcon(key){return gearIcon('chest-'+(Object.hasOwn(chestKinds,key)?key:'star'))}
 function treasure(key='star',rng=Math.random){
   if(!Object.hasOwn(chestKinds,key))return null;
   if(key==='star'){

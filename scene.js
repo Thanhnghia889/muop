@@ -2,7 +2,7 @@
 const lerp=(a,b,f)=>a+(b-a)*f, clip=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),tau=2*Math.PI;
 const ISO=-Math.PI/6;
 // Hiệu ứng dùng tọa độ thế giới, cùng bán kính và tâm với phép tính sát thương.
-function moonSwipe(g,e,k,quiet){
+function moonSwipe(g,e,k,quiet,tint){
   const sign=e.combo===2?-1:1,spin=e.combo===3;
   const arc=spin?tau:2*Math.acos(.18), n=spin?36:22;
   const travel=quiet?1:clip(.51+k*1.46),sweep=arc*travel;
@@ -16,23 +16,23 @@ function moonSwipe(g,e,k,quiet){
     const edge=[e.x+u*(r-.57*w),y-.121,e.z+v*(r-.57*w)];
     if(last){
       g.opacity=.74*(1-k*k);
-      g.tri(last.core,last.edge,edge,'#00dcc0');g.tri(last.core,core,edge,'#43ffd9');
+      g.tri(last.core,last.edge,edge,tint?.[1]||'#00dcc0');g.tri(last.core,core,edge,tint?.[0]||'#43ffd9');
       g.opacity=1-k*k;
       g.tri(last.outer,last.core,core,'#edffff');g.tri(last.outer,outer,core,'#c0ffff');
     }
     last={outer,core,edge};
   }
-  g.ring(e.x,.68,e.z,e.r*.71,.046,'#71fff3',start,start+sign*sweep*.82,n);
+  g.ring(e.x,.68,e.z,e.r*.71,.046,tint?.[0]||'#71fff3',start,start+sign*sweep*.82,n);
 }
-function hammerFall(g,e,k,quiet){
+function hammerFall(g,e,k,quiet,tint){
   const spin=e.combo===3,spread=spin?tau:2*Math.acos(-.23),angle=e.yaw-spread*.5;
   const radius=e.r*(quiet?1:.5+.5*Math.sin(Math.PI*.5*k));
-  g.ring(e.x,.118,e.z,radius,.21,'#ff9512',angle,angle+spread,28);
+  g.ring(e.x,.118,e.z,radius,.21,tint?.[1]||'#ff9512',angle,angle+spread,28);
   g.ring(e.x,.129,e.z,radius-.19,.064,'#fffac9',angle,angle+spread,28);
   for(let j=0;j<8;j++){
     const d=radius*(.78+.16*Math.sin(37*j));
     g.push(e.x,.102,e.z,0,angle+(j+.5)*spread/8);
-    g.tri([0,0,.56],[-.35,.03,d*.68],[.079,.04,d*.59],'#ffc13f');
+    g.tri([0,0,.56],[-.35,.03,d*.68],[.079,.04,d*.59],tint?.[0]||'#ffc13f');
     g.tri([-.35,.03,d*.68],[.079,.04,d*.59],[.04,.02,d],'#fff1a1');
     if(!quiet){
       g.push(0,.097+Math.sin(Math.PI*k)*(.34+.09*(j%3)),d,k*4,j,j);
@@ -187,8 +187,8 @@ const newSkillColors={
   gale:['#73f5db','#c8fff5'],bloom:['#57ff9b','#ffeb9e'],meteor:['#ff7d65','#fff397'],
   mirror:['#8b9cff','#e2f5ff'],ripple:['#65d9fc','#ffedb4'],reprisal:['#ffb05d','#ffecc6']
 };
-function talentEffect(g,e,k,quiet){
-  const [color,light]=newSkillColors[e.type],r=e.r;
+function talentEffect(g,e,k,quiet,fanTone){
+  const [color,light]=e.type==='gale'&&fanTone?fanTone:newSkillColors[e.type],r=e.r;
   if(e.type==='gale') {
     for(let i=0;i<(quiet?2:4);i++){
       const a=e.yaw+.25*i-.38;
@@ -363,7 +363,7 @@ class Scene {
       drawCharm(g,s.charm,t,this.reduced);
       g.pop();
       if(kit.pet){
-        g.push(-.79,.37,11.27,0,.33);Actors.pet(g,kit.pet,t,0,kit.gearIds?.pet);g.pop();
+        g.push(-.79,.37,11.27,0,.33);Actors.pet(g,kit.pet,this.reduced?0:t,0,equippedVisual(kit,'pet'));g.pop();
       }
       if(map===3)skyLanterns(g,t,this.reduced);
       const count=g.count;shadow(0,.349,11,.73);
@@ -387,6 +387,8 @@ class Scene {
     t=detail;
     const p=b.p,dist=portrait?Math.min(29,13.1/ratio):15.7;
     const player=animated(p,a,s.skin,this.reduced);
+    const tintId=equippedVisual(p,'weapon');
+    const tint=p.style?.fair?null:gearTone[tintId],petId=equippedVisual(p,'pet'),petTint=gearTone[petId];
     const impact=player.motion?player.motion.hurt*.18:p.hit;
     const shake=this.reduced?0:Math.sin(115*t)*impact*.48;
     v.camera(lerp(this.ox,this.cx,a)+shake,.6,lerp(this.oz,this.cz,a),dist,.727,2.08,0,portrait?.06:-.025,theme.mist,true);
@@ -413,7 +415,7 @@ class Scene {
     g.flash=0;g.pop();
     if(b.pet){
       const h=b.pet,[u,w]=pos(h);
-      g.push(u,.08,w,0,angle(h));Actors.pet(g,h.type,t,.5,b.p.gearIds?.pet);g.pop();
+      g.push(u,.08,w,0,angle(h));Actors.pet(g,h.type,this.reduced?0:t,.5,petId||h.type);g.pop();
       if(h.cd<.5)g.ring(u,.088,w,.56+.14*h.cd,.055,'#ffdd65',0,tau,14);
     }
     for(const s of b.shots){
@@ -421,12 +423,19 @@ class Scene {
       if(s.friendly&&(s.kind||s.quill)){fairFlight(g,s,u,w,t,this.reduced);continue}
       if(s.friendly&&s.pierce){
         g.push(u,.97,w,0,s.yaw);
-        g.ball(0,0,0,r,r,r,'#cc7cff',7,4);
+        if(p.style?.family==='bow'&&!p.style.fair){
+          g.tri([0,0,.36],[-.207,0,-.15],[.207,0,-.15],tint?.[0]||'#faffc5');
+          g.tri([0,0,.36],[0,.156,-.15],[0,-.156,-.15],'#fffdee');
+          g.box(0,0,-.48,.056,.056,1.04,tint?.[1]||'#78d8ff');
+          g.tri([0,0,-.62],[.142,0,-1.04],[-.141,0,-1.04],tint?.[0]||'#99fff1');
+          g.pop();continue;
+        }
+        g.ball(0,0,0,r,r,r,tint?.[1]||'#cc7cff',7,4);
         g.tube(0,0,0,r+.043,r+.043,.058,'#fffaae',7);
-        g.tri([-.135,.03,0],[.135,.03,0],[0,.03,-1.31],'#d892ff');
+        g.tri([-.135,.03,0],[.135,.03,0],[0,.03,-1.31],tint?.[0]||'#d892ff');
         g.tri([0,.136,0],[0,-.136,0],[0,0,-1.04],'#ffeaff');g.pop();
       }else{
-        g.ball(u,.97,w,r,r,r,s.friendly?'#53fff9':'#ff3439',6,4);
+        g.ball(u,.97,w,r,r,r,s.friendly?(petTint?.[0]||'#53fff9'):'#ff3439',6,4);
         g.tube(u,.97,w,r+.07,r+.07,.09,'#fff883');
       }
     }
@@ -530,8 +539,8 @@ class Scene {
         if(e.type==='inkPath')g.opacity=.67;
         fairPath(g,e,k,this.reduced);
       }else if(e.type==='slash'){
-        if(p.weapon==='hammer')hammerFall(g,e,k,this.reduced);
-        else moonSwipe(g,e,k,this.reduced);
+        if(p.weapon==='hammer')hammerFall(g,e,k,this.reduced,tint);
+        else moonSwipe(g,e,k,this.reduced,tint);
       }else if(e.type==='hit'||e.type==='death'||e.type==='heal'){
         const col=e.type==='heal'?'#55ff9a':e.hostile?'#ff665f':'#ffda5f';
         if(e.type==='hit'&&k<.61&&hitMarks>0&&(e.hostile||!this.reduced)){
@@ -560,7 +569,7 @@ class Scene {
       }else{
         if(e.type==='storm')stormSeal(g,e,k,this.reduced,b.effects);
         else if(e.type==='fire'||e.type==='ice')elemental(g,e,k,this.reduced);
-        else if(newSkillColors[e.type])talentEffect(g,e,k,this.reduced);
+        else if(newSkillColors[e.type])talentEffect(g,e,k,this.reduced,p.style?.family==='fan'?tint:null);
         else if(e.type==='block'){
           g.ring(e.x,.22,e.z,r*(.67+.33*k),.19,'#ffb321');
           g.ring(e.x,.43,e.z,r*(.71+.29*k),.048,'#fff5ac');

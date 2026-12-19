@@ -503,7 +503,7 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
  font-size:clamp(13px,3.25vh,18px);line-height:1.26;box-shadow:0 2px #773c33,inset 0 2px #ffffff42;
  background:#236d77;pointer-events:auto
 }
-#gameUi #home #pouch{background:#fff2c9;color:#56332c}
+#gameUi #home #pouch{background:#fff2c9;color:#56332c;transition-property:transform}
 #gameUi.testing #home #pouch{background:#96395d;color:white}
 #gameUi #home #realm,#gameUi #home:has(#festivalGuide:not([hidden])) #realm{top:calc(var(--top) + clamp(53px,14vh,84px) + clamp(51px,12vh,72px))}
 #gameUi #home #festivalGuide{top:calc(var(--top) + clamp(53px,14vh,84px) + 2 * clamp(51px,12vh,72px));background:#ac3f2e}
@@ -911,4 +911,18 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
  #gameUi #shade #modal .cards article[data-item^=fair]>div>small{margin:0;line-height:1.1}
  #gameUi #shade #modal .cards article[data-item^=fair] .gearPreview{min-height:34px;line-height:1.18;padding:2px 0}
  #gameUi #shade #modal .summary #gearCompare{touch-action:pan-y;scrollbar-color:#a86735 #f4d7aa;scrollbar-width:thin}
+}
+
+/* Mẫu xoay và hình vật phẩm dùng hai vùng riêng để nhìn rõ cả đồ nhỏ. */
+#gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag{
+  display:grid;pointer-events:none;left:4%;top:6%;transform:none;max-width:24%
+}
+#gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag>.seal{
+  display:inline-grid;width:clamp(38px,7.6vw,68px);height:auto;aspect-ratio:1
+}
+#gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag .seal svg{width:94%;height:94%}
+@media (orientation:landscape) and (max-height:355px),(orientation:landscape) and (max-width:660px){
+  #gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag{left:3%;top:10%}
+  #gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag>.seal{width:clamp(29px,7.1vw,43px)}
+  #gameUi #shade #modal:is(.gear,.shop) #displayCase .detailTag>span:last-child{display:none}
 }
