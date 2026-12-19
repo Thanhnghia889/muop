@@ -3,7 +3,7 @@
 /* General purpose arena transport. World bounds, minimap, collision and route hints
    all derive from the same small set of courtyard and bridge rectangles. */
 (() => {
-  const W=3.65;
+  const W=6.1; // 12.2 m shared by ground collision, the deck mesh and radar.
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   function rect(x,z,hx,hz){return {x,z,hx,hz}}
   const mapData=[
@@ -61,6 +61,102 @@
     }
     point.x=u;point.z=v;return point;
   }
+  // Exact interval of the segment on connected floor. Intersect its line
+  // with each rectangle, then merge only intervals touching the start.
+  // No sampling over gaps, no search grid or temporary paths per enemy.
+  function span(tiles,a,b,m){
+    const dx=b.x-a.x,dz=b.z-a.z;
+    let at=0;
+    for(;;){
+      let furthest=at;
+      for(const r of tiles){
+        const x=r.x-a.x,z=r.z-a.z,w=r.hx-m,h=r.hz-m;
+        let lo=0,hi=1;
+        if(dx===0){if(Math.abs(x)>w+1e-8)continue}
+        else{
+          const left=(x-w)/dx,right=(x+w)/dx;
+          lo=Math.max(lo,Math.min(left,right));hi=Math.min(hi,Math.max(left,right));
+        }
+        if(lo>at+1e-8||hi<=furthest)continue;
+        if(dz===0){if(Math.abs(z)>h+1e-8)continue}
+        else{
+          const top=(z-h)/dz,bottom=(z+h)/dz;
+          lo=Math.max(lo,Math.min(top,bottom));hi=Math.min(hi,Math.max(top,bottom));
+        }
+        if(lo>at+1e-8||hi<=furthest)continue;
+        if(hi>=1-1e-8)return 1;
+        furthest=hi;
+      }
+      if(furthest===at)return at;
+      at=furthest;
+    }
+  }
+  // Each bridge has two waypoints inside its landing areas. Join all pairs
+  // with uninterrupted floor, including the festival shortcut and side path.
+  const routes=[];
+  function navigation(b){
+    const side=globalThis.SecretTrail?.enabled(b),key=b.map*2+(side?1:0);
+    if(routes[key])return routes[key];
+    const board=maps[b.map],tiles=board.regions.slice(),nodes=[];
+    for(const link of board.paths)for(const end of [link.start,link.end]){
+      const q=board.zones[end];
+      nodes.push({x:q.x+Math.sign(link.x-q.x)*(q.hx-2.2),z:q.z+Math.sign(link.z-q.z)*(q.hz-2.2)});
+    }
+    if(side){
+      const d=SecretTrail.sign[b.map];
+      tiles.push(rect(0,50*d,7,36));nodes.push({x:0,z:13.5*d});
+    }
+    const costs=nodes.map(a=>nodes.map(c=>span(tiles,a,c,1)===1?Math.hypot(c.x-a.x,c.z-a.z):Infinity));
+    for(let k=0;k<nodes.length;k++)for(const row of costs)for(let i=0;i<row.length;i++)
+      row[i]=Math.min(row[i],row[k]+costs[k][i]);
+    return routes[key]={tiles,nodes,costs,goals:[]};
+  }
+  function reachable(b,a,t,m=0){return span(navigation(b).tiles,a,t,m)===1}
+  function ground(b,o,m=.39){
+    if(!globalThis.SecretTrail?.keep(b,o,m))keep(b.map,o,m);
+    return o;
+  }
+  function onFloor(b,o,m=0){
+    for(const r of navigation(b).tiles)if(inside(r,o.x,o.z,m))return true;
+    return false;
+  }
+  // A lunge ends at the first rail instead of jumping over a void onto a
+  // different island. The very same length is used by the warning and hit.
+  function trim(b,a,end,m){
+    const t=span(navigation(b).tiles,a,end,m);
+    end.x=a.x+(end.x-a.x)*t;end.z=a.z+(end.z-a.z)*t;
+    return end;
+  }
+  function pursue(b,e,t){
+    const nav=navigation(b),{nodes,costs,tiles,goals}=nav;
+    const margin=e.type==='boss'?1:.53;
+    // Fast path for ordinary fighting in a courtyard.
+    if(span(tiles,e,t,margin)===1)return t;
+    if(span(tiles,e,t,0)===1&&Math.hypot(e.x-t.x,e.z-t.z)<=e.reach)return t;
+    // Share endpoint costs across the pack, not across saves or moving goals.
+    const k=margin===1?1:0;
+    const q=goals[k]??={x:NaN,z:NaN,aim:{},direct:[],via:[]};
+    if(q.x!==t.x||q.z!==t.z){
+      q.x=q.aim.x=t.x;q.z=q.aim.z=t.z;ground(b,q.aim,margin);
+      for(let i=0;i<nodes.length;i++){
+        const a=nodes[i];
+        q.direct[i]=span(tiles,a,q.aim,margin)===1?Math.hypot(a.x-q.aim.x,a.z-q.aim.z):Infinity;
+      }
+      for(let i=0;i<nodes.length;i++){
+        let best=Infinity;
+        for(let j=0;j<nodes.length;j++)best=Math.min(best,costs[i][j]+q.direct[j]);
+        q.via[i]=best;
+      }
+    }
+    if(span(tiles,e,q.aim,margin)===1)return t;
+    let score=Infinity,goal=t;
+    for(let i=0;i<nodes.length;i++){
+      const a=nodes[i],d=Math.hypot(a.x-e.x,a.z-e.z);
+      if(d<.1||d+q.via[i]>=score-1e-7||span(tiles,e,a,margin)<1)continue;
+      score=d+q.via[i];goal=a;
+    }
+    return goal;
+  }
   function guide(i,p,targetIndex,out,forceForward=false){
     const m=maps[i], goal=m.zones[targetIndex];
     const place=nearZone(i,p.x,p.z);
@@ -87,6 +183,17 @@
       }
     }
     const q=best<0?goal:m.zones[best];out.x=q.x;out.z=q.z;return out;
+  }
+  // Do not point back to an empty courtyard after its occupants have
+  // followed Mướp out of it. The live marks already show where they are.
+  function following(b){
+    if(b.collecting||b.training||b.rally||!b.enemies?.length)return null;
+    const q=maps[b.map].zones[b.routeZone];
+    for(const e of b.enemies){
+      if(e.hp<=0||inside(q,e.x,e.z)||b.wave===10&&e.type!=='boss')continue;
+      if(e.type==='boss'||(e.x-b.p.x)**2+(e.z-b.p.z)**2<14*14)return e;
+    }
+    return null;
   }
   const ui=()=>globalThis.document?.querySelector('#hud');
   let panel,cv,c,heading,flag,drawnFor=null,drawAt=-Infinity,drawnZone=-1,drawnRally=false,prevText='',bg,scale=1,dx=0,dz=0;
@@ -124,17 +231,17 @@
     if(!b||b.routeVersion!==1){if(panel&&!panel.hidden)panel.hidden=true;drawnFor=null;return}
     if(!make())return;
     if(panel.hidden)panel.hidden=false;
-    const current=b===drawnFor;
-    if(current&&drawnZone===b.routeZone&&drawnRally===b.rally&&b.time-drawAt<.105)return;
-    const side=!!globalThis.SecretTrail?.seen(b);
+    const current=b===drawnFor,stamp=b.time+(b.lootTicks||0)/60;
+    if(current&&drawnZone===b.routeZone&&drawnRally===b.rally&&stamp-drawAt<.105)return;
+    const side=!!globalThis.SecretTrail?.seen(b)||!!b.ground?.some(f=>f.kind==='trail');
     if(!current||priorSide!==side){drawnFor=b;priorSide=side;baseMap(b.map,side)}
-    drawAt=b.time;drawnZone=b.routeZone;drawnRally=b.rally;
+    drawAt=stamp;drawnZone=b.routeZone;drawnRally=b.rally;
     c.drawImage(bg,0,0);
     const data=maps[b.map],zone=data.zones[b.routeZone];
     const x=n=>n*scale+dx,z=n=>n*scale+dz;
     // Only the next leg is drawn; follow the same bridge waypoints as the escort controls.
-    const inSide=side&&SecretTrail.depth(b)>=16;
-    if(nearZone(b.map,b.p.x,b.p.z)!==b.routeZone&&!inSide){
+    const inSide=side&&SecretTrail.depth(b)>=16,chasing=following(b);
+    if(nearZone(b.map,b.p.x,b.p.z)!==b.routeZone&&!inSide&&!b.collecting&&!chasing){
       const p=b.p,wp=guide(b.map,p,b.routeZone,radarWaypoint,false);
       c.save();
       c.beginPath();c.moveTo(x(p.x),z(p.z));c.lineTo(x(wp.x),z(wp.z));
@@ -168,18 +275,27 @@
     if(b.dark&&b.map===3)for(const lamp of b.lamps){
       c.fillStyle='#ffed9a';c.fillRect(x(lamp.x)-1.6,z(lamp.z)-1.6,3.2,3.2);
     }
-    c.strokeStyle='#f7ce79';c.lineWidth=1.1;c.beginPath();
-    c.moveTo(x(zone.x),z(zone.z)-4.2);c.lineTo(x(zone.x)+4.2,z(zone.z));
-    c.lineTo(x(zone.x),z(zone.z)+4.2);c.lineTo(x(zone.x)-4.2,z(zone.z));c.closePath();c.stroke();
+    if(!b.collecting){
+      const focus=chasing||zone;
+      c.strokeStyle='#f7ce79';c.lineWidth=1.1;c.beginPath();
+      c.moveTo(x(focus.x),z(focus.z)-4.2);c.lineTo(x(focus.x)+4.2,z(focus.z));
+      c.lineTo(x(focus.x),z(focus.z)+4.2);c.lineTo(x(focus.x)-4.2,z(focus.z));c.closePath();c.stroke();
+    }
+    for(const f of b.ground||[]){
+      const big=f.kind==='boss';
+      c.beginPath();c.arc(x(f.x),z(f.z),big?4.1:2.65,0,Math.PI*2);
+      c.fillStyle=big?'#fff496':'#ffce35';c.fill();c.strokeStyle='#4b240c';c.lineWidth=1.35;c.stroke();
+    }
     const p=b.p;
     c.save();c.translate(x(p.x),z(p.z));c.rotate(Math.PI-p.yaw);
     c.beginPath();c.moveTo(0,-4.7);c.lineTo(3.2,3.4);c.lineTo(0,2);c.lineTo(-3.2,3.4);c.closePath();
     c.strokeStyle='#132324';c.lineWidth=1.25;c.stroke();c.fillStyle='#96ffdf';c.fill();c.restore();
     const meters=b.rally?' · '+Math.ceil(Math.hypot(p.x-zone.x,p.z-zone.z))+' m':'';
-    const title=side&&SecretTrail.depth(b)>=17?(b.secretTrail?.claimed?'Đã nhận rương':'Lối phụ · '+(b.secretTrail?.n||0)+'/'+SecretTrail.routes[b.map].goals.length):(nearZone(b.map,p.x,p.z)!==b.routeZone?'Đến ':'')+zone.name+meters;
+    const title=b.collecting?'Chấm vàng · Đồ rơi':chasing&&chasing.type==='boss'?
+      'Trùm · '+Math.ceil(Math.hypot(p.x-chasing.x,p.z-chasing.z))+' m':side&&SecretTrail.depth(b)>=17?(b.secretTrail?.claimed?'Đã mở rương':'Lối phụ · '+(b.secretTrail?.n||0)+'/'+SecretTrail.routes[b.map].goals.length):chasing?'Địch đuổi theo':(nearZone(b.map,p.x,p.z)!==b.routeZone?'Đến ':'')+zone.name+meters;
     if(prevText!==title){flag.textContent=title;prevText=title}
   }
-  const api={maps,zoneFor,inside,walkable,nearZone,keep,guide,paint};
+  const api={maps,zoneFor,inside,walkable,nearZone,keep,guide,ground,onFloor,reachable,trim,pursue,following,paint};
   globalThis.WorldRoute=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })();

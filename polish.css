@@ -57,7 +57,6 @@
  #actions button{border-width:1.5px;border-color:#e8c382;box-shadow:0 2px #0b1720,inset 0 0 0 2px #101d2280;filter:none;transition:transform .1s}
  #actions button.held,#actions button:active{outline:2px solid #fff1bd;outline-offset:1px;filter:none}
  #actions #attack{background:linear-gradient(#d78753,#954b39)}
- #actions #guard{background:linear-gradient(#65998c,#295756)}
  #actions #dash{background:linear-gradient(#307f90,#244963)}
  #actions #skill{background:linear-gradient(#796695,#4a3767)}
  #actions small{padding-inline:.4em;background:#101b26ed;color:#fff9e8;text-shadow:none}
@@ -348,7 +347,6 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
  border-radius:25%;background:#10313af5;color:#fff0bb;box-shadow:0 2px 0 #09212a;
 }
 #gameUi #hud #actions .vacant{border:1px dashed #bac8ab68;background:#11252c66;box-shadow:none;color:#ffffffba;pointer-events:none}
-#gameUi #hud #actions #guard{grid-area:block}
 #gameUi #hud #actions #dash{grid-area:dash;background:#185474}
 #gameUi #hud #actions #attack{grid-area:hit;background:#a55027;border:2px solid #ffdf92;border-radius:50%}
 #gameUi #hud #actions #petSkill{grid-area:pet;border:2px solid #ffe093;border-radius:50%;background:#4d3454}
@@ -708,7 +706,6 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
 #gameUi #hud #actions button small{color:#fffde3;background:#33243bea;border:1px solid #ffedba6e;border-radius:6px;bottom:-1px;line-height:1.15;padding:0 3px}
 #gameUi #hud #actions button svg{width:73%;height:73%;margin:0 0 17%}
 #gameUi #hud #actions .vacant{background:#27455466;border:1px dashed #e9f3d7a8;color:#f9f6de;outline:0;box-shadow:inset 0 0 0 1px #34465288}
-#gameUi #hud #actions #guard{background:#16837a}
 #gameUi #hud #actions #dash{background:#2067a7}
 #gameUi #hud #actions #attack{background:#da5e22;border:2px solid #ffef9d}
 #gameUi #hud #actions #petSkill{background:#834e84;border:2px solid #ffe895;border-radius:30%}
@@ -825,7 +822,9 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
 
 #gameUi #modal.won .wallet,#gameUi #modal.loot .heading{position:relative}
 #gameUi #modal.won .wallet:has(.pickupReceipt)>.coin{visibility:hidden}
-#gameUi #modal.won #pickupMenu{bottom:auto;top:50%;transform:translate(-50%,-50%);max-width:100%}
+#gameUi #modal.won #pickupMenu{position:relative;left:auto;bottom:auto;top:auto;transform:none;max-width:100%}
+#gameUi #modal.won .wallet:has(.pickupReceipt){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+#gameUi #modal.won .wallet #pickupMenu .pickupReceipt{animation:pocketFade 5s linear both}
 #gameUi #modal.loot #pickupMenu{bottom:auto;left:0;top:50%;transform:translateY(-50%)}
 #gameUi #shade #modal #pickupMenu .pickupReceipt b{color:#fffae8;font-size:inherit}
 #gameUi #modal #pickupMenu .pickupReceipt{--leap:-20px;--hop:-4px}
@@ -937,3 +936,245 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
  #gameUi #shade #modal .cards article[data-slot=pet] .gearPreview{padding:2px 0;line-height:1.15}
  #gameUi #shade #modal .cards article[data-slot=pet] aside{gap:3px}
 }
+
+/* The thumb pivots around Attack. All three skills keep their positions with or without a pet. */
+#gameUi #hud #actions{
+ --u:clamp(45px,min(15.8vh,8.9vw),88px);
+ display:block;width:calc(5.12 * var(--u));height:calc(2.72 * var(--u));
+ bottom:calc(var(--bottom) + 4px);right:var(--pad);
+}
+#gameUi #hud #actions>:is(button,.vacant){
+ position:absolute;inset:auto;grid-area:auto;
+ width:var(--u);height:var(--u);box-sizing:border-box;
+ right:calc(var(--r) * var(--u));bottom:calc(var(--h) * var(--u));
+}
+#gameUi #hud #actions>:nth-child(1){--r:1.97;--h:.02}
+#gameUi #hud #actions>:nth-child(2){--r:1.56;--h:1.2}
+#gameUi #hud #actions>:nth-child(3){
+ --r:.08;--h:1.58;width:calc(1.105 * var(--u));height:calc(1.105 * var(--u));
+}
+#gameUi #hud #actions #attack{
+ --r:.03;--h:.02;width:calc(1.41 * var(--u));height:calc(1.41 * var(--u));
+ background:radial-gradient(circle at 44% 36%,#ffcf66,#e17b27 63%,#9a301e 64%);
+ border:3px solid #ffe88e;box-shadow:inset 0 0 0 2px #a34223,0 3px #612531;
+}
+#gameUi #hud #actions #attack svg{width:78%;height:78%;margin-bottom:11%}
+#gameUi #hud #actions #attack small{font-size:clamp(11px,2.8vh,17px);padding:1px 6px}
+#gameUi #hud #actions #dash{--r:3.055;--h:.02}
+#gameUi #hud #actions #petSkill{--r:2.75;--h:1.18;border-radius:36%;background:#723c69}
+#gameUi #hud #actions .artKey{border-color:#ffdf9c;background:#243455}
+#gameUi #hud #actions #cast2{border-color:#ffc551;box-shadow:inset 0 0 0 2px #a9692e,0 3px #562a31}
+#gameUi #hud #actions button.held{outline:2px solid #fff8ce;transform:scale(.94)}
+#gameUi #hud #actions button i:not(:empty){font-size:clamp(11px,2.8vh,17px);background:#17142de0;color:white;line-height:1.18}
+#gameUi #hud #combatCue{left:41%;max-width:25vw;width:max-content;white-space:normal;text-align:center}
+#gameUi #shade #modal.artPlanner{width:min(728px,96vw);max-height:96vh;display:flex;flex-direction:column;gap:8px}
+#gameUi #shade #modal.artPlanner .heading{flex:none;margin:0}
+.planList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0;overflow-y:auto;touch-action:pan-y}
+.artPlan{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:5px;border:1px solid #b98658;padding:10px;border-radius:14px;background:#fffae8;text-align:center}
+.artPlan>div{height:60px;display:grid;place-items:center}
+#gameUi #shade #modal .artPlan .seal{font-size:14px;margin:0;width:55px;height:55px}
+#gameUi #shade #modal .artPlan small{color:#704031}
+#gameUi #shade #modal .artPlan select,#gameUi #shade #modal .artPlan>b{background:#f5e2b6;color:#47293c;border:1px solid #ad7550;min-height:44px;display:grid;align-items:center;width:100%;border-radius:9px;text-align:center;font-size:1em;font-weight:700;padding:4px 2px}
+#gameUi #shade #modal .artPlan p{margin:0;color:#55362b;line-height:1.38;font-size:.98em;text-align:left}
+.planBar{display:flex;align-items:center;gap:8px;flex:none}
+.planBar span{flex:1;text-align:left}
+#gameUi #shade #modal .planBar button{min-height:43px;margin:0}
+#gameUi #shade #modal.choice #draft button{justify-content:start;gap:.28em}
+#gameUi #shade #modal.choice #draft button b{line-height:1.22}
+#gameUi #shade #modal.choice #draft button strong{margin-top:auto}
+#gameUi #shade #modal.choice #draft button>span:not(.seal){line-height:1.3}
+#gameUi #shade #modal.choice>p{margin:3px auto 7px}
+#gameUi #shade #modal .summary #planArts{background:#1b7372;color:white;border-color:#114d4b}
+@media(orientation:landscape) and (max-height:340px){
+ #gameUi #hud #actions{--u:clamp(43px,9.35vw,49px)}
+ #gameUi #hud #combatCue{left:36.9%;max-width:21.5vw;font-size:10.6px;line-height:1.16}
+ #gameUi #shade #modal.artPlanner{padding:5px 8px;gap:4px}
+ #gameUi #shade #modal.artPlanner .heading{min-height:38px}
+ #gameUi #shade #modal.artPlanner .planList{gap:5px}
+ #gameUi #shade #modal.artPlanner .artPlan{padding:5px;gap:2px}
+ .artPlan>div{height:33px}
+ #gameUi #shade #modal .artPlan .seal{font-size:10px;width:31px;height:31px}
+ #gameUi #shade #modal .artPlan select,#gameUi #shade #modal .artPlan>b{min-height:40px;font-size:12px}
+ #gameUi #shade #modal .artPlan p{font-size:11.5px;line-height:1.24}
+ #gameUi #shade #modal .planBar{font-size:11.7px;gap:5px}
+ #gameUi #shade #modal .planBar button{padding-inline:8px;min-height:40px}
+ #gameUi #shade #modal.choice{padding:6px 9px}
+ #gameUi #shade #modal.choice .heading{min-height:26px;margin:0}
+ #gameUi #shade #modal.choice #draft{gap:6px;margin:0}
+ #gameUi #shade #modal.choice #draft .seal{width:34px;height:34px;font-size:10px;margin:0 auto 2px}
+ #gameUi #shade #modal.choice #draft button{padding:5px 6px;gap:3px}
+ #gameUi #shade #modal.choice #draft button b{font-size:13px}
+ #gameUi #shade #modal.choice #draft button small{font-size:11px}
+ #gameUi #shade #modal.choice #draft button strong{font-size:11.5px;padding:3px 10px}
+}
+@media(orientation:landscape) and (max-width:435px){
+ #gameUi #hud #actions{--u:40px}
+ #gameUi #hud #combatCue{left:35%;max-width:19vw;width:max-content}
+ #gameUi #shade #modal .summary button{padding-inline:4px;font-size:11px}
+}
+
+/* Quầy quay vật phẩm. Chỉ danh sách cuộn, nút đóng và giá luôn có chỗ riêng. */
+#gameUi #shade #modal #rollShop{background:#21667a;color:#fff8e0;border-color:#135468}
+#gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult){
+  width:min(810px,97vw);max-height:min(96vh,100%);padding:10px 13px;
+  display:flex;flex-direction:column;gap:9px;overflow:hidden;
+}
+#gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult) .heading{
+  min-height:42px;flex:none;justify-content:flex-start;margin:0;padding-right:44px;
+}
+#gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult) h2{font-size:clamp(15px,4.8vh,24px);margin:0;text-align:left}
+#gameUi #shade #modal:is(.rollShop,.rollResult)>.wallet{position:absolute;right:66px;top:13px;width:auto;gap:2px;margin:0;transform:none;max-width:51%;flex-wrap:nowrap}
+#gameUi #shade #modal:is(.rollShop,.rollResult)>.wallet .coin{font-size:clamp(11px,3.5vh,15px);padding:3px 6px;gap:3px}
+#gameUi #shade #modal:is(.rollShop,.rollResult)>.wallet .testTag{display:none}
+.rollGrid,.rollResults,.poolScroll{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#bf865c #fceac9}
+.rollGrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+#gameUi #shade #modal .rollSide{
+  --accent:#125781;--card:#e4f8f7;--edge:#77abb7;--medallion:#bde7f0;--action:#116888;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;
+  flex-shrink:0;gap:6px;border:2px solid var(--edge);border-radius:16px;
+  background:var(--card);color:var(--accent);padding:8px 10px;min-width:0;
+}
+#gameUi #shade #modal .rollSide.ruby{--accent:#801e39;--card:#ffead9;--edge:#ce8165;--medallion:#ffcdc1;--action:#9c2d42}
+.rollTitle,.rollButtons,.rollFooter,.rollRates,.rollSample{display:flex;align-items:center;justify-content:center;gap:7px}
+.rollTitle>svg{width:clamp(26px,8vh,44px);height:clamp(26px,8vh,44px)}
+#gameUi #shade #modal .rollTitle>b{font-size:clamp(16px,4.9vh,23px);color:var(--accent);margin-right:auto}
+#gameUi #shade #modal .rollTitle button{width:44px;min-width:44px;height:44px;padding:0;border-radius:50%;font-size:22px;color:var(--accent);background:#fffdf4;border-color:var(--edge);box-shadow:none;margin:0}
+.rollSample{padding:3px 0 5px;gap:10px}
+.rollSample span{width:clamp(38px,12.7vh,79px);aspect-ratio:1;display:grid;place-items:center;background:var(--medallion);border-radius:50%;border:1px solid var(--edge)}
+.rollSample span:first-child{transform:rotate(-10deg) scale(.84)}
+.rollSample span:last-child{transform:rotate(10deg) scale(.84)}
+.rollSample svg{width:97%;height:97%}
+.rollRates{line-height:1.28;gap:5px 11px;flex-wrap:wrap;font-size:clamp(11px,3.5vh,15px);font-weight:700;margin:auto 0}
+#gameUi #shade #modal .rollRates>span{color:var(--accent)}
+#gameUi #shade #modal .rollButtons button{
+  flex:1;white-space:nowrap;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;
+  margin:0;padding:4px;color:var(--accent);border-color:var(--accent);box-shadow:none;background:#fffdf5;font-size:clamp(12px,3.4vh,16px);
+}
+#gameUi #shade #modal .rollButtons button+button{background:var(--action);color:white}
+#gameUi #shade #modal .rollButtons button:disabled{filter:none;background:#dfd3c5;color:#604c4b;border-color:#b7a39a;opacity:1}
+#gameUi #shade #modal .rollButtons .coin,#gameUi #shade #modal .rollFooter .coin{display:inline-flex;color:inherit;gap:2px;align-items:center;vertical-align:middle}
+#gameUi #shade #modal :is(.rollButtons,.rollFooter) .coin svg{width:1.46em;height:1.46em}
+#gameUi #shade #modal .rollFooter{flex:none;gap:7px}
+#gameUi #shade #modal .rollFooter button,#gameUi #shade #modal #returnRoll{margin:0;min-height:42px;flex:none}
+#gameUi #shade #modal .rollFooter small{color:#5d3c2e;line-height:1.28;margin-right:auto;text-align:left;font-size:clamp(11px,3.4vh,15px)}
+#gameUi #shade #modal.rollInfo>p{margin:0;text-align:left;line-height:1.35}
+#gameUi #shade #modal.rollInfo .rollGroup h3{position:sticky;top:0;z-index:2;border-radius:6px;margin:4px 0;font-size:1em;padding:.42em .65em;text-align:left;background:#6a3a38;color:#ffefb2!important}
+#gameUi #shade #modal .rollGroup h3 small{float:right;font-size:.95em;color:white}
+.poolItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.poolItems>div{display:flex;align-items:center;gap:6px;padding:5px 8px;text-align:left;background:#fff9e7;border:1px solid #dabb8d;border-radius:9px;line-height:1.25}
+.poolItems span{display:flex;flex-direction:column;min-width:0}
+#gameUi #shade #modal .poolItems b,#gameUi #shade #modal .rollPrize b{color:#422839}
+#gameUi #shade #modal .poolItems small,#gameUi #shade #modal .rollPrize small{color:#73412f}
+.poolItems svg{width:36px;height:36px;flex:none}
+.poolItems strong{margin-left:auto;white-space:nowrap;color:#156768;font-variant-numeric:tabular-nums}
+.rollResults{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rollResults.single{grid-template-columns:1fr;justify-items:center}
+#gameUi #shade #modal .rollPrize{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:11px;border:2px solid #50969a;background:#fffbea;text-align:center;gap:4px;line-height:1.22}
+#gameUi #shade #modal .rollPrize.rank2{background:#f5edff;border-color:#9971bd}
+#gameUi #shade #modal .rollPrize.rank3{background:#fff1bf;border-color:#b7782a}
+#gameUi #shade #modal .rollPrize .seal{font-size:clamp(10px,3.4vh,16px);margin:0}
+#gameUi #shade #modal .rollPrize :is(b,small,strong){display:block}
+#gameUi #shade #modal .rollPrize strong{color:#14665c;font-size:.88em}
+#gameUi #shade #modal .rollResults.single .rollPrize{padding:12px 22px;flex-direction:row;gap:18px;text-align:left;font-size:1.15em}
+#gameUi #shade #modal .rollResults.single .seal{width:min(19vh,89px);height:min(19vh,89px)}
+@keyframes rollShow{from{opacity:.3;transform:translateY(7px) scale(.94)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){html:not(.quiet) .rollPrize{animation:rollShow .19s ease-out backwards;animation-delay:calc(var(--i) * 38ms)}}
+@media(max-height:355px),(max-width:640px){
+ #gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult){padding:5px 8px;gap:4px}
+ #gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult) .heading{min-height:37px}
+ #gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult) h2{font-size:14px}
+ #gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult) h2 svg{display:none}
+ #gameUi #shade #modal:is(.rollShop,.rollResult)>.wallet{top:9px;right:54px;max-width:52%;padding-block:1px}
+ #gameUi #shade #modal:is(.rollShop,.rollResult)>.wallet .coin{padding:2px 3px;font-size:11px;gap:2px}
+ #gameUi #shade #modal .rollSide{padding:3px 6px;gap:3px}
+ #gameUi #shade #modal .rollTitle button{height:40px;min-height:40px;width:40px;min-width:40px}
+ .rollGrid{gap:7px}
+ .rollTitle{gap:5px}
+ .rollSample{padding:0}
+ .rollSample span{width:33px}
+ .rollRates{gap:1px 5px;font-size:11.6px}
+ #gameUi #shade #modal .rollButtons{gap:4px}
+ #gameUi #shade #modal .rollButtons button{min-height:41px;font-size:11.5px;padding-inline:2px;gap:3px}
+ #gameUi #shade #modal .rollFooter button,#gameUi #shade #modal #returnRoll{min-height:39px;padding-inline:9px}
+ .poolItems{grid-template-columns:1fr}
+ #gameUi #shade #modal.rollInfo>p{font-size:11.5px;line-height:1.24}
+ .rollResults{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #gameUi #shade #modal .rollPrize{flex-direction:row;gap:6px;padding:4px;text-align:left;line-height:1.15}
+ #gameUi #shade #modal .rollPrize .seal{width:37px;height:37px;min-width:37px}
+}
+@media(max-height:295px){.rollSample{display:none}}
+
+/* The forge keeps the two costs, ownership and limits in a single comparison. */
+#gameUi #shade #modal .rank4{--edge:#aa2548;--sheet:#ffdbd0;--tint:#a5213d}
+#gameUi #shade #modal #draft button.rank4 strong{background:#982040;color:white}
+#gameUi #shade #modal .cards button[id^=forge-]{background:#19676b;border-color:#124c52;color:#fff8db;white-space:normal;line-height:1.12;padding:3px 6px}
+#gameUi #shade #modal.forgeRoom{
+  display:flex;flex-direction:column;width:min(726px,97vw);max-height:96vh;padding:9px 12px 12px;overflow:hidden;gap:7px
+}
+#gameUi #shade #modal.forgeRoom .heading{min-height:40px;flex:none;margin:0;justify-content:flex-start}
+#gameUi #shade #modal.forgeRoom h2{font-size:clamp(15px,4.7vh,23px);margin:0}
+#gameUi #shade #modal.forgeRoom>.wallet{position:absolute;right:61px;top:13px;max-width:54%;flex-wrap:nowrap;margin:0;padding:2px;gap:4px}
+#gameUi #shade #modal.forgeRoom>.wallet .testTag{display:none}
+#gameUi #shade #modal.forgeRoom>.wallet .coin{font-size:clamp(11px,3.5vh,15px);padding:2px 4px;gap:3px}
+.forgeMain{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.forgeMain>*{flex:none}
+#gameUi #shade #modal .forgeMain :is(b,small,strong){color:inherit}
+#gameUi #shade #modal .forgeMain small{display:block;font-size:clamp(12px,3.5vh,15px);line-height:1.27}
+.forgeIntro{display:flex;align-items:center;gap:11px;color:#58351f;text-align:left;font-size:clamp(14px,4vh,18px);margin-inline:6px}
+#gameUi #shade #modal .forgeIntro>.seal{width:clamp(42px,14vh,72px);flex:none;height:auto;aspect-ratio:1}
+.forgeIntro .seal>svg{width:94%;height:94%}
+.forgePair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#gameUi #shade #modal .forgePair section{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  border-radius:14px;border:2px solid #d9a450;color:#673508;background:#fff1c8;padding:9px;
+  text-align:center;font-size:clamp(13px,3.8vh,17px)
+}
+#gameUi #shade #modal .forgePair .copyForge{background:#dff6ef;color:#114f55;border-color:#66aaa3}
+#gameUi #shade #modal .forgePair h3{font-size:1.08em;color:inherit;margin:0;line-height:1.22}
+#gameUi #shade #modal .forgePair button{min-width:68%;margin-top:auto;min-height:41px}
+#gameUi #shade #modal .forgePair button .coin{color:inherit;background:none;box-shadow:none;border:none}
+#gameUi #shade #modal .forgePair .copyForge button{background:#17616a;color:#fffbe4;border-color:#11474a}
+#gameUi #shade #modal .forgePair button:disabled{opacity:.77;filter:saturate(.28)}
+#gameUi #shade #modal .forgeMain .forgeNote{text-align:center;color:#684024}
+#gameUi #shade #modal.forgeConfirm{width:min(535px,94vw);max-height:95vh;overflow-y:auto}
+#gameUi #shade #modal.forgeConfirm article{background:#ffedc8;border:1px solid #c48e56;padding:6px;display:flex;align-items:center;text-align:left;gap:8px}
+#gameUi #shade #modal.forgeConfirm article .seal{width:45px;flex-shrink:0}
+#gameUi #shade #modal.forgeConfirm article>div>span{display:none}
+#gameUi #shade #modal.forgeConfirm article small{display:block}
+@media(max-height:330px),(max-width:580px){
+  #gameUi #shade #modal.forgeRoom{padding:4px 8px 7px;gap:4px}
+  #gameUi #shade #modal.forgeRoom .heading{min-height:36px}
+  #gameUi #shade #modal.forgeRoom h2{font-size:14px}
+  #gameUi #shade #modal.forgeRoom h2 svg{display:none}
+  #gameUi #shade #modal.forgeRoom>.wallet{right:52px;top:8px;gap:1px}
+  #gameUi #shade #modal.forgeRoom>.wallet .coin{font-size:11px;padding:2px}
+  .forgeMain,.forgePair{gap:5px}
+  .forgeIntro{margin:0;gap:6px}
+  #gameUi #shade #modal .forgePair section{padding:4px;gap:3px;border-radius:9px}
+  #gameUi #shade #modal .forgePair button{min-height:38px;padding:3px 9px}
+  #gameUi #shade #modal .forgeMain small{font-size:11.5px}
+  #gameUi #shade #modal.forgeConfirm p{font-size:13px;margin:5px}
+}
+
+/* World-anchored drops: one contact shadow, untouched by screen edges or HUD. */
+#gameUi .pickupBurst{position:absolute;inset:0 auto auto 0;overflow:visible;width:0;height:0;pointer-events:none}
+#gameUi .pickupBurst::before{position:absolute;display:block;content:"";width:36px;height:10px;left:-18px;top:-5px;box-sizing:border-box;border:1.5px solid #ffee8c;border-radius:50%;background:#64310f73}
+#gameUi .pickupBurst[data-drop=boss]::before{border:2px solid #ffe276;width:52px;height:15px;left:-26px;top:-7px}
+#gameUi .pickupBurst[data-drop=boss] span{width:clamp(24px,8vh,34px);height:clamp(24px,8vh,34px)}
+#gameUi #hud.collecting #actions{display:none}
+#gameUi #hud #finishLoot{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));right:calc(14px + env(safe-area-inset-right,0px));padding:8px 15px;min-height:45px;min-width:92px;border-radius:13px;border:2px solid #ffe4a1;background:#803529;color:#fff8e4;box-shadow:0 3px #502a28;font-weight:700}
+#gameUi #hud.collecting #combatCue{left:50%;max-width:41vw}
+
+#gameUi .pickupBurst[data-drop=boss]::before{background:#914514bd;box-shadow:0 0 0 1.75px #633223,0 0 0 3px #fff391}
+#gameUi .pickupBurst[data-drop=boss]::after{
+  content:"";position:absolute;left:-6px;top:clamp(-49px,-10.5vh,-35px);width:0;height:0;
+  border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #fff086;
+  filter:drop-shadow(0 1px 1px #451816) drop-shadow(0 -1px 1px #7c3711)
+}
+#gameUi #hud.collecting #wave.lastSeconds{background:#8f2135;color:#fff7d6;border-color:#ffc663}
+#gameUi #shade #modal.won .lootScore{font-size:clamp(11px,3.5vh,16px);font-weight:700;color:#684020}
+
+#gameUi #shade #modal.choice #draft .pairHint{display:block;color:#12605e;font-size:.96em;font-style:normal;font-weight:700;line-height:1.2}
+
+#gameUi #hud .pickupBurst.goldStack>b{position:absolute;left:0;top:1px;transform:translateX(-50%);line-height:1.15;padding:1px 3px;color:#fff3b7;background:#633413f5;border-radius:4px;font-size:clamp(10px,2.85vh,14px);font-variant-numeric:tabular-nums}
+#gameUi #hud .pickupBurst.goldStack svg{filter:drop-shadow(3px 2px 0 #e8a035) drop-shadow(-3px 1px 0 #ba6608)}

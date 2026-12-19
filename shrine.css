@@ -139,7 +139,6 @@ article aside button{height:44px}
 #boss{max-width:35vw}
 #actions button{border:2px solid #ffe7a6;box-shadow:0 3px 0 #5c3225,0 5px 10px #020c25aa,inset 0 0 0 2px #3a24468f,inset 0 0 0 4px #fff3}
 #actions #attack{background:radial-gradient(ellipse at 50% 80%,#ffc05c,#cb591a 60%,#7b3223)}
-#actions #guard{background:linear-gradient(#6c532d,#942f18)}
 #actions #skill{background:radial-gradient(#cc7bfa,#41247d)}
 #actions svg{filter:drop-shadow(0 2px 2px #081838aa)}
 #actions small{padding:.12em .6em;bottom:1%}

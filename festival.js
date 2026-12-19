@@ -18,10 +18,9 @@ function festivalGuide(){
   panel('guide','Sổ hội đèn',festivalManual()+'<p>Thắng Kỳ Lân Giấy để mở ngoại hình Mướp Rước Đèn.</p>');
 }
 function festivalWin(){
-  const first=!s.wins[3];
-  s.wins[3]++;s.run=null;recover(2);save();sound.play('win');
+  const first=battle.firstFestival;
   panel('won','Đêm hội bừng sáng!',
-    '<h3>'+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bonus(10)+'</div>'+
+    '<h3>'+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bossSummary()+'</div>'+
     '<section class="festPrize">'+lanternIcon+'<div><small>'+(first?'MỞ NGOẠI HÌNH MỚI':'ĐÃ CÓ TRONG TỦ ĐỒ')+'</small><b>Mướp Rước Đèn</b><span>Về sảnh → Ngoại hình để mặc</span></div></section>'+
     pickupLog()+resultStats()+'<p>'+battle.relights+' lần thắp đèn · '+battle.detonations+' lần nổ dấu · Hồi 2 thể lực</p>'+
     '<div class="row">'+btn('exit','Về sảnh','gold')+btn('retry','Chơi lại '+cost(3))+'</div>',false);

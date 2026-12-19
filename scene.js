@@ -2,24 +2,6 @@
 const lerp=(a,b,f)=>a+(b-a)*f, clip=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),tau=2*Math.PI;
 const ISO=-Math.PI/6;
 // Hiệu ứng dùng tọa độ thế giới, cùng bán kính và tâm với phép tính sát thương.
-function amberGuard(g,x,z,t,quiet){
-  g.ring(x,.178,z,1.21,.105,'#ffc136',0,tau,30);
-  g.ring(x,.18,z,1.04,.036,'#fff5bc',0,tau,30);
-  for(let j=0;j<8;j++){
-    g.push(x,0,z,0,j*tau/8+(quiet?0:t*1.09));
-    const h=.81+(quiet?0:.071*Math.sin(j*3+t*4));
-    const top=[0,h+.58,1.04],bottom=[0,h-.51,1.05];
-    g.opacity=.18;
-    for(const s of [-1,1]){
-      const l=[s*.39,h-.16,1.08],r=[s*.39,h+.22,1.08];
-      g.tri(l,r,top,'#ffaf21');g.tri(l,bottom,top,'#ffce51');
-      g.opacity=.71;g.tri(r,top,[0,h+.49,1.04],'#fff496');
-      g.tri(l,bottom,[0,h-.39,1.05],'#ffcf4b');g.opacity=.18;
-    }
-    g.opacity=.91;
-    g.box(0,h,1.082,.077,.177,.056,'#fffaaf');g.pop();
-  }
-}
 function stormSeal(g,e,k,quiet,effects){
   const r=e.r,alpha=1-k*k,rot=quiet?0:k*.44;
   g.push(e.x,.115,e.z,0,rot);
@@ -87,9 +69,9 @@ function elemental(g,e,k,quiet){
   }
 }
 const fairShotColor={lamp:'#ffa61e',crystal:'#aa70ff',book:'#556cff',brush:'#8432b3',bamboo:'#39b17a',lute:'#f48d29',pinkbat:'#ef67aa',reflected:'#ff857c'};
-function fairFlight(g,s,u,w,t,quiet,yaw){
-  const kind=s.kind,r=s.r,spin=quiet?0:t*11;
-  g.push(u,.94,w,0,yaw);
+function fairFlight(g,s,u,w,t,quiet,yaw,height=.94,kind=s.kind){
+  const r=s.r,spin=quiet?0:t*11;
+  g.push(u,height,w,0,yaw);
   if(kind==='disc'){
     g.push(0,0,0,.21,spin,0);
     g.ring(0,0,0,.394,.154,s.returning?'#ffdc83':'#2dfabe',0,4.88,13);
@@ -187,8 +169,8 @@ function talentEffect(g,e,k,quiet,fanTone){
   }
 }
 const bossCallouts={
-  splitFire:'Né vệt lửa · đỡ lúc nện',dim:'Tránh đèn sắp tắt',litDash:'Dụ lao qua đèn sáng',
-  forked:'Né vào giữa hai nhánh',furnace:'Lùi xa hoặc đỡ lúc nổ',cage:'Đứng giữa lồng băng',summon:'Sắp gọi lính · tránh vòng',
+  splitFire:'Né vệt lửa · lướt lúc nện',dim:'Tránh đèn sắp tắt',litDash:'Dụ lao qua đèn sáng',
+  forked:'Né vào giữa hai nhánh',furnace:'Lùi xa hoặc lướt lúc nổ',cage:'Đứng giữa lồng băng',summon:'Sắp gọi lính · tránh vòng',
   dash:'N\u00e9 \u0111\u01b0\u1eddng lao',ring:'V\u00f2ng \u0111\u1ea1n',nova:'L\u00f9i kh\u1ecfi v\u00f2ng n\u1ed5',
   rain:'R\u1eddi v\u00f9ng \u0111\u00e1nh d\u1ea5u',blackout:'S\u1eafp t\u1eaft \u0111\u00e8n'
 };
@@ -387,6 +369,26 @@ class Scene {
       const [u,w]=pos(s),r=Math.max(.2,s.r);
       if(s.friendly){
         const yaw=angle(s);
+        if(g.arrowRest&&(s.kind==='bow'||s.kind==='crossbow'||s.ordinary&&p.style?.family==='bow')){
+          const age=60*((s.kind?p.style.reach/s.speed:.57)-s.life)-(1-a);
+          if(age<4.06)continue;
+          if(age<6.9){
+            const k=(age-4.06)/2.84,tip=g.arrowRest;
+            fairFlight(g,s,lerp(tip.x,u,k),lerp(tip.z,w,k),t,true,yaw,lerp(tip.y,.94,k),p.style.family);
+            continue;
+          }
+        }
+        if(s.kind==='bamboo'&&g.muzzle){
+          // Until the round clears the muzzle, draw the discharge on the prop
+          // instead of a second ball through the torso. Never move the collider.
+          const travel=p.style.reach-(s.life+(1-a)/60)*s.speed;
+          if(travel<1)continue;
+          if(travel<2.2){
+            const k=(travel-1)/1.2,tip=g.muzzle;
+            fairFlight(g,s,lerp(tip.x,u,k),lerp(tip.z,w,k),t,true,yaw,lerp(tip.y,.94,k));
+            continue;
+          }
+        }
         RelicFX.flight(g,s,u,w,t,s.origin==='pet'?petId:tintId,this.reduced,lean,yaw);
         if(s.kind||s.quill){fairFlight(g,s,u,w,t,this.reduced,yaw);continue}
         if(s.origin==='pet')continue;
@@ -413,6 +415,7 @@ class Scene {
       // A small grounded direction arrow complements the compass without particles.
       globalThis.SecretTrail?.render(b,g,v,c,this.reduced);
       const side=globalThis.SecretTrail?.seen(b)&&SecretTrail.depth(b)>=17;
+      if(!b.collecting&&!b.dark&&(!WorldRoute.following(b)||side&&b.wave<10)){
       const q=side?(b.secretTrail?.claimed?SecretTrail.routes[map].gate:SecretTrail.next(b)):WorldRoute.guide(map,p,b.routeZone,Scene.routeGuide,false);
       const yaw=Math.atan2(q.x-p.x,q.z-p.z);
       g.push(p.x,.079,p.z,0,yaw);
@@ -421,6 +424,7 @@ class Scene {
       g.tri([-.16,0,1.24],[.16,0,1.65],[.16,0,1.24],theme.gold);
       g.pop();
       if(Math.hypot(p.x-q.x,p.z-q.z)<18)g.ring(q.x,.064,q.z,1.07,.069,theme.gold,0,tau,20);
+      }
     }
     if(p.petId==='fairPup'&&p.scout>0&&!b.secretTrail?.claimed&&b.routeVersion===1)scoutPaws(g,b,p);
     if(b.decoy?.until>b.ticks){
@@ -484,7 +488,6 @@ class Scene {
     g.ring(x,.061,z,.93,.15,'#0e6e71',0,tau,20);
     g.ring(x,.063,z,.89,.075,'#91ffed',0,tau,20);
     if(!this.reduced)dashTrail(g,p,b.time-back);
-    if(p.guarding)amberGuard(g,x,z,t,this.reduced);
     else if(p.invuln>0){
       g.opacity=.18;g.ball(x,1,z,1.19,1.3,1.19,'#4bffff',10,7);
       g.opacity=.95;g.ring(x,.22,z,1.11,.1,'#68ffff');

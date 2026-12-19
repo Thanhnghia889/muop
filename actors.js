@@ -59,7 +59,7 @@ globalThis.Actors = (() => {
     }
     markings.push(line);
   }
-  function face(g,t,hit,cast,guard,coat,attention=0,earLag=0,lid){
+  function face(g,t,hit,cast,coat,attention=0,earLag=0,lid){
     const {fur,stripe,cream}=coat;
     const color=hit>.74 ? cream : fur;
     const blink=lid??(cos(t*2.7)>.992&&t>.13?1:0);
@@ -90,7 +90,7 @@ globalThis.Actors = (() => {
         if(blink>0)g.pop();
       }
       g.pop();
-      g.push(s*.223,.211,.39,0,s*.34,s*(.14+guard*.29+cast*.16));
+      g.push(s*.223,.211,.39,0,s*.34,s*(.14+cast*.16));
       if(close)g.ball(0,0,0,.092,.021,.028,coat.brow,9,4);
       else g.box(0,0,0,.16,.035,.038,coat.brow);
       g.pop();
@@ -241,7 +241,17 @@ globalThis.Actors = (() => {
   }
 
   // Giữ nguyên điểm cầm và nhịp của khớp tay. Mỗi họ có hình riêng.
-  function fairRelic(g,f,t,col){
+  function arrowOnString(g,h,end,y,col){
+    const draw=h.draw;
+    link(g,end,y,0,-draw,0,0,.012,white);link(g,-draw,0,0,end,-y,0,.012,white);
+    const m=g.m,tip=g.arrowRest||(g.arrowRest={});
+    tip.x=m[9]+m[0]*.25;tip.y=m[10]+m[1]*.25;tip.z=m[11]+m[2]*.25;
+    if(!h.loaded)return;
+    link(g,-draw-.046,0,0,.932-draw,0,0,.022,gold);
+    for(let side=-1;side<=1;side+=2)g.tri([.095-draw,0,0],[.037-draw,.06*side,0],[-.055-draw,.06*side,0],cream);
+    g.tri([1.042-draw,0,0],[.854-draw,.079,0],[.854-draw,-.079,0],col);
+  }
+  function fairRelic(g,f,t,col,h){
     const edge='#def7ff',wine='#7f2334',night='#26395c';
     switch(f){
       case 'disc':
@@ -257,12 +267,15 @@ globalThis.Actors = (() => {
         g.push(0,.28,.053,PI/2,0,0);g.tube(0,0,0,.52,.46,.145,gold,8);
         g.tube(0,.09,0,.44,.41,.08,night,8);g.ring(0,.14,0,.301,.027,col,0,2*PI,8);g.pop();
         star(g,0,.28,.21,.31,'#ff5c19');return;
-      case 'whip':
-        for(let i=0;i<7;i++){
-          const a=i*.68,x=.16*sin(a),y=.2+.154*i;
-          g.push(x,y,0,PI/2,i%2?.81:-.66);g.ring(0,0,0,.107,.039,i%2?gold:col,0,2*PI,8);g.pop();
+      case 'whip':{
+        let x=0,y=.17;
+        for(let i=0;i<8;i++){
+          const a=h.bend*i*.26;
+          g.push(x,y,0,PI/2,i%2?.67:-.64,a);g.ring(0,0,0,.102,.029,i%2?gold:col,0,2*PI,8);g.pop();
+          x+=sin(a)*.151;y+=cos(a)*.151;
         }
-        star(g,-.16,1.21,.03,.22,col);return;
+        star(g,x,y,.03,.174,col);return;
+      }
       case 'lamp':
         g.push(0,.56,0,PI/2);g.ring(0,0,0,.336,.042,gold,0,2*PI,6);g.pop();
         g.tube(0,.53,0,.28,.28,.45,'#fff098',6);
@@ -284,34 +297,64 @@ globalThis.Actors = (() => {
         g.tube(0,.34,0,.042,.042,1.81,col,7);jewel(g,0,1.302,0,.149,.661,edge);
         jewel(g,0,1.215,.095,.073,.316,col);
         g.tube(0,1.008,0,.161,.093,.14,gold,7);g.tri([0,1,0],[.31,.61,0],[.11,.73,0],red);return;
-      case 'bow':case 'crossbow':{
-        const cross=f==='crossbow';
-        if(cross)g.push(0,.28,0,0,.38,PI/2);else g.push(0,0,0,0,-.86,0);
+      case 'bow':
         for(const i of [-1,1]){
-          link(g,0,0,0,.21,.43*i,0,.057,col);
-          link(g,.21,.43*i,0,.116,.714*i,0,.039,gold);
-          if(!cross)star(g,.216,.44*i,.033,.136,'#ff8198');
+          link(g,0,0,0,.163,.41*i,0,.057,col);
+          link(g,.163,.41*i,0,-.068,.684*i,0,.039,gold);
+          star(g,.16,.412*i,.033,.136,'#ff8198');
         }
-        link(g,.116,.714,0,.116,-.714,0,.012,cream);
-        link(g,-.46,0,0,.63,0,0,cross?.066:.022,cross?night:teal);
-        g.tri([.729,0,0],[.47,.09,0],[.47,-.09,0],edge);
-        if(cross)star(g,0,0,.11,.19,gold);
-        g.pop();return;
+        arrowOnString(g,h,-.068,.684,edge);return;
+      case 'crossbow':{
+        // Two spring arms, one trigger, a bolt channel and a stock at the shoulder.
+        const snap=h.draw,span=.583+.042*snap,catchZ=.093+.472*snap;
+        g.box(0,.113,.285,.149,.122,1.125,night);
+        g.box(0,.115,-.272,.192,.205,.075,wine);
+        g.box(0,.11,-.228,.177,.211,.038,gold);
+        g.box(0,-.015,0,.091,.286,.095,wine);
+        g.box(0,.012,.418,.119,.251,.116,col);
+        g.box(0,-.102,.418,.132,.031,.13,gold);
+        for(const i of [-1,1]){
+          g.box(.058*i,.175,.425,.03,.042,.821,gold);
+          link(g,0,.176,.653,.334*i,.176,.578+.09*snap,.068,col);
+          link(g,.334*i,.176,.578+.09*snap,span*i,.176,.432+.18*snap,.047,gold);
+          link(g,span*i,.176,.432+.18*snap,0,.176,catchZ,.015,cream);
+          g.push(.134*i,.113,.282,0,0,PI/2);
+          g.ring(0,0,0,.097,.027,gold,0,2*PI,8);
+          g.push(0,0,0,0,1.84*snap);g.box(0,0,0,.19,.034,.032,edge);g.box(0,0,0,.032,.034,.19,edge);g.pop();g.pop();
+        }
+        if(h.loaded){
+          link(g,0,.209,.081,0,.209,.91,.027,gold);
+          g.tri([0,.21,1.043],[.087,.21,.822],[-.087,.21,.822],edge);
+        }
+        const m=g.m,tip=g.arrowRest||(g.arrowRest={});
+        tip.x=m[9]+.21*m[3]+.91*m[6];tip.y=m[10]+.21*m[4]+.91*m[7];tip.z=m[11]+.21*m[5]+.91*m[8];
+        return;
       }
       case 'crystal':
         g.tube(0,.31,0,.055,.057,1.36,col,6);jewel(g,0,1.14,0,.215,.676,'#da75ff');
         for(const i of [-1,1])link(g,0,.801,0,.27*i,1.17,0,.05,gold);star(g,0,1.14,.204,.134,white);return;
-      case 'fan':
+      case 'fan':{
+        const spread=h.spread,rib=.147*spread+.016;
         for(let i=-4;i<=4;i++){
-          g.push(0,0,0,0,0,.275*i);
-          g.tri([0,0,0],[-.195,.966,0],[.195,.966,0],i%2?col:sea);
-          g.tube(0,.47,0,.018,.021,.942,gold,5);jewel(g,0,.789,.027,.077,.205,i%2?light:aqua);g.pop();
-        }return;
+          g.push(0,0,.0012*i,0,0,.27*spread*i);
+          g.tri([0,.05,0],[-rib,.963,0],[rib,.963,0],i%2?col:sea);
+          g.tri([-rib,.963,0],[rib,.963,0],[0,1.024,.009],gold);
+          g.tube(0,.47,0,.018,.021,.942,gold,5);
+          if(spread>.32||i===0){
+            jewel(g,0,.783,.027,.069,.215,i%2?light:aqua);
+            jewel(g,0,.783,.052,.038,.118,i%2?'#cd5426':night);
+          }
+          g.pop();
+        }
+        g.ball(0,.093,.064,.078,.078,.045,gold,7,4);return;
+      }
       case 'scythe':
         g.tube(0,.33,0,.051,.048,1.43,wine,6);
         g.push(.37,.534,0,0,0,PI-.21);moon(g,.636,col,'#de8cff',edge);g.pop();
         jewel(g,0,.982,.069,.121,.287,gold);return;
       case 'claw':
+        g.tube(0,-.038,0,.142,.171,.117,wine,7);
+        g.tube(0,-.083,0,.152,.155,.034,gold,7);
         g.tube(0,.128,0,.171,.254,.357,red,7);g.tube(0,.275,0,.259,.26,.096,gold,7);
         for(let i=-1;i<=1;i++){g.push(i*.155,.306,0,0,0,-.155*i);g.tube(0,.261,0,.099,0,.524,edge,5);g.pop()}
         jewel(g,0,.144,.228,.093,.194,gold);return;
@@ -331,10 +374,41 @@ globalThis.Actors = (() => {
         g.push(0,.315,0,PI/2);g.tube(0,0,0,.364,.361,.165,col,14);g.tube(0,.09,0,.335,.335,.046,light,14);g.pop();
         for(const i of [-1,1])link(g,i*.037,.128,.132,i*.037,1.25,.058,.011,wine);
         g.box(0,1.18,0,.303,.074,.077,gold);return;
-      case 'bamboo':
-        g.tube(0,.538,0,.213,.242,.936,col,9);
-        for(let i=0;i<3;i++)g.tube(0,.133+i*.414,0,.262,.265,.092,gold,9);
-        g.tube(0,1.009,0,.183,.18,.015,ink,9);g.tube(0,.454,0,.257,.249,.094,red,9);return;
+      case 'bamboo':{
+        // +Y along the bore, +Z down. Both handles sit below the bamboo tube.
+        g.box(0,-.142,-.154,.145,.36,.144,wine);
+        g.box(0,-.294,-.147,.166,.07,.231,night);
+        g.box(0,-.25,-.147,.17,.027,.226,gold);
+        g.box(0,0,-.008,.104,.119,.304,wine);
+        g.box(0,0,.137,.115,.132,.04,gold);
+        g.box(0,.235,-.092,.14,.59,.099,night);
+        g.box(0,.466,.003,.122,.123,.305,wine);
+        g.box(0,.466,.141,.135,.134,.043,gold);
+        g.push(0,.086,.016,0,0,PI/2);g.ring(0,0,0,.083,.014,gold,0,PI*2,8);g.pop();
+        g.push(0,0,-.235);
+        g.tube(0,.437,0,.154,.194,.989,col,12);
+        g.tube(0,-.043,0,.146,.178,.083,night,12);
+        g.tube(0,.013,0,.182,.182,.071,gold,12);
+        g.tube(0,.309,0,.188,.193,.081,red,12);
+        g.tube(0,.356,0,.197,.195,.024,gold,12);
+        g.tube(0,.68,0,.205,.203,.048,gold,12);
+        g.tube(0,.854,0,.197,.222,.17,night,12);
+        g.tube(0,.927,0,.233,.233,.093,gold,12);
+        g.tube(0,.976,0,.176,.175,.015,ink,12);
+        g.ring(0,.987,0,.161,.011,'#ad6333',0,2*PI,12);
+        g.box(0,.76,-.208,.047,.082,.068,gold);
+        if(g.closeup)for(let i=-1;i<=1;i+=2){
+          link(g,.153*i,.08,-.059,.179*i,.629,-.062,.012,light);
+          jewel(g,.181*i,.485,.013,.066,.154,gold);
+        }
+        const m=g.m,tip=g.muzzle||(g.muzzle={});
+        tip.x=m[9]+m[3];tip.y=m[10]+m[4];tip.z=m[11]+m[5];
+        if(h.flash>.01){
+          g.tube(0,1+.118*h.flash,0,.133*h.flash,0,.293*h.flash,'#fff4bb',7);
+          g.ring(0,1.018,0,.17+.085*h.flash,.026*h.flash,'#ffad42',0,PI*2,9);
+        }
+        g.pop();return;
+      }
       case 'axe':
         g.tube(0,.291,0,.06,.053,1.29,wine,6);
         for(const i of [-1,1]){
@@ -342,10 +416,26 @@ globalThis.Actors = (() => {
           g.box(.173*i,.815,0,.356,.215,.159,night);
         }
         jewel(g,0,.815,.12,.167,.37,col);return;
-      case 'brush':
-        g.tube(0,.316,0,.075,.089,1.034,red,7);g.tube(0,.787,0,.133,.134,.134,gold,7);
-        g.tube(0,.99,0,.095,.18,.32,cream,8);g.tube(0,1.24,0,.18,.045,.227,col,8);
-        g.tri([-.045,1.349,0],[.05,1.349,0],[.167,1.523,0],col);return;
+      case 'brush':{
+        // The flexible hair trails the wrist, then leaves a short ink stroke.
+        g.tube(0,.275,0,.057,.086,1.038,wine,8);
+        g.tube(0,.43,0,.086,.091,.421,red,8);
+        g.tube(0,.698,0,.11,.107,.137,night,8);
+        g.tube(0,.78,0,.125,.13,.081,gold,8);
+        g.tube(0,.615,0,.099,.098,.031,gold,8);
+        g.tube(0,.969,0,.095,.176,.307,cream,9);
+        g.push(0,1.113,0,0,0,.15*h.brush);
+        g.tube(0,.097,0,.177,.099,.204,col,9);
+        g.push(0,.193,0,0,0,.32*h.brush-.19);
+        g.tube(0,.119,0,.102,0,.256,'#60267f',8);
+        if(h.ripple>.02){
+          const v=h.ripple*(h.brush>0?-1:1);
+          g.tri([0,.24,0],[.26*v,.282,0],[.56*v,.201,0],'#7835a1');
+          g.tri([0,.24,0],[.23*v,.194,.015],[.56*v,.201,0],col);
+          g.ball(.66*v,.162,.012,.04*h.ripple,.039*h.ripple,.036*h.ripple,col,5,3);
+        }
+        g.pop();g.pop();return;
+      }
     }
   }
   // Khảm nổi trên cán, bầu trượng và nan quạt. Chỉ vẽ các chi tiết nhỏ ở tủ đồ.
@@ -377,14 +467,18 @@ globalThis.Actors = (() => {
     }else star(g,0,0,0,.84,glaze);
     g.pop();
   }
-  function relic(g,type,t,variant){
+  function relic(g,type,t,variant,grip){
     const arm=globalThis.TamGioi?.armory[variant],family=arm?.family;
     const palette=gearTone[variant]||gearTone[type]||gearTone.blade;
     const accent=palette[0],body=palette[1],shaft=palette[2]||teal;
+    if(family==='bow'||family==='book'||family==='lute'||family==='bamboo'||family==='crossbow'||family==='claw'){
+      if(family==='bow')g.tube(0,0,0,.046,.044,.31,shaft,8);
+    }else{
     g.tube(0,.018,0,.049,.047,.48,shaft,8);
     g.tube(0,-.203,0,.066,.054,.09,gold);
     jewel(g,0,-.265,0,.057,.112,accent);
-    if(arm?.fair)return fairRelic(g,family,t,body);
+    }
+    if(arm?.fair)return fairRelic(g,family,t,body,grip);
     const motif=classicPatterns.indexOf(palette);
     if(family==='spear'){
       g.tube(0,.336,0,.042,.04,1.82,motif<0?body:shaft,7);
@@ -402,38 +496,34 @@ globalThis.Actors = (() => {
       inlay(g,motif,0,1.05,.121,.152,accent,body);return;
     }
     if(family==='bow'){
-      // Cánh cung hướng ra ngoài, hai đầu dây gặp nhau sau tay cầm.
-      g.push(0,.126,.032,0,-.27,0);
       for(let s=-1;s<=1;s+=2){
-        link(g,0,0,0,.207,.394*s,0,.071,body);
-        link(g,.207,.394*s,0,.121,.604*s,0,.06,accent);
-        link(g,.121,.604*s,0,-.031,.734*s,0,.044,gold);
+        link(g,0,0,0,.173,.365*s,0,.071,body);
+        link(g,.173,.365*s,0,.092,.579*s,0,.06,accent);
+        link(g,.092,.579*s,0,-.068,.692*s,0,.044,gold);
         if(motif===3||variant==='arm7'){
           g.push(.17,.46*s,.01,0,0,s===1?-.75:-2.45);leaf(g,.274,.087);g.pop();
         }else if(motif===4||motif===6)inlay(g,motif,.153,.446*s,.04,.14,accent,body);
       }
-      link(g,-.031,.734,0,-.218,0,0,.012,white);link(g,-.218,0,0,-.031,-.734,0,.012,white);
-      link(g,-.28,0,0,.574,0,0,.023,gold);jewel(g,0,0,.062,.103,.24,accent);
-      g.tri([.698,0,0],[.494,.086,0],[.494,-.086,0],body);
+      arrowOnString(g,grip,-.068,.692,body);jewel(g,0,0,.062,.103,.24,accent);
       if(variant==='arm7'){
         g.ball(.21,.34,0,.116,.16,.106,'#a84e1e',7,4);
         g.tube(.21,.45,0,.142,.072,.104,gold,6);
       }else if(g.closeup)inlay(g,motif,.184,.37,.088,.118,accent,body);
-      g.pop();return;
+      return;
     }
     if(family==='fan'){
-      const open=motif===3?.231:.214;
+      const open=(motif===3?.263:.252)*grip.spread,rib=.132*grip.spread+.008;
       for(let i=-4;i<=4;i++){
         const high=motif===3||motif===6||motif===0;
         const h=high?.936-.021*Math.abs(i):.878;
-        g.push(0,0,0,0,0,open*i);
-        g.tri([0,0,0],[-.116,h-.06,0],[.116,h-.06,0],i%2?accent:body);
-        g.tri([-.116,h-.06,0],[.116,h-.06,0],[0,h+(high?.084:0),.01],i%2?body:gold);
+        g.push(0,0,.0012*i,0,0,open*i);
+        g.tri([0,0,0],[-rib,h-.06,0],[rib,h-.06,0],i%2?accent:body);
+        g.tri([-rib,h-.06,0],[rib,h-.06,0],[0,h+(high?.084:0),.01],i%2?body:gold);
         g.tube(0,.36,0,.018,.014,.72,i%2?gold:shaft,5);
-        if(g.closeup)g.box(0,h-.109,.02,.21,.034,.021,gold);
+        if(g.closeup)g.box(0,h-.109,.02,rib*1.8,.034,.021,gold);
         g.pop();
       }
-      inlay(g,motif,0,.585,.061,.258,accent,body);
+      inlay(g,motif,0,.585,.061,.258*grip.spread,accent,body);
       jewel(g,0,.135,.065,.106,.185,gold);return;
     }
     if(type==='hammer'){
@@ -543,14 +633,14 @@ globalThis.Actors = (() => {
     g.pop();g.pop();g.pop();
   }
   // Solve a two-segment leg from a grounded ankle without adding geometry.
-  function plantedBoot(g,s,m,armor,trim,lower,shift,trouser){
+  function plantedBoot(g,s,m,armor,trim,lower,shift,trouser,stance){
     // Rock the shoe around its contact patch. Account for the ellipsoid, sole
     // and toe rim so the ankle can roll without driving the toe into the floor.
     const pitch=(s<0?m.leftRock:m.rightRock)+m.dash*.31;
     const yaw=s*.085+(s<0?m.ltoe:m.rtoe),c=cos(pitch),h=sin(pitch);
     const lift=max(Math.hypot(.108*c,.205*h)+.074*h,.0635*c+.19*h+.095*Math.abs(h),.0895*c+.057*h+.142*Math.abs(h));
     const roll=.057*(1-c)+.0895*h;
-    const ax=(s<0?m.lx:m.rx)+sin(yaw)*roll,az=(s<0?m.lz:m.rz)+cos(yaw)*roll;
+    const ax=(stance?s*stance[0]:s<0?m.lx:m.rx)+sin(yaw)*roll,az=(stance?s*stance[1]:s<0?m.lz:m.rz)+cos(yaw)*roll;
     const ay=lift+(s<0?m.ly:m.ry);
     const hx=s*.181+shift,hy=.479+m.extension-lower+.012*s*m.pelvis;
     const hz=.021*s*m.pelvis;
@@ -572,23 +662,322 @@ globalThis.Actors = (() => {
   function poseEase(t){
     t=max(0,min(1,t));return t*t*(3-2*t);
   }
+  // Chest space: +Z forward, +Y up. Each hand and the prop share one grip frame.
+  // The renderer draws one hero at a time, so these joints can be reused without allocating per frame.
+  const handL={},handR={};
+  function wield(kind,p,m,run,air,stride,strike,backstroke,load,cast,dash,reach,fan,rest,frame){
+    const a=handR,b=handL,combo=p.combo||1,sign=combo===2?-1:1;
+    const flex=m?.elbow||0,tilt=m?.pitch||0,snap=m?.snapCast||0;
+    const lift=m?.raise||0,drop=m?.returnCast||0,roll=m?.wrist||0;
+    const work=strike-.33*backstroke,raise=air*.66+.04*run+.09*rest;
+    const slack=(.11*stride+.04*flex)*(1-.8*cast);
+    const impulse=.92*reach-.09*dash+.065*cast;
+    const liftArm=.74*lift+.095*cast+.056*roll;
+    const sway=.12*roll-.09*(m?.drive||0)+.06*run;
+    a.x=.5+.10*fan+.03*rest;a.y=.146+raise+liftArm;a.z=.29+impulse-slack;
+    b.x=-.439-.34*fan-.08*rest;b.y=.11+raise+.085*run+.18*cast+.44*rest-.03*flex;
+    b.z=.23+slack+.136*cast+.15*rest-.10*dash;
+    a.rx=.36+sway+tilt;a.ry=.04;a.rz=-.61;
+    b.rx=.53-sway;b.ry=0;b.rz=.88;
+    a.offX=a.offY=a.offZ=b.offX=b.offY=b.offZ=0;
+    a.scale=b.scale=1;
+    a.draw=0;a.bend=0;a.loaded=true;a.spread=1;a.brush=0;a.ripple=0;a.spin=0;b.has=false;
+    switch(kind){
+      case 'hammer':case 'maul':case 'axe':case 'scythe':{
+        const wide=kind==='scythe'||kind==='axe',mass=kind==='maul'?1:kind==='hammer'?.83:.64;
+        // Rest across the hip, lift into the backswing and let the head lead the drop.
+        a.x=.235+.056*load-.095*strike+.05*sign*backstroke;
+        a.y=.17+raise+.226*load+.145*strike-.067*backstroke+.55*liftArm;
+        a.z=.547-.033*load+.204*strike+.074*backstroke+.08*run+.09*cast-.021*stride+.126*dash;
+        a.rx=.48+.13*run+(wide?.76:1.03)*strike+.39*backstroke-.49*load+.21*tilt-.22*dash;
+        a.ry=.04+(wide?.49:.19)*sign*work-.18*load;
+        a.rz=-1.04+.27*load+(wide?.64:1.04)*strike+.37*backstroke-.095*mass-.10*run;
+        a.offY=kind==='scythe'?-.14:-.155;
+        if(kind==='scythe')a.rz+=.143;
+        a.scale=kind==='maul'?.96:1;
+        levelWrist(a,frame,wide?1.38:1.37,.605);
+        shaftGrip(a,b,kind==='scythe'?.425:.354);break;
+      }
+      case 'spear':{
+        // The front grip slides up the shaft as the butt draws back, both hands staying on the pole.
+        a.x=.205+.045*load-.104*strike;
+        a.y=.19+raise+.067*load+.104*strike+.52*liftArm-.052*backstroke;
+        a.z=.596+.217*strike-.065*load+.05*cast-.023*stride;
+        a.rx=.94+.13*run+.54*strike-.24*load+.21*tilt+.09*dash;
+        a.ry=.045-.12*strike+.04*sign*backstroke;
+        a.rz=-.96+.94*strike-.12*load-.21*dash;
+        a.offY=-.08-.11*load+.075*strike;
+        levelWrist(a,frame,1.59,.58);
+        shaftGrip(a,b,.437+.026*load-.054*strike);break;
+      }
+      case 'bow':{
+        // The bow arm extends, the draw elbow folds back to the cheek.
+        // Only the string flies forward; the loose hand follows it later.
+        const t=m?.shotFrame||60,seat=m?.gunSeat||0;
+        const loose=poseEase((t-4)/1.43)*(1-poseEase((t-8.4)/4.8));
+        const tension=max(seat,.61*load);
+        const draw=.354+.335*tension;
+        a.draw=draw-(draw-.133)*loose;
+        a.loaded=t<=4.05||t>=13.2;
+        a.rx=.49+.126*run+.41*dash-.16*load-.37*seat;
+        a.ry=-.353-.092*load-.083*cast;a.rz=-.087+.064*load;
+        if(seat>0){
+          // Local X is the arrow axis; retain bow cant while aligning it to the shot.
+          const u=sin(m.bore),v=cos(m.bore),x=u*frame[0]+v*frame[2],
+            y=u*frame[3]+v*frame[5],z=u*frame[6]+v*frame[8];
+          const bank=Math.asin(max(-1,min(1,y/cos(a.rx))));
+          const yaw=Math.atan2(sin(a.rx)*sin(bank),cos(bank))-Math.atan2(z,x);
+          a.ry+=Math.atan2(sin(yaw-a.ry),cos(yaw-a.ry))*seat;
+          a.rz+=(bank-a.rz)*seat;
+        }
+        a.x=.313+.018*load+.111*seat+.028*loose;
+        a.y=.188+raise+.067*load+.118*seat+.19*liftArm-.021*loose;
+        a.z=.598+.109*load+.19*seat+.039*cast-.014*stride;
+        liftWrist(a,frame,.754-.038*run-.074*dash);
+        gripPoint(a,b,-draw-.055*loose,0,0);
+        b.x-=.102*loose;b.y+=.038*loose;
+        break;
+      }
+      case 'crossbow':{
+        const t=m?.shotFrame||60,seat=m?.gunSeat||0,kick=m?.gunKick||0;
+        // A flat bolt rail, a braced foregrip and a winding lever, never a bow draw.
+        a.draw=poseEase((t-3.98)/1.38)*(1-poseEase((t-5)/7.5));
+        a.loaded=t<4.06||t>=12.5;
+        a.x=.235;a.y=.154+raise+.039*load+.24*liftArm-.028*a.draw;
+        a.z=.503+.024*run+.052*load-.041*kick+.032*cast+.11*dash;
+        a.rx=.045+.049*run-.28*dash-.103*load;
+        a.ry=-1.02+.163*load+.49*dash;
+        a.rz=.172-.051*run-.117*load+.061*a.draw+.046*dash;
+        liftWrist(a,frame,.54);
+        if(seat>0){
+          const u=sin(m.bore),v=cos(m.bore),x=u*frame[0]+v*frame[2],
+            y=u*frame[3]+v*frame[5],z=u*frame[6]+v*frame[8];
+          const yaw=Math.atan2(x,z);
+          a.rx+=(Math.atan2(-y,Math.hypot(x,z))-a.rx)*seat;
+          a.ry+=Math.atan2(sin(yaw-a.ry),cos(yaw-a.ry))*seat;
+          a.rz*=1-seat;
+          gripPoint(a,b,0,.115,-.272);
+          a.x+=(.39-b.x)*seat;a.y+=(.24+.017*m.chest-b.y)*seat;
+          a.z+=(.137+.032*m.chest-.026*kick-b.z)*seat;
+        }
+        gripPoint(a,b,0,.025,.418);break;
+      }
+      case 'lute':{
+        // The fretting hand follows the neck, the other brushes the strings across the soundboard.
+        a.x=.224+.034*run;a.y=.126+raise+.23*liftArm;a.z=.636+.033*cast+.092*dash;
+        liftWrist(a,frame,.47);
+        a.rx=.09+.14*strike+.12*cast;a.ry=.09;a.rz=1.2-.10*load+.04*backstroke;
+        a.scale=.94;
+        a.offX=.116*work-.087*load;a.offY=-.29-.025*strike;a.offZ=-.145;
+        gripPoint(a,b,a.offX,a.offY+.904,a.offZ);break;
+      }
+      case 'book':{
+        a.rx=.95-.32*cast-.203*load+.26*strike;a.ry=.04*work;a.rz=.021*flex;
+        a.x=.305;a.y=.13+raise+.06*load+.03*strike+.5*liftArm;a.z=.476+.063*strike+.057*cast;
+        a.offX=-.305;a.offY=-.27;a.offZ=.045;
+        gripPoint(a,b,-.61,0,0);break;
+      }
+      case 'bamboo':{
+        const seat=m?.gunSeat||0,kick=m?.gunKick||0;
+        a.flash=m?.gunFlash||0;
+        a.x=.259-.03*seat+.027*kick;
+        a.y=.074+.42*raise+.023*load+.011*strike+.082*liftArm+.01*seat+.012*kick;
+        a.z=.399+.017*run+.035*seat-.054*kick+.028*cast;
+        a.rx=1.636+.051*run-.111*load-.39*dash;
+        a.ry=-.973+.14*load;a.rz=0;
+        levelWrist(a,frame,1.762,.384);
+        if(seat>0){
+          // Resolve the shot's world-space unit vector in the moving chest frame.
+          const u=sin(m.bore),v=cos(m.bore),x=u*frame[0]+v*frame[2],
+            y=u*frame[3]+v*frame[5],z=u*frame[6]+v*frame[8];
+          const yaw=Math.atan2(x,z);
+          a.rx+=(Math.atan2(Math.hypot(x,z),y)-a.rx)*seat;
+          a.ry+=Math.atan2(sin(yaw-a.ry),cos(yaw-a.ry))*seat;
+          // Seat the butt plate against the lower right pauldron; recoil
+          // compresses the shoulder, not the distance between the two hands.
+          gripPoint(a,b,0,-.294,-.147);
+          a.x+=(.402+.014*kick-b.x)*seat;
+          a.y+=(.236+.023*m.chest+.006*kick-b.y)*seat;
+          a.z+=(.146+.031*m.chest-.025*kick-b.z)*seat;
+        }
+        gripPoint(a,b,0,.466,.018);break;
+      }
+      case 'brush':{
+        // Write with the wrist. The third stroke dips towards the ink line.
+        const pass=sign*(strike-.71*backstroke),last=combo===3;
+        a.brush=pass-.32*load;a.ripple=m?.reduced?0:max(0,strike-.12*backstroke);
+        a.x=.516-.145*pass+.065*load+.042*run;
+        a.y=.206+raise+.134*load+.09*backstroke+.42*liftArm-.024*strike;
+        a.z=.477+.198*strike+.119*cast-.026*stride;
+        a.rx=1.806-.74*load+(last?.323:-.275)*strike-.251*backstroke+.13*tilt;
+        a.ry=.054-.96*pass+.077*roll;
+        a.rz=-.694+.754*pass-.106*run;
+        a.scale=.885;a.offY=-.23;
+        levelWrist(a,frame,2.005,.637);
+        b.x=-.271-.135*strike;b.y=.271+raise+.037*load+.08*backstroke;
+        b.z=.343+.136*load-.088*strike+.047*cast;break;
+      }
+      case 'staff':case 'crystal':{
+        const crystal=kind==='crystal';
+        a.x=.563+.06*work+.04*fan+.141*dash;
+        a.y=.178+raise+.032*load+.068*strike+.76*liftArm;
+        a.z=.235+.31*strike-.073*load+.64*impulse-.67*slack+.064*dash;
+        a.rx=(crystal?.349:.145)+(crystal?.801:.96)*strike-.38*load+.18*backstroke+sway+.57*tilt-.54*dash;
+        a.ry=(crystal?.311*sign:.17)*work+.082*fan;
+        a.rz=(crystal?-.505:-.294)-.155*run-.079*roll+(crystal?.16*sign:.08)*strike;
+        b.x+=.058*strike;b.y+=.118+.125*load;b.z+=.105+.148*strike;break;
+      }
+      case 'twin':case 'duals':{
+        const left=kind==='duals'?!!p.dualLeft:combo===2;
+        for(let i=0;i<2;i++){
+          const h=i?a:b,side=i?1:-1,use=left?!i:!!i;
+          const swing=use?strike:combo===3?.67*strike:.12*strike;
+          h.x=side*(.481+.04*load-.18*swing+.10*fan);
+          h.y=.164+raise+(i?.02:-.038)+.17*swing+.107*load+.58*liftArm;
+          h.z=.28-side*.72*slack+.36*swing+.55*impulse-(use?.076:.036)*load-.06*backstroke;
+          h.rx=(i?.62:1.026)+.957*swing-.48*load+side*sway+.44*tilt-.64*dash;
+          h.ry=side*(.218-.85*swing+.15*backstroke);
+          h.rz=side*(-.79+.47*swing-.19*dash);
+          h.scale=kind==='twin'?.82:.94;
+        }
+        b.has=true;break;
+      }
+      case 'claw':
+        a.x=.453-.124*strike;a.y+=.057+.058*strike;
+        a.z=.478+.261*strike+.42*impulse-.076*load-.041*stride;
+        a.rx=1.18+.31*strike+.31*tilt;a.ry=-.13-.27*strike;a.rz=-.32+.24*strike;
+        b.y+=.155+.091*load;b.z+=.182-.081*strike;break;
+      case 'buckler':
+        a.x=.38-.158*strike;
+        a.y=.005+raise+.065*load+.034*strike+.089*dash;
+        a.z=.493+.23*strike+.047*cast-.025*stride;
+        a.rx=.135+.24*strike;a.ry=.345-.34*strike;a.rz=-.23;
+        a.scale=.93;b.y+=.102;b.z+=.092;break;
+      case 'fan':{
+        // The peacock fan pulls on beat three. Wind fans pull on beats one and two.
+        const close=p.style?.fair?combo===3:combo!==3;
+        const accent=max(strike,.55*cast),ready=.765-.205*run-.286*load;
+        a.spread=max(.092,min(1,ready+((close?.079:1.09)-ready)*accent+.069*backstroke));
+        a.x=.604+.054*load+.063*fan-.165*sign*work;
+        a.y=.133+raise+.142*load+.108*strike+.43*liftArm;
+        a.z=.421+.32*strike+.48*impulse-.032*stride+.164*dash;
+        a.rx=.254+(close?.866:.562)*strike-.15*load+.39*tilt-.114*dash;
+        a.ry=.175+.61*sign*strike+.074*cast+.395*dash;
+        a.rz=-.915+.136*load+.417*sign*work-.15*run;
+        a.scale=.843;
+        b.x=-.331-.133*work;b.y+=.152+.119*load;b.z+=.106+.093*load;break;
+      }
+      case 'umbrella':
+        a.x=.62-.082*strike;
+        a.y=.20+raise+.091*load+.39*liftArm;
+        a.z=.27+.255*strike+.09*cast-.041*stride;
+        a.rx=-.12+.17*run+1.19*strike+.11*cast+.056*roll;
+        a.ry=.092+.235*work;a.rz=-.63+.26*strike-.12*run;
+        a.offY=.196;b.y+=.118;b.z+=.085;break;
+      case 'lamp':
+        a.x=.588+.037*work;a.y=.132+raise+.148*strike+.65*liftArm;
+        a.z=.347+.214*strike+.58*impulse-.06*stride;
+        a.rx=.124+.12*work-.076*roll+.14*cast;a.ry=.12+.19*work;a.rz=-.37-.102*stride;
+        b.y+=.141;b.z+=.104;break;
+      case 'disc':
+        a.x+=.058*dash;a.y+=.019+.12*strike;a.z+=.195*strike-.11*load+.126*dash;
+        a.rx=.54+1.11*strike+.48*tilt-.46*dash;a.ry=.24-.64*sign*strike;
+        a.rz=-.87+.92*work-.11*run;a.scale=.91;b.y+=.07;break;
+      case 'whip':
+        a.rx=.84+.80*strike-.46*load+.59*tilt;a.ry=.19-.31*strike;
+        a.rz=-1.13+.71*strike+.204*load;a.bend=.71-.67*strike+.23*load+.18*backstroke;
+        a.z+=.19*strike-.07*load;a.y+=.105*strike+.13*load;b.y+=.073;b.z+=.08;break;
+      default:{
+        const stab=kind==='saber'&&combo===3;
+        a.x+=.047*load-.066*strike+.067*sign*work+.018;
+        a.y+=.122*strike+.15*load-.042*backstroke;
+        a.z+=.28*strike-.115*load+.057*backstroke+.061;
+        a.rx=(kind==='saber'?.68:.48)+(stab?1.03:1.19)*strike-.72*load+.21*backstroke+.6*tilt+sway-.74*dash;
+        a.ry=.091-.12*load-(stab?.07:.51*sign)*strike;
+        a.rz=(kind==='saber'?-.60:-.76)+.14*cast+.13*roll+.35*strike-.21*dash;
+        b.z+=.104-.125*strike;b.y+=.065+.072*load;break;
+      }
+    }
+    if(kind==='sword'||kind==='saber'||kind==='blade')levelWrist(a,frame,1.717,.514);
+    else if(kind==='disc'||kind==='umbrella'||kind==='fan')levelWrist(a,frame,kind==='umbrella'?1.30:1.495,kind==='umbrella'?.633:kind==='fan'?.647:.552);
+    else if(kind==='staff'||kind==='crystal')levelWrist(a,frame,1.527,.512);
+    else if(kind==='twin'||kind==='duals'){
+      levelWrist(a,frame,1.75,.47);levelWrist(b,frame,1.75,.47);
+    }
+  }
+  // Limit the downstroke in world space, including the pitch of the chest
+  // while braking, casting and dashing. Set both grips after correcting the shaft.
+  function liftWrist(a,f,low){
+    const short=low-(f[10]+f[1]*a.x+f[4]*a.y+f[7]*a.z);
+    if(short<=0)return;
+    a.x+=short*f[1];a.y+=short*f[4];a.z+=short*f[7];
+  }
+  function levelWrist(a,f,limit,low){
+    const cap=limit+Math.atan2(f[1]*sin(a.ry)+f[7]*cos(a.ry),f[4]);
+    if(a.rx>cap-.19)a.rx=cap-.19+.19*Math.tanh((a.rx-cap+.19)/.19);
+    liftWrist(a,f,low);
+  }
+  function shaftGrip(a,b,distance){
+    gripPoint(a,b,0,-distance,0);
+  }
+  function gripPoint(a,b,x,y,z){
+    const u=cos(a.rx),v=sin(a.rx),w=cos(a.ry),q=sin(a.ry),c=cos(a.rz),s=sin(a.rz);
+    const h=x*c-y*s,k=x*s+y*c,j=k*v+z*u;
+    b.x=a.x+(w*h+q*j)*a.scale;
+    b.y=a.y+(u*k-v*z)*a.scale;
+    b.z=a.z+(w*j-q*h)*a.scale;
+  }
+  // Width, lead foot (+right), chest turn, forward lean, crouch, hip shift,
+  // time to extension and end of the follow-through. Distance units are metres.
+  const stances={
+    sword:   [.214, .076,-.108,.018,.012,-.013,.115,.46],
+    twin:    [.234,-.081, .113,.087,.044,-.017,.102,.36],
+    hammer:  [.261,-.134, .203,.01, .054,-.022,.176,.62],
+    maul:    [.272,-.164, .309,.091,.080,-.046,.213,.74],
+    axe:     [.259, .154,-.168,.049,.047, .037,.147,.66],
+    scythe:  [.232, .145,-.276,.064,.049, .018,.163,.55],
+    spear:   [.231, .164,-.236,.052,.029, .027,.131,.37],
+    bow:     [.231, .149,-.405,.012,.023, .024,.151,.35],
+    crossbow:[.241,-.111, .227,.081,.045,-.022,.108,.39],
+    bamboo:  [.276,-.159, .321,.042,.068,-.047,.164,.68],
+    staff:   [.181,-.057, .151,-.035, 0,  .034,.104,.42],
+    crystal: [.206, .084,-.171,-.057,.008,-.029,.132,.52],
+    fan:     [.182, .121,-.196,-.035,.008, .037,.124,.43],
+    brush:   [.205,-.095, .233,.049,.019,-.025,.143,.49],
+    disc:    [.217,-.114, .28, .028,.023,-.044,.112,.48],
+    buckler: [.245, .155,-.251,.106,.061, .034,.162,.54],
+    whip:    [.238,-.142, .205,.014,.021,-.022,.179,.57],
+    lamp:    [.168, .042,-.086,-.064,0,   .033,.128,.34],
+    saber:   [.196, .156,-.277,.068,.027, .032,.091,.35],
+    duals:   [.249, .091,-.22, .124,.06,  .021,.088,.295],
+    claw:    [.26,  .158,-.337,.16, .091, .042,.074,.29],
+    book:    [.165,-.039, .068,-.029,.003,-.015,.136,.56],
+    umbrella:[.198,-.076, .178,-.026,.017,-.037,.131,.62],
+    lute:    [.188,-.081, .255,.008,.014, .021,.104,.396]
+  };
+  const stillFeet={leftRock:0,rightRock:0,dash:0,ltoe:0,rtoe:0,lx:-.189,rx:.189,
+    lz:0,rz:0,ly:0,ry:0,extension:0,pelvis:0};
   function hero(g,p,t,run=0,lounge=null){
     const coat=p.skin==='festival'?festival:p.skin==='jade'?jade:p.skin==='lunar'?lunar:dawn;
     const {fur,stripe,cream,teal,red,ruby}=coat;
     const crown=p.armor==='crown',chain=p.armor==='chain';
     const ids=p.kitIds||p.gearIds,weaponId=equippedVisual(p,'weapon');
+    const form=globalThis.TamGioi?.weaponForm?.(weaponId,p.style)||p.style?.family||p.weapon;
+    const stance=stances[form]||stances.sword;
+    const braced=form==='hammer'||form==='axe'||form==='maul'||form==='scythe';
+    const sight=form==='bow'||form==='crossbow'||form==='bamboo';
     const armorTone=gearTone[ids?.armor||p.armor],bootsTone=gearTone[ids?.boot||p.boot],
           trouser=gearTone[ids?.pants||p.pants],band=gearTone[ids?.ring||p.ring],
           wristTone=gearTone[ids?.glove||p.glove],capeTone=gearTone[ids?.cape],hatTone=gearTone[ids?.helm];
     const sea=armorTone?.[1]||(crown?'#17b886':chain?'#df4840':coat.sea);
     const m=lounge||p.motion,quiet=!!m?.reduced,bank=quiet?0:m?.bank||0,lag=quiet?0:m?.lag||0;
-    const phase=m?.phase??t*13.4,hit=m?.hurt??(p.hit||0)/.18,guard=m?.guard??+!!p.guarding,dash=m?.dash??+!!p.dashing;
+    const phase=m?.phase??t*13.4,hit=m?.hurt??(p.hit||0)/.18,dash=m?.dash??+!!p.dashing;
     const combo=p.combo||1,cast=m?.cast??sin((p.cast||0)*PI),prep=m?.prep||0,brake=m?.brake||0;
     const strike=m?.swing??(p.swing?1-p.swing:0),staff=p.weapon==='staff',heavy=p.weapon==='hammer';
     // A sharp extension, a weighted follow-through, then a smooth return.
-    const contact=heavy?.17:staff?.09:.115,sign=combo===2?-1:1;
+    const contact=stance[6],sign=combo===2?-1:1;
     const extension=strike<=contact?poseEase(strike/contact):1-poseEase((strike-contact)/(1-contact));
-    const carry=heavy?.62:staff?.31:.46;
+    const carry=stance[7];
     const rebound=poseEase((strike-contact)/(heavy?.24:.18))*(1-poseEase((strike-carry)/(1-carry)));
     const slash=extension*(quiet?.71:1);
     const sweep=(staff?.09:heavy?.32:.83)*(slash-rebound*(heavy?.29:.68))*sign;
@@ -606,30 +995,33 @@ globalThis.Actors = (() => {
     const drive=m?.drive||0,counter=m?.counter||0,hipRoll=m?.hipRoll||0;
     const aim=m?.aim||0,twist=m?.twist||0,drag=m?.drag||0;
     const contactDrop=(m?.spring||0)*.048,weight=(m?.weight||0)*(quiet?.017:.076);
-    const shift=weight-.035*bank+(lounge?.shift||0);
+    const ready=(1-poseEase(run*2.4))*(1-dash)*(1-.76*slash)*(1-.74*cast);
+    const shift=weight-.035*bank+(lounge?.shift||0)+stance[5]*ready;
     // The torso leads a turn while a cut travels through the shoulder and
     // elbow. Keep the weapon's arc distinct from the player's travel heading.
     const steer=m?.steer||0,heading=m?.heading||0;
     const lead=(m?.lead||0)*(1-.76*steer)+.66*steer*heading;
     // A turning strike travels through the waist, shoulders, wrist and neck.
     // The boots stay in their planted frame even when the hit is behind us.
-    const back=m?.strikeTurn||0,overShoulder=Math.abs(back)/2.69;
+    const back=sight?0:m?.strikeTurn||0,overShoulder=Math.abs(back)/2.69;
     const cut=(.56*sweep+finisher-.31*load*sign)*(1-.78*overShoulder);
-    const turn=lead+(.096*chest+.075*counter-.14*lag)*(1-.47*steer)
+    const seat=sight?m?.gunSeat||0:0,bias=form==='bow'?-.96:form==='crossbow'?.53:.59;
+    const turn=lead+stance[2]*ready+(.096*chest+.075*counter-.14*lag)*(1-.47*steer)
       +cut*(1-.38*steer)+cast*.29+aim+twist+(lounge?.pivot||0);
-    const tilt=.19*run+.141*drive+.67*dash-.35*recoil+.15*settle+.19*guard-(heavy?.26:.13)*load+(heavy?.23:.115)*slash-.13*brake+.29*reachArm-.088*gather+(lounge?.lean||0);
-    const lower=(m?.cushion||0)+max(m?.hipDrop||0,.036*guard+.067*dash+.046*load+.034*brake+.022*recoil+contactDrop);
+    const brace=seat*(seat?m.bore+bias-m.yaw-turn-.61*back-.063*chest:0);
+    const tilt=(1-.77*seat)*(stance[3]*ready+(braced?.061:sight?.034:0)*run+.19*run+.141*drive+.478*dash-.35*recoil+.15*settle-(heavy?.26:.13)*load+(heavy?.23:.115)*slash-.13*brake+.29*reachArm-.088*gather+(lounge?.lean||0))-.06*(m?.gunKick||0);
+    const lower=stance[4]*(1-.55*run)*(1-dash)+(m?.cushion||0)+max(m?.hipDrop||0,.067*dash+.046*load+.034*brake+.022*recoil+contactDrop);
     const bob=air-lower-.024*rebound+(quiet?0:(m?.stepLift||0)*.21);
     const accent=gearTone[ids?.skill]?.[0]||(coat!==dawn?coat.gem:p.skill==='fire'?'#ff7029':p.skill==='ice'?'#85cbff':aqua);
     g.push(0,0,0);
     for(let s=-1;s<=1;s+=2){
-      if(m)plantedBoot(g,s,m,bootsTone?.[1]||teal,bootsTone?.[0]||gold,lower,shift,trouser);
+      if(m||!run)plantedBoot(g,s,m||stillFeet,bootsTone?.[1]||teal,bootsTone?.[0]||gold,lower,shift,trouser,lounge||!m?stance:null);
       else boots(g,s,phase,run,bootsTone?.[1]||teal,bootsTone?.[0]||gold,dash,bank,trouser);
     }
     const idle=lounge?-.67*shift:quiet?0:.032*sin(t*2)*(1-run);
-    const attention=quiet?0:max(0,1-run*2.3-(dash+hit+guard+prep+slash+cast)*1.2);
+    const attention=quiet?0:max(0,1-run*2.3-(dash+hit+prep+slash+cast)*1.2);
     const look=lounge?lounge.look:attention*.145*poseEase((sin(t*.76)-.55)*2.24);
-    g.push(shift,.49+bob+(m?.extension||0),.097*slash-.105*recoil+.041*settle+.024*drive,tilt-.058*thrust,turn-.17*pelvis-.28*twist+.22*back,idle+recoil*.135-.134*bank-weight*.51-.021*hipRoll);
+    g.push(shift,.49+bob+(m?.extension||0),.097*slash-.105*recoil+.041*settle+.024*drive,tilt-.058*thrust,turn-.17*pelvis-.28*twist+.22*back+.49*brace,idle+recoil*.135-.134*bank-weight*.51-.021*hipRoll);
     // Đuôi uốn theo từng đốt, hạ thấp khi lướt.
     g.push(-.109,.024,-.182,-1.88+(quiet?0:.14*sin(t*3))-.42*dash,1.19+(quiet?0:.17*sin(t*2.6))-.72*travel-.44*cloth-.72*aim-.20*back-.31*twist+.35*drag+.22*(m?.tip||0)+(lounge?.tail||0),.40);
     for(let n=0;n<7;n++){
@@ -640,7 +1032,7 @@ globalThis.Actors = (() => {
     g.ball(0,.157,0,.082,.087,.082,cream,7,4);
     for(let n=0;n<8;n++)g.pop();
     // The belt follows the hips. Shoulder armour, scarf and arms follow the chest.
-    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest+.39*back,.052*hipRoll);
+    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest+.39*back+.51*brace,.052*hipRoll);
     g.push(0,-.096,0);
     g.tube(0,.212,0,.288,.328,.469,teal,10);
     for(let i=0;i<3;i++){
@@ -660,7 +1052,7 @@ globalThis.Actors = (() => {
         g.box(0,.005,0,.036,.261,.027,coat===dawn?'#41d2c8':light);g.pop();
       }
     }
-    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest+.39*back,.052*hipRoll);
+    g.push(0,.096,0,.079*thrust-.049*returning,.17*pelvis+.28*twist+.063*chest+.39*back+.51*brace,.052*hipRoll);
     g.push(0,-.096,0);
     jewel(g,0,.285,.312,.116,.261,gold);
     jewel(g,0,.285,.355,.082,.192,armorTone?.[0]||(crown?'#8dffd2':chain?'#ff672a':accent));
@@ -702,25 +1094,21 @@ globalThis.Actors = (() => {
     if(coat!==dawn)mantle(g,quiet?0:t,coat,travel,cloth);
     const slam=combo===3?slash:0,windup=load*(heavy?1:staff?.59:.78)*(quiet?.54:1);
     // Distal accents keep the planted feet and target turn untouched.
-    const family=p.style?.family,point=family==='spear'||family==='whip'||(family==='saber'&&combo===3);
-    const draw=family==='bow'||family==='crossbow',spread=family==='fan'||family==='umbrella';
-    const snap=quiet?0:slash-.39*rebound,stab=point?snap:0,release=draw?snap:0,open=spread?snap:0;
-    const twirl=family==='disc'||family==='lute'||family==='brush'?snap*.44:0;
-    // Hai tay khép lại khi đỡ và dang rộng khi tung đòn.
+    wield(form,p,m,run,air,arms,slash,rebound,windup,cast,dash,reachArm,fan,restReach,g.m);
     for(let s=-1;s<=1;s+=2){
-      const main=s>0,dual=p.style?.family==='duals',lead=dual&&p.dualLeft;
-      const x=(main?.167*open-.069*stab:-.046*open+.084*release)+(main?.067:-.25)*restReach+(main ? .51-.27*guard+.15*sweep-.071*slash+.085*cast+.08*windup+fan : -.451+.27*guard-.11*slash+(staff?.18*cast:0)-fan*.82);
-      const y=.073*release+.06*open+(main?.22:.79)*restReach+s*.045*elbow*(1-.8*cast)+(main ? .153+.073*run+air*.71+(staff?.21:heavy?.04:.142)*slash+.17*guard+.17*cast+(m?.raise||0)+(heavy?.375:.145)*windup-(heavy?.13:.04)*rebound : .131+.131*run+.173*guard+.242*cast+.10*windup+.31*fan+air*.52+.062*gather);
-      const z=(main?.144*stab-.086*release:.174*release-.071*stab)+(lead?(main?-.33:.49)*slash:0)+.28+.13*restReach-(.128*arms+.058*elbow)*s*(1-.83*cast)+(main?reachArm-.13*gather:.17*gather-.31*reachArm)+(main ? (staff?.35:heavy?.295:.315)*slash-.155*windup+(staff?-.12:.11)*rebound : .15*cast-.141*slash)+.162*guard-.254*dash;
+      const main=s>0,h=main?handR:handL;
+      const {x,y,z}=h;
       // Shoulder and wrist stay clear of the torso. The elbow folds out
       // and back on recovery, then straightens as the weapon extends.
       const reach=poseEase((z-.22)/.46),fold=1-reach;
-      const ex=(x+s*.357)*.5+s*(.044+.085*fold+.071*gather+.052*restReach+.044*returning);
-      const ey=(y+.317)*.5-.155*fold+.039*elbow*s-.037*returning+.036*thrust;
-      const ez=z*.47-.115*fold+.044*chest*s-.065*gather;
+      const drawing=form==='bow'&&!main?seat:0;
+      const ex=(x+s*.357)*.5+s*(.044+.085*fold+.071*gather+.052*restReach+.044*returning+.157*drawing);
+      const ey=(y+.317)*.5-.155*fold+.039*elbow*s-.037*returning+.036*thrust+.128*drawing;
+      const ez=z*.47-.115*fold+.044*chest*s-.065*gather-.116*drawing;
       link(g,s*.357,.317,0,ex,ey,ez,.108,teal);
       link(g,ex,ey,ez,x,y,z,.103,wristTone?.[1]||sea);
-      g.push(x,y,z,0,main?(1.08-.24*steer)*(1-.7*overShoulder)*sweep+.24*back:0);
+      const palm=main?(1.08-.24*steer)*(1-.7*overShoulder)*sweep+.24*back:0;
+      g.push(x,y,z,0,palm);
       g.ball(0,0,0,.118,.129,.113,wristTone?.[1]||cream,8,4);
       g.tube(0,-.03,-.045,.126,.112,.135,wristTone?.[1]||teal,8);
       if(wristTone){
@@ -736,15 +1124,12 @@ globalThis.Actors = (() => {
         jewel(g,-.063,-.009,.156,.068,.141,band[1]);
         jewel(g,-.063,.014,.183,.039,.072,band[0]);
       }
-      if(!main&&(dual||(p.style?.family==='twin'&&weaponId!=='blade'&&weaponId!=='tideblade'))){
-        g.push(0,0,0,.58+slash*(lead?1.32:dual?.14:.85),lead?-.82*slash:0,.88-(lead?.62*slash:0),dual?.88:.68);relic(g,'blade',quiet?0:t,weaponId);g.pop();
-      }
-      if(main){
-        const grip=p.style?.family==='spear'?-.35:p.style?.family==='fan'?(weaponId in classicArt?-.88:-.44):p.style?.family==='bow'?-.24:p.weapon==='hammer'?-.99:-.84;
-        g.push(0,.029,.017,.25+.26*stab-.27*open-.096*release+.51*guard+(m?.pitch||0)+(lead?.23:staff?.53:heavy?1.47:1.14)*slash+(staff?0:.22)*slam-.19*cast+.14*run+.108*wrist-.082*drive+.16*(lagArm-thrust)-.28*restReach-(heavy?.94:.52)*windup-.78*dash+(heavy?.51:.19)*rebound,
-          .181-.23*stab+open*.52*sign-.148*lag+.51*fan-.31*twist+(.24*rebound-.32*windup)*sign,grip+twirl+.34*open+.17*stab+.112*wrist+.62*guard+.23*cast+.34*gather+.25*drag-.47*dash+.09*windup);
-        relic(g,p.weapon,quiet?0:t,weaponId);
-        g.pop();
+      if(main||h.has){
+        // Wrist yaw carries the fist. Subtracting it here keeps both grips on one shared axis.
+        g.push(0,0,0,h.rx,h.ry-palm,h.rz,h.scale);
+        g.push(h.offX,h.offY,h.offZ);
+        relic(g,main?p.weapon:'blade',quiet?0:t,weaponId,h);
+        g.pop();g.pop();
       }
       g.pop();
     }
@@ -765,11 +1150,11 @@ globalThis.Actors = (() => {
     // Counter-rotate the neck against the chest, so a long combo cannot
     // pin the face to the previous target. The moving head leads the hips.
     const gaze=m?.lookAt||0;
-    const restYaw=look-turn*.37+.215*bank+.54*gaze-.42*twist-.132*chest;
+    const restYaw=look-turn*.37-stance[2]*ready*.26+.215*bank+.54*gaze-.42*twist-.132*chest;
     const movingYaw=max(-.74,min(.74,heading-.84*turn+.08*bank+.35*gaze-.06*chest));
-    const neck=max(-1.17,min(1.17,restYaw+(movingYaw-restYaw)*steer+.39*back));
+    const neck=(1-seat)*max(-1.17,min(1.17,restYaw+(movingYaw-restYaw)*steer+.39*back))-bias*seat;
     g.push(0,.911,.033,-.128-.57*tilt+(quiet?0:.017*sin(t*2.5))+.94*nod+(lounge?.glanceDown||0)-.064*thrust+.039*returning,(quiet?0:.034*cos(t*1.56))+neck,(quiet?0:-.028*sin(t*1.38))-look*.39+.096*lag+.044*hipRoll);
-    face(g,t,hit,cast,guard,coat,attention,(m?.ear||0)+(quiet?0:1.28*nod+.077*lagArm)+(lounge?.restEar||0),lounge?.blink);
+    face(g,t,hit,cast,coat,attention,(m?.ear||0)+(quiet?0:1.28*nod+.077*lagArm)+(lounge?.restEar||0),lounge?.blink);
     if(coat!==dawn)headpiece(g,quiet?0:t,coat,lag);
     else if(hatTone){
       g.tube(0,.355,0,.512,.464,.087,hatTone[1],11);
@@ -1385,5 +1770,5 @@ globalThis.Actors = (() => {
     g.pop();
   }
 
-  return {hero,foe,pet};
+  return {hero,foe,pet,stances};
 })();

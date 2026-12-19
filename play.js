@@ -1,6 +1,6 @@
 'use strict';
 
-const bindings={KeyQ:'petSkill',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',KeyL:'guard',Space:'dash'};
+const bindings={KeyQ:'petSkill',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',Space:'dash'};
 const audioEvents={thread:'attack',inkPath:'dash',parasol:'guard',slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;
@@ -13,6 +13,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.key==='Escape'){if(back())e.preventDefault();return}
   if(mode==='choice'&&$('#draft')&&/^Digit[123]$/.test(e.code)){pick(+e.code.at(-1)-1);return}
   if(mode!=='fight')return;
+  if(battle.collecting&&e.code==='Enter'){e.preventDefault();askFinish();return}
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
   keys.add(e.code);
   down(bindings[e.code]);
@@ -63,8 +64,16 @@ function stepGame(){
   const dark=battle.dark;
   const lastPlan=battle.variant&&battle.enemies.find(e=>e.type==='boss')?.plan;
   const moveX=u*c+v*h,moveZ=v*c-u*h;
+  if(battle.collecting){
+    battle.walkLoot(moveX,moveZ);command={};
+    motionStep(battle,false,scene.reduced,moveX,moveZ,joy.id!=null);
+    scene.follow(battle.p,battle);collectNearby();
+    if(battle.collecting&&battle.lootTicks>=lootLimit)finishVictory();
+    else if(battle.collecting&&battle.lootTicks%60===0)checkpoint();
+    return;
+  }
   battle.step({steering:joy.id!=null,light:keys.has('KeyE')||touch.includes('light'),x:moveX,z:moveZ,attack:keys.has('KeyJ')||touch.includes('attack'),
-    guard:keys.has('KeyL')||touch.includes('guard'),...command});
+    ...command});
   if(command.petSkill&&battle.pet&&petSkills[battle.p.petId]){
     const move=petSkills[battle.p.petId],ok=battle.pet.signal?.tick===battle.ticks&&battle.pet.signal.mode==='cast';
     if(ok||!battle.petCooldown()){
@@ -76,11 +85,11 @@ function stepGame(){
     const plan=battle.enemies.find(e=>e.type==='boss')?.plan;
     if(plan&&plan!==lastPlan)sound.play(battle.variant==='kiln'?'anvil':'lantern');
   }
-  if(battle.kills>killsBefore&&battle.wave===waveBefore)firstDrop();
+  if(battle.wave!==waveBefore)cleared(waveBefore);
+  if(battle.kills>killsBefore&&battle.lastFallen?.wave===battle.wave)firstDrop();
   const excursion=!battle.training&&globalThis.SecretTrail?.tick(battle);
   if(excursion==='reward'){
-    // mark and balance are committed together in one serialized save.
-    s.gold+=60;dropLoot({gold:60},battle.p);checkpoint();
+    dropLoot({gold:60},SecretTrail.routes[battle.map].chest,'trail');checkpoint();
   }else if(excursion==='step'){checkpoint();sound.play('relight')}
   motionStep(battle,keys.has('KeyJ')||touch.includes('attack'),scene.reduced,moveX,moveZ,joy.id!=null);
   if(battle.dark!==dark)sound.play(battle.dark?'wind':'relight');
@@ -94,8 +103,8 @@ function stepGame(){
     else if(audioEvents[fx.type])sound.play(fx.hostile?'hurt':audioEvents[fx.type]);
   }
   if(battle.state==='won'){cleared(10);return}
-  if(battle.wave!==waveBefore)cleared(waveBefore);
-  else if(Math.round(battle.time*60)%300===0)checkpoint();
+  collectNearby();
+  if(battle.ticks%300===0)checkpoint();
   if(battle.state!=='fight'){
     checkpoint();
     if(battle.state==='choice')choice();else if(battle.state==='lost')lost();
@@ -120,9 +129,10 @@ function hud(){
   meter(life,0,'HP',p.hp,p.maxHp,'#eb4952');
   meter(life,1,'Ki',p.ki,p.maxKi,'#208ec6');
   meter(life,2,'Cấp '+b.level+' · XP',b.xp,b.xpNext,'#159875');
-  const wave=b.training?"Tập · "+b.report.total+" sát thương":clock(b.time)+' / 10:00 · '+(b.wave===10?'Trùm':b.kills+' hạ');
-  if(!(b.variant&&b.wave===10)&&wave!==hud.line){$('#wave').textContent=wave;hud.line=wave}
-  const progress=Math.floor(clip(b.progress)*1000);
+  const wave=b.collecting?'Nhặt đồ · '+lootSeconds(b)+'s · '+b.bossTaken+'/'+b.bossTotal:b.training?"Tập · "+b.report.total+" sát thương":clock(b.time)+' / 10:00 · '+(b.wave===10?'Trùm':b.kills+' hạ');
+  if((b.collecting||!(b.variant&&b.wave===10))&&wave!==hud.line){$('#wave').textContent=wave;hud.line=wave}
+  const progress=Math.floor(clip(b.collecting?1-b.lootTicks/lootLimit:b.progress)*1000);
+  $('#wave').classList.toggle('lastSeconds',!!b.collecting&&lootSeconds(b)<=5);
   if(progress!==hud.progress){$('#wave').style.setProperty('--done',progress/10+'%');hud.progress=progress;}
   const boss=b.enemies.find(e=>e.type==='boss'),bossEl=$('#boss');
   if(bossEl.hidden===!!boss)bossEl.hidden=!boss;
@@ -164,6 +174,11 @@ function hud(){
     if(quest.textContent!==title)quest.textContent=title;
     if(near)$('#light').hidden=false;
   }
+  if(b.collecting){
+    const msg=b.bossLoot?'Đi tới chấm vàng':'Ưu tiên rương viền vàng';
+    if(hint.textContent!==msg)hint.textContent=msg;
+    hint.hidden=false;
+  }
   if(b.training){
     const q=b.closest(),text=(q?Math.hypot(q.x-p.x,q.z-p.z).toFixed(1)+' m · ':'')+'Pet '+b.report.petDamage+' · '+b.detonations+' nổ dấu';
     if(b.time>cueUntil&&hint.textContent!==text)hint.textContent=text;
@@ -179,7 +194,7 @@ function draw(a,now){
   }
   WorldRoute.paint(battle);
   scene.setScale(renderScale);
-  scene.render(battle,kit,battle?battle.time:lobbyTime,a);
+  scene.render(battle,kit,battle?battle.time+(battle.lootTicks||0)/60:lobbyTime,a);
   if(falling.length)paintDrops(a);
 }
 const fpsLabel=$('#fpsMeter');

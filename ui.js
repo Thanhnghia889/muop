@@ -10,7 +10,7 @@ const portrait=matchMedia('(orientation: portrait)');
 let battle=null,mode='home',kit,scene,tab='all',last,bank=0,due,lobbyTime=0,toast,command={},cueUntil=0;
 try{scene=new Scene()}catch(error){$('#notice').hidden=false;$('#notice').textContent=error.message;throw error}
 const variants={
- kiln:{name:'Hỏa Ngục Rạn Giáp',map:1,prize:'Tinh thạch lửa',icon:'hammer',objective:'Phá lò giáp',hint:'Đến hai hình thoi vàng, giữ Phá cạnh lò. Né vệt lửa hoặc đỡ cú nện để đánh lõi.'},
+ kiln:{name:'Hỏa Ngục Rạn Giáp',map:1,prize:'Tinh thạch lửa',icon:'hammer',objective:'Phá lò giáp',hint:'Đến hai hình thoi vàng, giữ Phá cạnh lò. Lướt qua cú nện để đánh lõi rồi rời vệt lửa.'},
  lantern:{name:'Kỳ Lân Lồng Đèn',map:3,prize:'Đom đóm ngọc',icon:'lotus',objective:'Thắp đèn dẫn',hint:'Đến hai hình thoi vàng, giữ Thắp. Khi trời tối, thắp lại đèn hoặc dụ trùm lao qua vùng sáng.'}
 };
 function bonusLine(equip){
@@ -21,7 +21,7 @@ const notes={
  splitFire:'Nện rạn đất · Rời vệt lửa. Dưới nửa máu, tránh thêm nhánh xiên.',
  dim:'Gió đêm · Rời vòng tím quanh đèn sắp tắt.',
  litDash:'Lao sáng · Né ngang hoặc đứng sau đèn đang sáng.',
- parry:'Đỡ chuẩn cú nện làm nứt giáp trong 5 giây.',
+ parry:'Lướt qua cú nện làm nứt giáp trong 5 giây.',
  core:'Khi trùm hạ tay, bắn lõi hoặc áp sát để gây thêm 65%.',
  lit:'Thắp lại một đèn mở 4,5 giây phản công.',
  lure:'Dụ trùm qua ánh đèn làm trùm choáng 4,5 giây.',
@@ -86,14 +86,14 @@ function synergy(id){
  return '';
 }
 function training(count=1,selected){
- const deck=selected||[kit.opening];
+ const deck=selected||kit.mainArts;
  battle=new Battle(s.map,kit);battle.practice(count);
  battle.p.deck=deck.slice(0,Battle.slots).map(id=>({id,rank:1,cd:0}));
  scene.setup(s.map,false,battle.p);resumeFight();draw(1);
 }
 function classRoom(){
  const opts=techniques.map(a=>'<option value="'+a.key+'">'+a.name+'</option>').join('');
- panel('room','Phòng tập','<p>Không tốn thể lực, không nhận thưởng. Trận đang lưu được giữ nguyên.</p><p class="currentFit">'+outfitLine(s.equip)+'</p><label class="sample">Thử cùng '+arts[kit.opening].name+'<select id="testArt"><option value="">Chỉ dùng vũ khí</option>'+opts+'</select></label><div class="roomBar">'+btn('single','Một bia','gold')+btn('multi','Năm bia')+btn('hallBack','Dị bản')+'</div>');
+ panel('room','Phòng tập','<p>Không tốn thể lực, không nhận thưởng. Trận đang lưu được giữ nguyên.</p><p class="currentFit">'+outfitLine(s.equip)+'</p><label class="sample">Thử cùng '+arts[kit.opening].name+'<select id="testArt"><option value="">Bộ 3 chiêu đang dùng</option><option value="only">Chỉ dùng vũ khí</option>'+opts+'</select></label><div class="roomBar">'+btn('single','Một bia','gold')+btn('multi','Năm bia')+btn('hallBack','Dị bản')+'</div>');
 }
 function roomAction(id){
  if(id==='realm'||id==='hallBack'){hall();return true}
@@ -102,7 +102,7 @@ function roomAction(id){
  if(id==='dojo'){classRoom();return true}
  if(id==='single'||id==='multi'){
    const k=$('#testArt').value;
-   training(id==='single'?1:5,k&&k!==kit.opening?[kit.opening,k]:null);return true;
+   training(id==='single'?1:5,k==='only'?[kit.opening]:k&&k!==kit.opening?[kit.opening,k]:null);return true;
  }
  if(id==='resetRange'&&battle?.training){training(battle.training,battle.p.deck.map(q=>q.id));return true}
  if(id==='leaveRange'&&battle?.training){home();return true}
@@ -113,11 +113,11 @@ function roomAction(id){
  if(/^(store|wear)[012]$/.test(id)){
    const n=+id.at(-1);
    if(id.startsWith('store')){
-     (s.presets??=[])[n]={equip:{...s.equip},role:s.role};save();showPresets();tell('Đã lưu bộ '+(n+1));
+     (s.presets??=[])[n]={equip:{...s.equip},role:s.role,mainArts:kit.mainArts.slice(1)};save();showPresets();tell('Đã lưu bộ '+(n+1));
    }else{
      const o=s.presets?.[n];if(!o)return true;
      if(!Object.entries(o.equip).every(([k,v])=>k==='aid'||!v||s.bag[v]&&items[v]?.[1]===k)){tell('Thiếu món trong túi');return true}
-     s.equip={...o.equip};s.role=o.role;bar();showPresets();tell('Đã mặc bộ '+(n+1));
+     s.equip={...o.equip};s.role=o.role;if(o.mainArts)s.mainArts=o.mainArts.slice(0,2);bar();showPresets();tell('Đã mặc bộ '+(n+1));
    }
    return true;
  }
@@ -255,8 +255,7 @@ function selectMap(i){
   if(s.run)return panel('change','Đổi vùng khám phá?','<p>Đổi ải sẽ kết thúc lượt hiện tại. Vật phẩm và tiền đã nhận vẫn thuộc về bạn.</p>'+btn('replace'+i,'Đổi sang '+islands[i].name,'gold'));
   s.map=i;home();
 }
-// The grant, wave marker and receipt share the same checkpoint. Flying icons
-// are view state only. Resuming a run must never grant an item a second time.
+// Ground, collected totals and the wallet share a single profile checkpoint.
 const coinNames={gold:'Vàng',gem:'Kim cương',ruby:'Ruby'};
 const falling=[],pickupRack=$('#pickupRack'),pickupAir=$('#pickupAir'),pickupMenu=$('#pickupMenu');
 function pickupInfo(id){
@@ -278,6 +277,7 @@ function tally(pack){
   for(const [id,n] of Object.entries(pack))found[id]=(found[id]||0)+n;
 }
 function resumePickups(){
+  for(const f of battle.ground||[])attachDrop(f);
   if(battle.picked)return;
   // Pre-2.8.3 saves already received all completed waves and claimed trails.
   // Rebuild their log only. Do not modify the wallet or start any animations.
@@ -319,63 +319,141 @@ function receipt(pack,menu=false){
   group.addEventListener('animationend',e=>{if(e.animationName==='pocketFade')group.remove()});
   rack.append(group);
 }
-function dropLoot(pack,at){
-  tally(pack);
-  const ids=Object.keys(pack);
+// Only the saveable ground ledger owns a reward. DOM nodes project that ledger
+// and never credit the wallet. Leaving a zone or the app does not lose a drop.
+const dropTick=()=>battle.ticks+(battle.lootTicks||0);
+function attachDrop(f){
   const group=document.createElement('div');
-  group.className='pickupBurst';
-  for(const id of ids){
+  group.className='pickupBurst';group.dataset.drop=f.kind;
+  // Show the most valuable pieces first, on a single footprint.
+  const value=id=>Object.hasOwn(items,id)?6:id==='dawn'||id==='eclipse'?5:id==='star'?4:id==='ruby'?3:id==='gem'?2:1;
+  const icons=Object.keys(f.pack).sort((a,b)=>value(b)-value(a)).slice(0,3);
+  for(const id of icons){
+    const info=pickupInfo(id);if(!info)continue;
     const piece=document.createElement('span');
-    piece.innerHTML=pickupInfo(id)[1];piece.dataset.loot=id;
-    group.append(piece);
+    piece.innerHTML=info[1];piece.dataset.loot=id;group.append(piece);
   }
-  pickupAir.append(group);
-  const fetch=battle.gatherDrop?.(at,ids.length)||0;
-  falling.push({group,pack,x:at.x,z:at.z,start:battle.ticks,fetch});
+  if(f.kind==='spoils'&&f.pack.gold){
+    group.classList.add('goldStack');
+    const amount=document.createElement('b');amount.textContent=f.pack.gold;group.append(amount);
+  }
+  pickupAir.append(group);falling.push({group,f});
 }
-function grantCoins(pack){
-  for(const [id,n] of Object.entries(pack)){
-    if(id==='star')s.chest+=n;
-    else s[id]+=n;
+function dropSpot(at){
+  const p=battle.p;
+  const place=(x,z)=>WorldRoute.ground(battle,{x,z},.6);
+  const valid=q=>Math.hypot(q.x-p.x,q.z-p.z)>1.85;
+  if(at&&Number.isFinite(at.x)&&Number.isFinite(at.z)){
+    const q=place(at.x,at.z);if(valid(q))return q;
   }
+  // A close-range kill must not spawn inside the pickup circle. Try the opposite
+  // direction too, as both the secret road and bridges have narrow edges.
+  const yaw=at?Math.atan2(at.x-p.x,at.z-p.z):p.yaw;
+  for(const turn of [0,Math.PI,Math.PI/2,-Math.PI/2]){
+    const q=WorldRoute.trim(battle,p,{x:p.x+Math.sin(yaw+turn)*2.7,z:p.z+Math.cos(yaw+turn)*2.7},.39);
+    if(valid(q))return place(q.x,q.z);
+  }
+  return place(p.x+2.5,p.z);
+}
+// Several unclaimed waves can end at the same coordinates. Keep their
+// icons off one another and on the same stretch of connected ground.
+function freeSpot(q){
+  const b=battle,p=b.p,prior=b.ground;
+  if(!prior?.length||prior.every(a=>(a.x-q.x)**2+(a.z-q.z)**2>=3.24))return q;
+  let best=q,room=0;
+  for(let i=0;i<72;i++){
+    const a=i*2.4,r=2.05+Math.floor(i/14)*1.5;
+    const t=WorldRoute.trim(b,q,{x:q.x+Math.sin(a)*r,z:q.z+Math.cos(a)*r},.6);
+    if(Math.hypot(t.x-p.x,t.z-p.z)<=1.85)continue;
+    let gap=Infinity;
+    for(const v of prior)gap=Math.min(gap,(v.x-t.x)**2+(v.z-t.z)**2);
+    if(gap>room){best=t;room=gap}
+    if(room>=3.24)break;
+  }
+  return best;
+}
+function dropLoot(pack,at,kind='wave',origin,index=0){
+  if(!battle||battle.training)return;
+  const pos=origin?at:freeSpot(dropSpot(at));
+  const f={...pos,start:dropTick(),pack,kind};
+  if(origin){
+    f.fromX=origin.x;f.fromZ=origin.z;f.arc=32+(index*3)%11;
+    f.high=1.9+.27*(index%4);
+  }
+  (battle.ground??=[]).push(f);attachDrop(f);
 }
 function firstDrop(){
-  // The first defeat advances a small part of this wave's existing reward.
-  // A cleared wave always pays exactly the same total as before.
   if(battle.training||battle.wave>=10||battle.paidEarly===battle.wave)return;
-  const pack={gold:5,gem:1};
-  battle.paidEarly=battle.wave;grantCoins(pack);
-  const death=battle.effects.find(e=>e.type==='death'&&e.life===e.maxLife);
-  dropLoot(pack,death||battle.p);
+  battle.paidEarly=battle.wave;
+  dropLoot({gold:5,gem:1},battle.lastFallen,'first');
+  if(battle.wave===1)cue('Chạy đến đồ rơi để nhặt');
   checkpoint();
+}
+function takePack(f,received){
+  const pack=f.pack;
+  for(const [id,n] of Object.entries(pack)){
+    if(Object.hasOwn(coinNames,id))s[id]+=n;
+    else if(id==='star')s.chest+=n;
+    else if(id==='dawn'||id==='eclipse')s.chestStock[id]+=n;
+    else if(Object.hasOwn(supplyKinds,id))s.supplies[id]+=n;
+    else if(Object.hasOwn(items,id)){
+      for(let j=0;j<n;j++){
+        if(s.bag[id])received.gold=(received.gold||0)+160;
+        const msg=grant(id);
+        if(f.kind==='boss')battle.bossLootMessage=msg;
+      }
+    }else continue;
+    received[id]=(received[id]||0)+n;
+  }
+  if(f.kind==='boss')battle.bossLoot=true;
+  if(f.kind==='boss'||f.kind==='spoils')battle.bossTaken++;
+}
+function collectNearby(){
+  const b=battle,p=b.p;
+  if(!b.ground?.length||mode!=='fight'||b.state!=='fight'||b.training)return;
+  let received;
+  for(let i=b.ground.length-1;i>=0;i--){
+    const f=b.ground[i];
+    if(dropTick()-f.start<(f.arc||18))continue;
+    const r2=(p.x-f.x)**2+(p.z-f.z)**2;
+    const help=b.pet&&p.petId==='fairOtter'&&b.pet.cd<=0;
+    if(r2>(help?1.35**2:.9**2))continue;
+    if(help)b.gatherDrop(f,Object.keys(f.pack).length);
+    takePack(f,received??={});b.ground.splice(i,1);
+    const j=falling.findIndex(h=>h.f===f);
+    if(j!==-1)falling.splice(j,1)[0].group.remove();
+  }
+  if(!received)return;
+  tally(received);
+  if(b.collecting&&!b.ground.length){finishVictory(received);return}
+  checkpoint();receipt(received);
 }
 function paintDrops(a){
   if(!falling.length||mode!=='fight')return;
-  const p=battle.p,view=scene.view,quiet=scene.reduced;
-  const [hx,hy]=view.project(p.px+(p.x-p.px)*a,.72,p.pz+(p.z-p.pz)*a);
-  for(let j=falling.length-1;j>=0;j--){
-    const f=falling[j],age=Math.max(0,battle.ticks-f.start+a-1)/60;
-    const t=Math.min(1,age/(quiet?.38:f.fetch?.49:.79));
-    if(t>=1){
-      receipt(f.pack);f.group.remove();falling.splice(j,1);continue;
+  const view=scene.view,quiet=scene.reduced,now=dropTick()+a-1;
+  for(const entry of falling){
+    const {f,group}=entry;
+    const v=Math.min(1,Math.max(0,(now-f.start)/(f.arc||18))),drop=Math.min(1,v/.69);
+    const flight=!!f.arc&&!quiet,across=flight?1-(1-drop)**1.38:1;
+    const xx=flight?f.fromX+(f.x-f.fromX)*across:f.x,zz=flight?f.fromZ+(f.z-f.fromZ)*across:f.z;
+    const [x,y]=view.project(xx,0,zz);
+    if(x<-38||x>innerWidth+38||y<-6||y>innerHeight+50){
+      if(!group.hidden)group.hidden=true;
+      continue;
     }
-    const [x,y]=view.project(f.x,0,f.z);
-    const fly=ease((t-.56)/.44);
-    const u=Math.min(1,t/.36),bounce=Math.max(0,1-Math.abs(t-.445)/.085);
-    const lift=quiet?6*(1-t):Math.min(41,innerHeight*.097)*(1-u*u+.22*bounce);
-    const size=Math.min(26,Math.max(19,innerHeight*.06));
-    for(let k=0;k<f.group.children.length;k++){
-      const piece=f.group.children[k],side=k-(f.group.children.length-1)/2;
-      let startX=quiet?hx:x,startY=quiet?hy+8:y;
-      if(k<f.fetch&&!quiet&&battle.pet){
-        const [cx,cy]=view.project(battle.pet.x,.52,battle.pet.z);
-        const q=ease(Math.min(1,t/.54));
-        startX+=(cx-startX)*q;startY+=(cy-startY)*q;
-      }
-      const dx=(startX+side*size*(.68+.58*u))*(1-fly)+hx*fly;
-      const dy=(startY-10-lift)*(1-fly)+hy*fly-(quiet?0:Math.sin(fly*Math.PI)*size*.89);
-      const spin=quiet?0:side*(1-u)*52;
-      piece.style.transform='translate3d('+Math.max(11,Math.min(innerWidth-11,dx))+'px,'+Math.max(12,Math.min(innerHeight-12,dy))+'px,0) translate(-50%,-50%) rotate('+spin+'deg) scale('+(1-.59*fly)+')';
+    if(group.hidden)group.hidden=false;
+    const bounce=Math.max(0,1-Math.abs(v-.84)/.155);
+    const height=flight?.65*(1-drop)+4*f.high*drop*(1-drop)+.39*bounce:0;
+    const lift=quiet?0:flight?y-view.project(xx,height,zz)[1]:Math.min(49,innerHeight*.139)*(1-drop*drop+.21*bounce);
+    group.style.transform='translate3d('+x+'px,'+y+'px,0)';
+    if(entry.landed)continue;
+    if(v>=1)entry.landed=true;
+    const coins=!!f.pack.gold&&f.kind==='spoils',count=group.children.length-Number(coins);
+    if(coins)group.lastChild.style.visibility=v>=.82||quiet?'visible':'hidden';
+    for(let k=0;k<count;k++){
+      const span=group.children[k],side=k-(count-1)/2,dx=side*(quiet?14:7+7*drop);
+      const spin=quiet?0:flight?(f.arc%2?-1:1)*163*(1-drop):side*(1-drop)*52;
+      span.style.transform='translate(-50%,-50%) translate('+dx+'px,'+(-10-lift+Math.abs(side)*2)+'px) rotate('+spin+'deg)';
     }
   }
 }
@@ -394,10 +472,12 @@ function settings(){
     '<p>Phiên bản '+updater.version+(writable?' · Lưu trên thiết bị':' · Thiết bị chặn lưu')+'</p>');
 }
 function help(){
-  panel('help','Sổ tay hành trình','<div class="manual"><p class="atlas-help"><b>Đi khắp bản đồ:</b> Dùng bản đồ nhỏ ở góc phải để xem mình đang ở đâu và tìm hướng đến khu giao chiến.</p><p><b>Di chuyển</b> bằng cần trái hoặc WASD, phím mũi tên. Giữ Đánh (J) để liên kích. Khi đứng yên, Mướp tự áp sát mục tiêu.</p>'+
+  panel('help','Sổ tay hành trình','<div class="manual"><p class="atlas-help"><b>Đi khắp bản đồ:</b> Theo bản đồ nhỏ ở góc phải. Lính, quái và cả trùm có thể đuổi bạn qua cầu và đánh ở đảo khác.</p><p><b>Di chuyển</b> bằng cần trái hoặc WASD, phím mũi tên. Giữ Đánh (J) để liên kích. Khi đứng yên, Mướp tự áp sát mục tiêu.</p>'+
     '<p>Quái và lính trong 5 phút đầu. Giữ Đánh để đi tới sân tiếp theo. Hạ trùm từ 5:00 trước khi đồng hồ chạm 10:00. Dấu chân bí mật mở từ đợt 4.</p>'+
-    '<p>Trong Túi đồ, chọn vũ khí, ấn, trang bị và một pet. Mỗi trận có tối đa 3 chiêu chính (1–3, K dùng ô đầu). Chạm nút Pet hoặc nhấn Q để ra lệnh cho pet chủ động. Pet bị động tự giúp Mướp, không có nút riêng. Lên cấp bằng XP để mở ô, thay hoặc nâng chiêu. Mỗi cấp chiêu thêm 20% hệ số gốc. L đỡ, Space lướt.</p>'+
-    '<p>Tránh hai nhánh đao của Xích Vân. Đỡ đúng lúc vòng lửa nổ để phá giáp Hỏa Ngục. Đứng giữa lồng băng để phản công Nữ vương. Tới gần đèn rồi giữ E hoặc nút thắp đèn khi Kỳ Lân thổi tắt đèn.</p>'+ 
+    '<p><b>Nhặt đồ</b> · Đi tới chấm vàng trên bản đồ. Chỉ đồ đã nhặt mới vào túi. Hạ trùm xong có 30 giây để nhặt 11 cụm và cả đồ còn sót lại. Bốn đống vàng có tổng 500, 660, 820 hoặc 980 vàng tùy ải. Rương chính có viền vàng lớn. Hết giờ vẫn thắng, chỉ giữ đồ đã nhặt. Tạm dừng → Cài đặt để xem đồ đã nhặt.</p>'+
+    '<p><b>Tiệm → Quay đồ</b> · Chọn quầy Kim cương hoặc Ruby đỏ. Bấm ? để xem tỷ lệ và danh sách riêng của từng quầy. Mỗi lượt quay ×10 tính 10 lần độc lập.</p><p><b>Rèn và ghép</b> · Rèn bằng vàng hoặc đá chỉ tăng chỉ số. Ghép 2 bản dư cùng tên để tăng bậc, mở nội tại và tăng trần rèn. Món trùng khi quay, mở rương hoặc nhặt được giữ làm bản dư và tặng thêm 160 vàng.</p>'+
+    '<p>Trong Túi đồ, chọn vũ khí, ấn, trang bị và một pet. Mỗi trận có tối đa 3 chiêu chính (1–3, K dùng ô đầu). Chạm nút Pet hoặc nhấn Q để ra lệnh cho pet chủ động. Pet bị động tự giúp Mướp, không có nút riêng. Vào Túi đồ → Chọn chiêu để xếp ô 2 và 3. Ô 1 theo vũ khí. Mỗi cấp XP chỉ nâng một trong ba đề xuất từ bộ đang dùng. Mỗi cấp chiêu thêm 20% hệ số gốc. Tăng sức mạnh theo cấp chỉ áp dụng trong trận đó. Phím cách để lướt.</p>'+
+    '<p>Tránh hai nhánh đao của Xích Vân. Lướt đúng lúc vòng lửa nổ để phá giáp Hỏa Ngục. Đứng giữa lồng băng để phản công Nữ vương. Tới gần đèn rồi giữ E hoặc nút thắp đèn khi Kỳ Lân thổi tắt đèn.</p>'+ 
 
     festivalManual()+'<p><b>Tạm dừng (Esc)</b> để xem chỉ số và các thẻ đã nhận. Thể lực chỉ trừ khi vào trận mới. Tiếp tục và hồi sinh cùng trận đều miễn phí.</p></div>');
 }
@@ -430,7 +510,9 @@ const quickFits=[
  ['Đánh sau lướt',8,5,[3,3,3,3,0,3,0,3,3,0]]
 ];
 const fairKeys=['weapon','pet',...fairSlots];
-const fairColumns=[['hp','Sinh lực','HP'],['ki','Nội lực','Ki'],['atk','Tấn công','Công'],['def','Giảm sát thương','Thủ'],['crit','Tỉ lệ chí mạng','Chí mạng']];
+const fairColumns=[['hp','Sinh lực','HP'],['ki','Nội lực','Ki'],['atk','Tấn công','Công'],['def','Giảm sát thương','Thủ'],['crit','Tỉ lệ chí mạng','Chí mạng'],
+ ['critDamage','Sát thương chí mạng','ST chí mạng'],['armorPoints','Giáp','Giáp'],['penetration','Xuyên giáp','Xuyên giáp'],
+ ['lifeSteal','Hút máu','Hút máu'],['kiSteal','Hút Ki','Hút Ki'],['blast','Sát thương nổ','ST nổ']];
 let fairFilter='all',inspector=null;
 function fairMatch(id){
   if(!(id in fairArt))return false;
@@ -469,8 +551,8 @@ function valuesFor(equip){
 function statBoard(base,next,live){
   return '<table id="fitValues"><thead><tr><th>Chỉ số</th>'+(live?'<th>Trong trận</th>':'<th>Mốc</th><th>Thử</th><th>Đổi</th>')+'</tr></thead><tbody>'+
    fairColumns.map(([key,label,short])=>{
-     const val=o=>key==='def'?Math.round(o.def*10000)/100:key==='hp'?o.maxHp??o.hp:key==='ki'?o.maxKi??o.ki:o[key]||0;
-     const suffix=key==='crit'||key==='def'?'%':'';
+     const val=o=>key==='def'?Math.round(o.def*10000)/100:key==='hp'?o.maxHp??o.hp:key==='ki'?o.maxKi??o.ki:o[key]??(key==='critDamage'?150:0);
+     const suffix=['crit','def','lifeSteal','kiSteal','critDamage','blast'].includes(key)?'%':'';
      const a=val(base),v=val(next),d=Math.round((v-a)*100)/100;
      return '<tr data-stat="'+key+'"><td>'+'<span class="fitLong">'+(key==='hp'||key==='ki'?label+' ('+short+')':label)+'</span><span class="fitShort">'+short+'</span></td>'+
        (live?'<td>'+((key==='hp'||key==='ki')?Math.ceil(next[key])+' / ':'')+displayN(v)+suffix+'</td>':
@@ -510,9 +592,10 @@ function fitDescription(equip,live){
   const p=live?battle.p:null;
   const weapon=live?equippedVisual(p,'weapon'):equip.weapon,pet=live?equippedVisual(p,'pet'):equip.pet;
   const w=armory[weapon],ability=w&&arts[w.opening];
+  const passive=Object.entries((live?p:valuesFor(equip)).awake||{}).map(([k,v])=>'<p><b>'+slots[k]+' · '+ranks[v]+'</b> · '+traitText(k,v)+'</p>').join('');
   return '<div class="tryNotes">'+(w?'<p>'+gearIcon(emblem(weapon))+'<b>'+items[weapon][0]+'</b> · '+items[weapon][3]+'</p>':'')+
     (ability?'<p><b>'+ability.name+'</b> · '+describeArt(ability.key)+'</p>':'')+
-    (pet&&items[pet]?'<p>'+gearIcon(emblem(pet))+'<b>'+items[pet][0]+'</b> · '+items[pet][3]+'</p>':'')+'</div>';
+    (pet&&items[pet]?'<p>'+gearIcon(emblem(pet))+'<b>'+items[pet][0]+'</b> · '+items[pet][3]+'</p>':'')+passive+'</div>';
 }
 function renderStats(focus){
   const {base,draft,run}=inspector;
@@ -522,7 +605,8 @@ function renderStats(focus){
   const head=run?'Chỉ số trong trận':trial?'Phối đồ · Túi thử':'Chỉ số và phối đồ';
   const buttons=run?'':'<div class="fitChips">'+quickFits.map(([name],i)=>btn('trySet'+i,name)).join('')+btn('tryMine','Đồ đang mặc')+'</div>';
   const vals='<section class="fitNumbers">'+statBoard(a,v,run)+
-   '<p class="fitGuide">'+(run?'Chí mạng đã trúng '+(battle.report.critHits||0)+' lần. ':'Mốc · '+items[base.weapon][0]+' · '+(items[base.pet]?.[0]||'Không pet')+'<br>')+'Thủ tối đa 62%. Chí mạng tối đa 55%, gây 150% sát thương đòn thường.'+(run?'':' Chênh lệch tỉ lệ tính theo điểm %.')+'</p></section>';
+   '<p class="fitGuide">'+(run?'Chí mạng đã trúng '+(battle.report.critHits||0)+' lần. ':'Mốc · '+items[base.weapon][0]+' · '+(items[base.pet]?.[0]||'Không pet')+'<br>')+'Giáp giảm sát thương sau Thủ theo tỉ lệ giáp / (100 + giáp). Mỗi điểm xuyên bỏ qua 1 giáp địch, không xuống dưới 0. Chí mạng chỉ áp dụng cho đòn thường, tối đa 55%.'+(run?'':' Chênh lệch tỉ lệ tính theo điểm %.')+'</p><p class="fitGuide">Hút từ đòn thường theo sát thương thực. Mỗi giây tối đa 4% HP và 10 Ki. Nổ quanh mục tiêu trong 2,4 m theo % công, hồi 2,4 giây.</p>'+
+    (run?'<p class="fitGuide">Đã hút '+displayN(battle.report.lifeStolen||0)+' HP · '+displayN(battle.report.kiStolen||0)+' Ki · Nổ '+(battle.report.blastDamage||0)+' sát thương.</p>':'')+'</section>';
   const gear=run?'':'<div class="fitGrid">'+fairKeys.map(k=>fitOption(k,draft)).join('')+'</div>';
   const change=!run&&[...new Set([...Object.keys(draft),...Object.keys(s.equip)])].some(k=>k!=='aid'&&draft[k]!==s.equip[k]);
   const start=price&&change?btn('fitApply',price.missing.length?'Xem giá · '+price.missing.length+' món':'Mặc bộ này','gold'):'';
@@ -576,6 +660,12 @@ function fitAction(id){
   return true;
 }
 document.addEventListener('change',e=>{
+  if(mode==='artPlanner'&&/^artPlan[12]$/.test(e.target.id)){
+    const i=Number(e.target.id.at(-1)),j=3-i,k=e.target.value;
+    if(!Object.hasOwn(arts,k)||k===artPlan[0])return previewArts();
+    if(k===artPlan[j])artPlan[j]=artPlan[i];
+    artPlan[i]=k;previewArts();return;
+  }
   if(e.target.id==='fairFilter'){fairFilter=e.target.value;inventory(mode==='shop');return}
   const slot=e.target.dataset.try;
   if(mode!=='statSheet'||!inspector||inspector.run||!fairKeys.includes(slot))return;
@@ -592,7 +682,7 @@ function showRole(){
 function nextRun(){return s.run?'<p>Thay đổi chỉ áp dụng cho lượt mới.</p>':''}
 function header(){return '<div class="wallet">'+(trial?'<b class="testTag">Túi thử</b>':'')+$('#wallet').innerHTML+'</div>'}
 function item(id,action,preview=false){
-  const [name,k,r,desc]=items[id];
+  const [name,k,,desc]=items[id],r=itemTier(id);
   const title=name+(s.bag[id]?' +'+(s.bag[id]-1):'');
   const move=k==='pet'&&petSkills[id];
   const category=k==='pet'?(move?'Chủ động':'Bị động'):slots[k];
@@ -605,9 +695,107 @@ function catalogItem(id,shop){
     const o=items[id];
     const n=s.bag[id],on=s.equip[o[1]]===id;
     const use=on?'<em>Đang dùng</em>':btn('use-'+id,'Trang bị');
-    const lv=n<5?btn('lv-'+id,icon('up')+money('gold',n*95)):'<em>Tối đa</em>';
+    const lv=n?btn('forge-'+id,'Rèn · Ghép'+(spareCount(id)?' ('+spareCount(id)+')':'')):'';
     const buy=n?'<em>Đã có</em>':o[4]===null?'<em class="relicDrop">Chỉ rơi từ rương</em>':btn('buy-'+id,money(o[4],o[5]));
     return item(id,'<aside>'+(shop?buy:use+lv)+'</aside>',true);
+}
+let forging=null;
+function forgeRoom(id){
+  if(battle||!s.bag[id]||!Object.hasOwn(items,id))return;
+  if(mode==='gear')forging={id,scroll:$('.catalog').scrollTop};
+  if(forging?.id!==id)return;
+  const [name,slot,base]=items[id],tier=itemTier(id),lv=s.bag[id]-1,cap=forgeCap(id);
+  const cost=forgeCost(id),copies=spareCount(id),offer=sparePrice(id),source=gearChest(id);
+  const canRank=tier<topTier,canForge=lv<cap;
+  const one=forgeStats(slot,lv+1),now=forgeStats(slot,lv);
+  for(const key in one)one[key]-=now[key];
+  const act=(id,label,ok)=>'<button class="gold" id="'+id+'"'+(ok&&writable?'':' disabled')+'>'+label+'</button>';
+  const rankHint=canRank?'<b>'+ranks[tier]+' → '+ranks[tier+1]+'</b><small>'+statText(rankStats(slot,1))+' · Mở rèn +'+(cap+2)+'</small>':'<b>Đã đạt bậc Thần thoại</b>';
+  const goldHint=canForge?'<b>+'+lv+' → +'+(lv+1)+' · Tối đa +'+cap+'</b><small>'+statText(one)+' · Giữ nguyên nội tại</small>':
+    '<b>Đã rèn tối đa +'+cap+'</b><small>'+(canRank?'Ghép bậc để rèn tiếp.':'Đã đạt giới hạn cuối.')+'</small>';
+  const next=canRank?(copies>=2?act('askFuse','Ghép 2 bản dư',true):offer?
+      act('askCopies','Mua '+offer.n+' bản '+money(offer.key,offer.cost),s[offer.key]>=offer.cost):
+      '<small>Tìm trong '+(source?chestKinds[source].name:'rương')+'</small>'):'';
+  const passive=tier>base?'<strong>Nội tại · '+ranks[tier]+'</strong> '+traitText(slot,tier):
+    '<strong>Nội tại ẩn · '+hiddenTraits[slot][0]+'</strong> Ghép bậc để đánh thức.';
+  panel('forgeRoom',trial?'Rèn · Túi thử':'Rèn và ghép',header()+
+    '<div class="forgeMain"><div class="forgeIntro">'+seal(emblem(id),tier)+'<div><b>'+name+' +'+lv+'</b> · '+ranks[tier]+
+    (s.equip[slot]===id?' · Đang dùng':'')+'<small>'+passive+'</small></div></div>'+
+    '<div class="forgePair"><section class="goldForge"><h3>Rèn bằng vàng</h3>'+goldHint+
+    (canForge?act('lv-'+id,'Rèn '+money('gold',cost),s.gold>=cost):'')+'</section>'+
+    '<section class="copyForge"><h3>Ghép bậc · '+copies+(canRank?'/2':'')+' bản dư</h3>'+rankHint+next+'</section></div>'+
+    '<small class="forgeNote">'+(s.run?'Trận đã lưu giữ nguyên. ':'')+(canRank?'Chỉ dùng bản dư cùng tên. Giữ món chính, cấp rèn và trang bị.':'Bạn vẫn giữ tất cả bản dư.')+'</small></div>');
+}
+function askForge(buy){
+  if(mode!=='forgeRoom'||!forging)return;
+  const {id}=forging,[name,slot]=items[id],offer=sparePrice(id),tier=itemTier(id);
+  if(tier>=topTier||(buy?!offer:spareCount(id)<2))return;
+  forging.tier=tier;forging.want=buy?offer.n:0;
+  const copy=buy?'<p>Mua '+offer.n+' bản dư với '+money(offer.key,offer.cost)+'. Chưa ghép và không nhận vàng thưởng.</p>':
+    '<p>Dùng 2 bản dư để lên <b>'+ranks[tier+1]+'</b> · '+statText(rankStats(slot,1))+' · Mở rèn +'+(forgeCap(id)+2)+'.</p>'+
+    '<p><b>Nội tại mới</b> · '+traitText(slot,tier+1)+'</p>';
+  panel('forgeConfirm',buy?'Mua bản dư?':'Ghép lên bậc?',item(id,'')+copy+
+    '<div class="row">'+btn('forgeCancel','Quay lại')+btn('forgeYes',buy?'Mua '+offer.n+' bản':'Ghép ngay','gold')+'</div>');
+}
+function forgeAction(id){
+  if(!forging||!['forgeRoom','forgeConfirm'].includes(mode))return false;
+  const f=forging,key=f.id;
+  if(id==='askFuse'||id==='askCopies'){askForge(id==='askCopies');return true}
+  if(id==='forgeCancel'){forgeRoom(key);return true}
+  let done,info;
+  if(id==='forgeYes'&&mode==='forgeConfirm'){
+    done=f.want?buySpares(key,f.want):fuseItem(key,f.tier);
+    info=f.want?'Đã đủ 2 bản dư để ghép.':'Đã lên '+ranks[itemTier(key)]+' · '+hiddenTraits[items[key][1]][0];
+  }else if(id==='lv-'+key&&mode==='forgeRoom'){
+    done=forgeItem(key);info=items[key][0]+' +'+(s.bag[key]-1);
+  }else return false;
+  if(!done){tell('Chưa thể nâng. Tiền và vật phẩm được giữ nguyên.');return true}
+  bar();sound.play('upgrade');forgeRoom(key);tell(info);return true;
+}
+function rollShop(){
+  const shops=Object.entries(rollPools).map(([key,pool])=>{
+    const rates=pool.bands.map(g=>'<span>'+g.pct+'% '+ranks[g.tier]+'</span>').join('');
+    const sample=(key==='gem'?['arm8','arm7','fairFan']:['fairPhoenix','fairBamboo','fairCrossbow'])
+      .map(id=>'<span title="'+items[id][0]+'">'+gearIcon(id)+'</span>').join('');
+    const buttons=[1,10].map(n=>{
+      const cost=pool.price*n;
+      return '<button data-draw="'+key+'" data-times="'+n+'" id="draw-'+key+'-'+n+'" '+(s[key]<cost||!writable?'disabled':'')+
+        ' aria-label="Quay '+n+' lần với '+cost+' '+pool.label+'">Quay ×'+n+money(key,cost)+'</button>';
+    }).join('');
+    return '<article class="rollSide '+key+'"><div class="rollTitle">'+gearIcon(key)+'<b>'+pool.label+'</b>'+
+      '<button id="info-'+key+'" aria-label="Tỷ lệ và danh sách vật phẩm '+pool.label+'">?</button></div>'+
+      '<div class="rollSample">'+sample+'</div><div class="rollRates">'+rates+'</div><div class="rollButtons">'+buttons+'</div></article>';
+  }).join('');
+  panel('rollShop','Quay vật phẩm',header()+'<div class="rollGrid">'+shops+'</div>'+
+    '<div class="rollFooter"><small>'+(writable?'Món trùng · 1 bản dư và 160 vàng.':'Không lưu được. Đã khóa quay để giữ tiền.')+'</small>'+btn('returnShop','Cửa hàng')+'</div>');
+}
+function rollInfo(key){
+  if(mode!=='rollShop'||!Object.hasOwn(rollPools,key))return;
+  const pool=rollPools[key];
+  const table=pool.bands.map(b=>{
+    const each=(b.pct/b.ids.length).toLocaleString('vi-VN',{maximumFractionDigits:4});
+    return '<section class="rollGroup"><h3>'+ranks[b.tier]+' · '+b.pct+'% <small>'+b.ids.length+' món, mỗi món '+b.pct+'% ÷ '+b.ids.length+'</small></h3>'+
+      '<div class="poolItems">'+b.ids.map(id=>'<div data-prize="'+id+'" data-tier="'+b.tier+'">'+gearIcon(id)+
+      '<span><b>'+items[id][0]+'</b><small>'+slots[items[id][1]]+' · '+ranks[b.tier]+'</small></span><strong>≈ '+each+'%</strong></div>').join('')+'</div></section>';
+  }).join('');
+  panel('rollInfo',pool.label+' · Tỷ lệ mỗi lượt','<p>Chọn độ hiếm theo tỷ lệ bên dưới rồi chia đều cho các món cùng bậc. ×10 là 10 lượt độc lập. Món trùng được giữ làm bản dư để ghép và tặng thêm 160 vàng.</p>'+
+    '<div class="poolScroll" tabindex="0">'+table+'</div>'+btn('returnRoll','Về quay đồ'));
+}
+function doRoll(key,count){
+  if(mode!=='rollShop')return;
+  const draw=rollGear(key,count);
+  if(!draw){tell('Quay chưa thành công. Bạn vẫn giữ nguyên số dư.');return}
+  bar();sound.play('pickup');
+  const cells=draw.picks.map(({id,duplicate},i)=>{
+    const [name,,rank]=items[id];
+    return '<article class="rollPrize rank'+rank+'" data-result="'+id+'" style="--i:'+i+'">'+
+      seal(emblem(id),rank)+'<div><b>'+name+'</b><small>'+ranks[rank]+'</small><strong>'+(duplicate?'Bản dư · +160 vàng':'Mới · Đã vào túi')+'</strong></div></article>';
+  }).join('');
+  const fresh=count-draw.bonus/160;
+  panel('rollResult',rollPools[key].label+' · Kết quả ×'+count,header()+
+    '<div class="rollResults'+(count===1?' single':'')+'">'+cells+'</div>'+
+    '<div class="rollFooter"><small>'+fresh+' món mới · +'+num(draw.bonus)+' vàng · Đã dùng '+money(key,draw.cost)+'</small>'+
+    btn('gear','Túi đồ')+btn('returnRoll','Quay tiếp','gold')+'</div>');
 }
 function inventory(shop=false,shown){
   const cards=Object.keys(items).filter(id=>(shop||s.bag[id])&&(tab==='all'||items[id][1]===tab||tab==='new'&&fairMatch(id))).map(id=>catalogItem(id,shop)).join('');
@@ -617,7 +805,7 @@ function inventory(shop=false,shown){
     '<div class="tabs" aria-label="Lọc trang bị">'+Object.keys(labels).map(k=>btn('tab-'+k,labels[k],k===tab?'selected':'')+(k==='new'?filter:'')).join('')+'</div>'+
     '<div class="showroom"><div id="displayCase"></div><div class="catalog"><div class="cards">'+(cards||'<p>Chưa có vật phẩm loại này.</p>')+'</div></div></div>'+
     '<div class="summary"><div id="gearCompare" class="gearCompare" role="status" aria-atomic="true"></div>'+
-    btn('viewStats','Chỉ số','gold')+(shop?btn('gear','Túi đồ'):btn('shop','Tiệm'))+'</div>'+nextRun());
+    (shop?btn('rollShop','Quay đồ'):btn('planArts','Chọn chiêu'))+btn('viewStats','Chỉ số','gold')+(shop?btn('gear','Túi đồ'):btn('shop','Tiệm'))+'</div>'+nextRun());
   $('#tab-'+tab)?.scrollIntoView({block:'nearest',inline:'nearest'});
   const first=$('.cards article')?.dataset.item;
   if(first){
@@ -635,17 +823,19 @@ function previewGear(id){
   $('#preview-'+id)?.setAttribute('aria-pressed','true');
   const {before,after,worn,owned,delta}=compareGear(s,id);
   const changes=Object.entries(delta).filter(([,v])=>v!==0);
-  const statsLine=changes.length?changes.map(([key,n])=>'<span class="'+(n>0?'gain':'loss')+'">'+key+' '+(n>0?'+':'−')+displayN(Math.abs(n))+(key==='Giảm đòn'||key==='Chí mạng'?' điểm %':'')+'</span>').join(''):'<span>Không đổi chỉ số.</span>';
+  const statsLine=changes.length?changes.map(([key,n])=>'<span class="'+(n>0?'gain':'loss')+'">'+key+' '+(n>0?'+':'−')+displayN(Math.abs(n))+(['Giảm đòn','Chí mạng','Hút máu','Hút Ki','ST chí mạng','ST nổ'].includes(key)?' điểm %':'')+'</span>').join(''):'<span>Không đổi chỉ số.</span>';
   const oldPair=festivalPair(before,''),newPair=festivalPair(after,'');
   const affects=items[id][1]==='weapon'||items[id][1]==='skill';
   const pair=affects&&(newPair||oldPair)?'<small>Ải 04 · '+(oldPair&&oldPair.split(' · ')[0]!==newPair.split(' · ')[0]?'Bỏ '+oldPair.split(' · ')[0]+(newPair?' → ':''):'')+newPair+'</small>':'';
   const stateText=worn===id?'Đang dùng':(owned?'So với ':'Chưa sở hữu · so với ')+(worn?items[worn][0]:'ô trống');
   const source=gearChest(id);
-  const weapon=armory[id],info=weapon?(weapon.fair?items[id][3]+'<br>':'')+describeArt(weapon.opening):items[id][3];
-  const sourceText=source?chestKinds[source].name:id in fairArt?'Tiệm · Rương Tinh Tú':items[id][5]?'Tiệm':'Có sẵn';
+  const weapon=armory[id],info=weapon?items[id][3]+'<br>'+describeArt(weapon.opening):items[id][3];
+  const sourceText=(source?chestKinds[source].name:id in fairArt?'Tiệm · Rương Tinh Tú':items[id][5]?'Tiệm':'Có sẵn')+
+    (rollSource[id]?' · Quay '+rollPools[rollSource[id]].label.toLowerCase():'')+
+    bossExtras.map((ids,i)=>ids.includes(id)||bossGifts[i]===id?' · Trùm 0'+(i+1):'').join('');
   $('#gearCompare').scrollTop=0;
   const deltaLine='<div class="gearDeltas">'+statsLine+'</div>';
-  const details='<small>'+info+'</small>';
+  const details='<small>'+info+'</small>'+(itemTier(id)>items[id][2]?'<small>Nội tại · '+traitText(items[id][1],itemTier(id))+'</small>':'');
   $('#gearCompare').innerHTML='<b>'+items[id][0]+' · '+stateText+' · '+sourceText+'</b>'+
     (items[id][1]==='pet'?details+deltaLine:deltaLine+details)+pair;
 }
@@ -659,7 +849,7 @@ function chests(){
       '</h3><p class="chestEarn">'+kind.earn+'</p><p class="chestOdds">'+kind.odds+'</p>'+button+'</section>';
   }).join('');
   const count=s.supplies.shard+s.supplies.tea;
-  panel('chests','Kho báu của Mướp',header()+'<div class="chestGrid">'+all+'</div><div class="chestFooter"><p>Đồ trùng: +160 vàng · Mở rương hồi 1 thể lực, tối đa '+energyMax+'.</p>'+
+  panel('chests','Kho báu của Mướp',header()+'<div class="chestGrid">'+all+'</div><div class="chestFooter"><p>Đồ trùng · 1 bản dư và 160 vàng · Hồi 1 thể lực, tối đa '+energyMax+'.</p>'+
     btn('supplies','Vật phẩm'+(count?' · '+count:''))+'</div>');
 }
 function openChest(key='star'){
@@ -675,11 +865,11 @@ function openChest(key='star'){
   panel('loot',chestKinds[key].name,prize+
     (loot.energy?'<p>Hồi '+loot.energy+' thể lực.</p>':'')+
     '<div class="row">'+btn('chests','Quay lại kho')+(supply?btn('supplies','Vật phẩm','gold'):btn('gear','Trang bị','gold'))+'</div>');
-  receipt(loot.id?(loot.duplicate?{gold:160}:{[loot.id]:1}):{[loot.resource]:loot.amount},true);
+  receipt(loot.id?(loot.duplicate?{[loot.id]:1,gold:160}:{[loot.id]:1}):{[loot.resource]:loot.amount},true);
 }
 function supplies(){
   if(battle)return;
-  const available=Object.keys(items).filter(id=>s.bag[id]>0&&s.bag[id]<5);
+  const available=Object.keys(items).filter(id=>s.bag[id]>0&&s.bag[id]<=forgeCap(id));
   const equip=new Set(Object.values(s.equip));
   available.sort((a,b)=>Number(equip.has(b))-Number(equip.has(a)));
   const choices=available.map(id=>'<option value="'+id+'">'+items[id][0]+' (+'+(s.bag[id]-1)+' → +'+s.bag[id]+')</option>').join('');
@@ -706,10 +896,7 @@ function shopAction(op,id){
   if(!o)return;
   const previous=s.equip[o[1]];
   if(op==='use'&&n)s.equip[o[1]]=id;
-  else if(op==='lv'&&n<5){
-    if(s.gold<n*95)return tell('Chưa đủ vàng');
-    s.gold-=n*95;s.bag[id]++;sound.play('upgrade');
-  }else if(op==='buy'&&!n&&o[4]!==null){
+  else if(op==='buy'&&!n&&o[4]!==null){
     if(s[o[4]]<o[5])return tell('Chưa đủ tiền cho vật phẩm này');
     s[o[4]]-=o[5];grant(id);receipt({[id]:1},true);
   }else return;
@@ -747,7 +934,7 @@ let keepOld=[];
 function showLegacyDeck(){
   const old=s.run.p.deck;
   keepOld=[0,1,2];
-  const rows=old.map((q,i)=>'<button id="keepOld'+i+'" aria-pressed="'+(i<3)+'">'+gearIcon(arts[q.id].pose)+'<span>'+arts[q.id].name+'<small>Cấp '+q.rank+'</small></span></button>').join('');
+  const rows=old.map((q,i)=>'<button id="keepOld'+i+'" aria-pressed="'+(i<3)+'">'+skillGlyph(arts[q.id])+'<span>'+arts[q.id].name+'<small>Cấp '+q.rank+'</small></span></button>').join('');
   panel('legacyDeck','Giữ 3 chiêu trong trận cũ','<p>Bỏ chọn một chiêu để đổi. Cấp chiêu, hồi chiêu và thời gian trận được giữ nguyên.</p><div class="oldSkills">'+rows+'</div>'+btn('continueOld','Tiếp tục với 3 chiêu','gold'));
 }
 function toggleLegacy(i){
@@ -782,41 +969,57 @@ function start(map=s.map,restart=false,keep){
 function resumeFight(intro=false){
   setMode('fight');scene.snap=true;syncPoseHistory(battle);
   cueUntil=-1;$('#combatCue').hidden=true;
+  collectControls();
   if(intro&&s.map===3&&battle.wave===1)cue(festivalPair(battle.p));
   else if(intro)cue(battle.wave===1?'Giữ Đánh để áp sát · Lướt khỏi vùng đỏ':battle.wave===10?islands[s.map].boss:'Đợt '+battle.wave+' · '+islands[s.map].name);
   drawDeck();
 }
 function drawDeck(){
  const p=battle.p;
- const button=(id,iconId,name,key,kind,desc)=>'<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'" title="'+desc+'">'+gearIcon(iconId)+'<small>'+name+'</small><i></i></button>';
+ const button=(id,iconId,name,key,kind,desc)=>'<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'" title="'+desc+'">'+(kind==='artKey'?skillGlyph(iconId):gearIcon(iconId))+'<small>'+name+'</small><i></i></button>';
  let html='';
  for(let i=0;i<Battle.slots;i++){
   const slot=p.deck[i],a=slot&&arts[slot.id];
-  html+=slot?button(i?'cast'+i:'skill',a.pose,(i+1)+' '+a.name.split(' ').at(-1),i+1,'artKey',a.name+' cấp '+slot.rank+' · '+describeArt(slot.id,slot.rank)):'<span class="vacant">'+(i+1)+'</span>';
+  html+=slot?button(i?'cast'+i:'skill',a,(i+1)+' '+skillMarks[a.key][0],i+1,'artKey',a.name+' cấp '+slot.rank+' · '+describeArt(slot.id,slot.rank)):'<span class="vacant">'+(i+1)+'</span>';
  }
  const pet=equippedVisual(p,'pet'),move=battle.pet&&petSkills[pet];
  $('#actions').classList.toggle('threeOnly',!move);
  if(move)html+=button('petSkill',pet,'Pet','Q','petKey',items[pet][0]+' · '+move[0]+' · Q · '+move[1]+' giây');
- html+=button('guard','guard','Đỡ','L','','Đỡ · L')+button('dash','dash','Lướt','Space','','Lướt · Space')+button('attack',equippedVisual(p,'weapon'),'Đánh','J','','Đánh · J');
+ html+=button('dash','dash','Lướt','Space','','Lướt · Space')+button('attack',equippedVisual(p,'weapon'),'Đánh','J','','Đánh · J');
  $('#actions').innerHTML=html;
 }
-let replaceCard=-1;
-function chooseSlot(i){
- replaceCard=i;
- const card=battle.choices[i];
- const options=battle.p.deck.map((q,n)=>btn('swap'+n,(n+1)+' · '+arts[q.id].name+' '+q.rank)).join('');
- panel('choice','Thay bằng '+card.name,'<p>Chọn ô cần đổi. Kỹ năng cũ trong ô sẽ mất.</p><div class="slotGrid">'+options+'</div>'+btn('keepDeck','Quay lại'),false);
+let artPlan=null;
+function planArts(){
+  artPlan=kit.mainArts.slice();
+  const rows=artPlan.map((id,i)=>{
+    const options=i?'<select id="artPlan'+i+'" aria-label="Kỹ năng '+(i+1)+'">'+techniques.filter(a=>a.key!==artPlan[0]).map(a=>'<option value="'+a.key+'"'+(a.key===id?' selected':'')+'>'+a.name+'</option>').join('')+'</select>':'<b id="openingName">'+arts[id].name+'</b>';
+    return '<article class="artPlan"><div id="planPic'+i+'"></div><small>'+(i?'Chiêu '+(i+1):'1 · Theo vũ khí')+'</small>'+options+'<p id="planInfo'+i+'"></p></article>';
+  }).join('');
+  panel('artPlanner','Chọn chiêu','<div class="planList">'+rows+'</div><div class="planBar"><span>'+(s.run?'Áp dụng cho trận mới.':'Ba chiêu dùng ngay khi vào trận.')+'</span>'+btn('planReset','Mặc định')+btn('planSave','Lưu bộ chiêu','gold')+'</div>');
+  previewArts();
 }
-function confirmSlot(n){
- const c=battle.choices[replaceCard];
- panel('choice','Đổi ô '+(n+1)+'?','<p>'+arts[battle.p.deck[n].id].name+' → '+c.name+'</p><p>'+c.desc+'</p><div class="row">'+btn('keepDeck','Hủy')+btn('accept'+n,'Xác nhận đổi','gold')+'</div>',false);
+function previewArts(){
+  artPlan.forEach((id,i)=>{
+    if(i)$('#artPlan'+i).value=id;
+    $('#planPic'+i).innerHTML=cardIcon(arts[id]);
+    $('#planInfo'+i).textContent=describeArt(id);
+  });
+}
+function savePlan(){
+  if(mode!=='artPlanner'||!artPlan||artPlan[0]!==kit.opening||new Set(artPlan).size!==3)return;
+  s.mainArts=artPlan.slice(1);kit=stats(s);save();inventory();tell(s.run?'Đã lưu cho trận mới.':'Đã lưu bộ chiêu.');
 }
 function cardIcon(a){
- const paths=['M5 24L15 34L40 9','M10 6L38 24L10 42Z','M24 5L43 24L24 43L5 24Z','M12 36L24 8L36 36Z','M6 24H42M24 6V42','M9 12L39 36M39 12L9 36','M7 8Q40 12 40 40Q16 38 7 8'];
- return seal(a.pose,a.index%4).replace('</svg>','<path transform="translate(26 26) scale(.4)" fill="#113039" stroke="#fff3c9" stroke-width="5" d="'+paths[Math.floor(a.index/7)%7]+'"/></svg>');
+  return seal(a.pose,a.index%4,skillGlyph(a));
 }
 function pause(){
   if(!battle||battle.state!=='fight')return;
+  if(battle.collecting){
+    checkpoint();
+    panel('pauseMenu','Đã thắng · Nhặt đồ', '<p>Còn '+lootSeconds(battle)+' giây · '+battle.ground.length+' cụm trên đất. Thời gian nhặt đang dừng.</p>'+
+      pickupLog()+'<div class="row">'+btn('resume','Nhặt tiếp','gold')+btn('settings','Cài đặt')+btn('exit','Lưu và về sảnh')+'</div>',false);
+    return;
+  }
   if(battle.training){
     panel('pauseMenu','Phòng tập',resultStats()+'<p>Trận chính và thể lực được giữ nguyên.</p><div class="row">'+btn('resume','Tiếp tục','gold')+btn('runStats','Chỉ số')+btn('resetPause','Đặt lại')+btn('leaveRange','Về sảnh')+'</div>',false);return;
   }
@@ -824,57 +1027,140 @@ function pause(){
   const b=battle,p=b.p,pet=equippedVisual(p,'pet');
   panel('pauseMenu',trial?'Tạm dừng · Túi thử':'Tạm dừng','<h3>'+islands[s.map].name+' · '+clock(b.time)+' / 10:00</h3><p>'+clock(b.time)+' · '+b.kills+' quái · Công '+p.atk+' · Giảm đòn '+Math.round(p.def*100)+'%</p>'+
   '<p>'+(items[equippedVisual(p,'weapon')]?.[0]||'')+' · '+(items[pet]?items[pet][0]+' · '+petLabel(pet)+(petSkills[pet]?' · Q':''):'Chưa chọn pet')+'</p><div class="loadout">'+p.deck.map((q,i)=>'<p><b>'+(i+1)+' · '+arts[q.id].name+' '+q.rank+'</b> '+describeArt(q.id,q.rank)+'</p>').join('')+'</div>'+
+  (b.upgrades.length?'<p class="runBoosts">Đã nâng trong trận · '+b.upgrades.join(' · ')+'</p>':'')+
   btn('resume','Tiếp tục','gold')+'<div class="row">'+btn('runStats','Chỉ số')+btn('settings','Cài đặt')+btn('help','Cách chơi')+btn('exit','Về sảnh')+'</div><p>Về sảnh sẽ lưu trận. Tiếp tục không tốn thể lực.</p>'+btn('abandon','Kết thúc lượt'),false);
 
 }
-function bonus(w){return money('gold',35+w*8)+money('gem',w===10?25:4)+(w%3===0||w===10?money('ruby',w===10?10:3):'')+(w%5===0?money('chest',1):'')+(w===10?'<span class="coin bossChestTag" aria-label="'+chestKinds[bossChest(s.map)].name+'">'+chestIcon(bossChest(s.map))+'1</span>':'')}
 function choice(){
   sound.play('choice');
-  const cards=battle.choices.map((e,i)=>'<button data-pick="'+i+'" class="rank'+e.rarity+'">'+(arts[e.key]?cardIcon(arts[e.key]):seal(sigils[e.key]||emblem(e.key),e.rarity))+'<small>'+e.kind+' · '+(synergy(e.key)||ranks[e.rarity])+'</small><b>'+e.name+'</b><span>'+e.desc+'</span><strong>Chọn '+(i+1)+'</strong></button>').join('');
-  panel('choice','Cấp '+battle.level,'<p>'+(battle.pending>1?'Còn '+battle.pending+' lượt chọn. ':'')+'Chọn một kỹ năng cho Mướp.</p><div id="draft">'+cards+'</div>',false);
+  const cards=battle.choices.map((e,i)=>{
+    const art=e.type==='art'||e.type==='tune';
+    const kind=art?'Chiêu '+(e.slot+1):e.type==='pet'?'Pet':slots[e.slot]||'Trang bị';
+    const icon=art?cardIcon(arts[e.id]):seal(emblem(e.id),e.rarity);
+    const pair=art?synergy(e.id):'';
+    return '<button data-pick="'+i+'" class="rank'+e.rarity+'">'+icon+'<small>'+kind+' · '+(art?'Cấp ':'Tăng +')+e.rank+'</small><b>'+e.name+'</b><span>'+e.desc+(pair?'<em class="pairHint">'+pair+'</em>':'')+'</span><strong>Chọn '+(i+1)+'</strong></button>';
+  }).join('');
+  panel('choice','Cấp '+(battle.level-battle.pending+1),'<p>'+(battle.pending>1?'Còn '+battle.pending+' lượt. ':'')+'Chọn 1 nâng cấp cho trận này.</p><div id="draft">'+cards+'</div>',false);
 }
-function pick(i,replace){
+function pick(i){
   if(mode!=='choice')return;
   const c=battle.choices[i];
-  if(c?.replace&&replace===undefined){chooseSlot(i);return}
-  if(!battle.pick(i,replace))return;
-  replaceCard=-1;
+  if(!battle.pick(i))return;
   sound.play('upgrade');
   if(battle.state==='won'){cleared(10);return}
   checkpoint();
   if(battle.state==='choice')choice();
-  else{resumeFight();cue(c.name+' · Cấp '+battle.level)}
+  else{resumeFight();cue(c.name+' · '+(c.type==='art'?'Cấp ':'+')+c.rank)}
+}
+// Victory already belongs to the player. Only picked rewards enter the wallet.
+// The bonus is drawn once per kill, then serialized as an ID, never rerolled.
+const lootLimit=30*60;
+const bossGifts=['fox','fire','crown','fairFan'];
+const bossExtras=[
+  ['fairBow','fairSpear','fairBrush','fairBun','fairUmbrella','fairSaber'],
+  ['fairDuals','fairClaw','fairMaul','fairAxe','fairPotcrab','fairBuckler'],
+  ['fairCrystal','fairSeal','fairOtter','fairCrossbow','fairWhip','fairMoth'],
+  ['fairBamboo','fairBook','fairLute','fairLamp','fairPhoenix','fairKoi']
+];
+function lootSeconds(b){return Math.max(0,Math.ceil((lootLimit-b.lootTicks)/60))}
+function scatterBossLoot(pack){
+  const b=battle,center=freeSpot(dropSpot(b.bossFallen)),map=b.map;
+  const main={[bossChest(map)]:1,[bossGifts[map]]:1};
+  const extra=bossExtras[map][Math.floor(b.rand()*bossExtras[map].length)];
+  const gold=125+map*40;
+  const parts=[{gold},{gem:pack.gem},{star:1},{gold},{[extra]:1},{gold},{ruby:pack.ruby},{shard:1},{gold},{tea:1}];
+  b.bossTotal=parts.length+1;b.bossTaken=0;
+  const origin=b.bossFallen||center;
+  const points=[center,...(b.ground||[])];
+  dropLoot(main,center,'boss',origin);
+  const pivot=Math.atan2(b.p.x-center.x,b.p.z-center.z);
+  for(let i=0;i<parts.length;i++){
+    // Search adjacent spokes if the rim of the arena or a narrow path clips
+    // the ring. Never stack the main chest on the player or a satellite.
+    let best,score=-1;
+    for(let j=0;j<72;j++){
+      const angle=pivot+(i+.5)*Math.PI*2/parts.length+j*2.4;
+      const r=j<10?4.4:j<26?2.8:j<44?5.8:7.65;
+      const q=WorldRoute.trim(b,center,{x:center.x+r*Math.sin(angle),z:center.z+r*Math.cos(angle)},.6);
+      if(Math.hypot(q.x-b.p.x,q.z-b.p.z)<=1.85)continue;
+      const d=Math.min(...points.map(pt=>Math.hypot(pt.x-q.x,pt.z-q.z)));
+      if(d>score){score=d;best=q}
+      if(score>=2.45)break;
+    }
+    best??=freeSpot(dropSpot());points.push(best);dropLoot(parts[i],best,'spoils',origin,i+1);
+  }
 }
 function cleared(w){
   if(battle.training||w<=(battle.paidThrough||0))return;
-  const pack=awardFor(w,battle.paidEarly===w);
-  battle.paidThrough=w;grantCoins(pack);
+  const b=battle,pack=awardFor(w,b.paidEarly===w);
+  // Older saves already paid these waves. Newly marked waves have dropped
+  // their rewards, which remain on the ground until physical contact.
+  b.paidThrough=w;
   if(w<10){
-    dropLoot(pack,battle.p);
-    cue(battle.wave===10?'Trùm xuất hiện':'Đợt '+battle.wave);
-    sound.scene(battle.wave===10?4:s.map===3?5:s.map+1,battle.map);
+    const at=b.lastFallen?.wave===w?b.lastFallen:null;
+    dropLoot(pack,at);
+    cue(b.wave===10?'Trùm xuất hiện':'Đợt '+b.wave+' · Nhặt đồ ở chấm vàng');
+    sound.scene(b.wave===10?4:s.map===3?5:s.map+1,b.map);
     checkpoint();return;
   }
+  scatterBossLoot(pack);
+  // Record victory once here, even if the player saves and returns to collect.
+  b.collecting=true;b.state='fight';b.lootTicks=0;
+  b.dark=false;b.rally=false;b.sweep=null;b.hotLines=[];
+  b.fields=[];b.shots=[];b.enemies=[];b.effects=[];delete b.decoy;
+  b.p.dashing=false;b.p.dashTime=0;b.p.vx=b.p.vz=0;
+  b.p.motion?.trail?.splice(0);
   issuePrize();
-  pack[grantBossChest(s.map)]=1;
-  if(battle.newPrize)pack[battle.variant]=1;
-  if(s.map===3){
-    if(!s.wins[3])pack.festival=1;
-    tally(pack);festivalWin();receipt(pack,true);return;
-  }
-  const id=['fox','fire','crown'][s.map],duplicate=!!s.bag[id],msg=grant(id);
-  if(duplicate)pack.gold+=160;else pack[id]=1;
-  tally(pack);
-  s.wins[s.map]++;s.run=null;recover(2);save();sound.play('win');
-  panel('won',s.wins.slice(0,3).every(Boolean)?'Hộ vệ Tam Giới':'Chiến thắng!', '<div class="winsign">'+icon('lotus')+'</div><h3>'+islands[s.map].name+' · '+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bonus(w)+'</div><p>'+ (s.wins.slice(0,3).every(Boolean)?'Ba cánh cổng đã an toàn. Mướp cùng dân làng mở tiệc mừng!':'Mướp đã giải phóng hòn đảo. Những cánh cổng khác vẫn đang chờ.')+'</p>'+pickupLog()+resultStats()+item(id,'')+'<p>'+msg+' · Hồi 2 thể lực (tối đa 20)</p><div class="row">'+btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map))+btn('advance','Ải kế '+cost((s.map+1)%islands.length),'gold')+'</div>',false);
-  receipt(pack,true);
+  if(b.newPrize)tally({[b.variant]:1});
+  if(b.map===3&&!s.wins[3]){b.firstFestival=true;tally({festival:1})}
+  s.wins[b.map]++;recover(2);checkpoint();
+  if(mode!=='fight')resumeFight();else collectControls();
+  sound.play('win');hud();
+}
+// The last Attack press can end on the newly visible Finish button. A
+// synthesized click from that release must never dismiss the loot timer.
+let lootPress=null;
+$('#finishLoot').addEventListener('pointerdown',()=>{lootPress=battle});
+function collectControls(){
+  lootPress=null;
+  const active=!!battle?.collecting;
+  $('#hud').classList.toggle('collecting',active);
+  $('#finishLoot').hidden=!active;
+}
+function askFinish(){
+  if(mode!=='fight'||!battle?.collecting)return;
+  checkpoint();
+  panel('leaveLoot','Rời bản đồ?', '<p>Chiến thắng đã lưu. Bạn sẽ bỏ lại '+battle.ground.length+
+    ' phần đồ trên đất'+(battle.bossLoot?'':', gồm cả rương của trùm')+'.</p><div class="row">'+
+    btn('resume','Nhặt tiếp','gold')+btn('leaveLoot','Bỏ lại và về')+'</div>',false);
+}
+function finishVictory(received){
+  if(!battle?.collecting||(!received&&mode!=='leaveLoot'&&battle.lootTicks<lootLimit))return;
+  battle.collecting=false;battle.state='won';collectControls();s.run=null;save();
+  const id=bossGifts[battle.map];
+  if(battle.map===3)festivalWin();
+  else panel('won',s.wins.slice(0,3).every(Boolean)?'Hộ vệ Tam Giới':'Chiến thắng!', '<div class="winsign">'+icon('lotus')+'</div><h3>'+islands[s.map].name+' · '+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bossSummary()+'</div><p>'+ (s.wins.slice(0,3).every(Boolean)?'Ba cánh cổng đã an toàn. Mướp cùng dân làng mở tiệc mừng!':'Mướp đã giải phóng hòn đảo. Những cánh cổng khác vẫn đang chờ.')+'</p>'+pickupLog()+resultStats()+(battle.bossLoot?item(id,'')+'<p>'+battle.bossLootMessage+'</p>':'')+'<p>Hồi 2 thể lực (tối đa '+energyMax+')</p><div class="row">'+btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map))+btn('advance','Ải kế '+cost((s.map+1)%islands.length),'gold')+'</div>',false);
+  if(received)receipt(received,true);
+}
+function bossSummary(){
+  const b=battle;
+  return '<span class="lootScore">'+(b.lootTicks>=lootLimit&&b.ground.length?'Hết 30 giây · ':'')+'Nhặt '+b.bossTaken+'/'+b.bossTotal+' cụm của trùm · '+(b.bossLoot?'Đã nhặt rương chính':'Bỏ lại rương chính')+'</span>';
 }
 function lost(){
   sound.play('lose');
-  panel('lost',battle.timedOut?'Hết giờ · 10:00':'Mướp cần nghỉ sức','<h3>Đợt '+battle.wave+' · '+battle.kills+' quái · '+clock(battle.time)+'</h3>'+pickupLog()+resultStats()+'<p>Canh vùng đỏ sắp khép lại để lướt hoặc đỡ đòn.</p>'+
+  panel('lost',battle.timedOut?'Hết giờ · 10:00':'Mướp cần nghỉ sức','<h3>Đợt '+battle.wave+' · '+battle.kills+' quái · '+clock(battle.time)+'</h3>'+pickupLog()+resultStats()+'<p>Canh vùng đỏ sắp khép lại để lướt ra ngoài.</p>'+
     (battle.usedRevive?'':btn('revive','Hồi sinh miễn phí ×1','gold'))+'<div class="row">'+btn('retry','Chơi lại '+cost(s.map))+btn('exit','Về sảnh')+'</div>',false);
 }
 function back(){
+  if(mode==='leaveLoot'){resumeFight();return true}
+  if(mode==='forgeConfirm'){forgeRoom(forging.id);return true}
+  if(mode==='forgeRoom'){
+    const f=forging;forging=null;inventory(false,f.id);
+    $('.catalog').scrollTop=f.scroll;$('#forge-'+f.id)?.focus({preventScroll:true});return true;
+  }
+  if(mode==='rollInfo'||mode==='rollResult'){rollShop();return true}
+  if(mode==='rollShop'){inventory(true);return true}
+  if(mode==='artPlanner'){artPlan=null;inventory();return true}
   if(mode==='purchaseFit'){renderStats();return true}
   if(mode==='statSheet'){exitStats();return true}
   if(mode==='home')return false;
@@ -889,13 +1175,24 @@ function back(){
 }
 function action(id){
   if(!id)return;
-  if(mode==='choice'){
-    if(id==='keepDeck'){replaceCard=-1;choice()}
-    if(id.startsWith('swap'))confirmSlot(+id.at(-1));
-    if(id.startsWith('accept'))pick(replaceCard,+id.at(-1));
-    return;
+  if(mode==='choice')return;
+  if(id==='finishLoot')return askFinish();
+  if(id==='leaveLoot')return finishVictory();
+  if(id==='planArts'){planArts();return}
+  if(mode==='artPlanner'){
+    if(id==='planSave')return savePlan();
+    if(id==='planReset'){artPlan=equippedArts({...s,mainArts:[]},kit.opening);previewArts();return}
   }
   sound.unlock();sound.play('click');
+  if(forgeAction(id))return;
+  if(id.startsWith('forge-')&&mode==='gear')return forgeRoom(id.slice(6));
+  if(id==='rollShop'&&mode==='shop')return rollShop();
+  if(id==='returnShop'&&mode==='rollShop')return inventory(true);
+  if(id==='returnRoll'&&(mode==='rollResult'||mode==='rollInfo'))return rollShop();
+  if(id.startsWith('info-'))return rollInfo(id.slice(5));
+  if(id.startsWith('draw-')){
+    const [,key,n]=id.split('-');return doRoll(key,Number(n));
+  }
   if(mode==='legacyDeck'&&id.startsWith('keepOld'))return toggleLegacy(+id.slice(7));
   if(id==='continueOld'&&mode==='legacyDeck'&&keepOld.length===Battle.slots)return start(s.map,false,keepOld.slice().sort((a,b)=>a-b));
   if(fitAction(id))return;
@@ -928,6 +1225,10 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b){const row=e.target.closest('.cards article');if(row){previewGear(row.dataset.item);sound.play('click')}return}
   if(!b||b.disabled||b.dataset.hold)return;
+  if(b.id==='finishLoot'&&e.detail>0){
+    if(!battle?.collecting||lootPress!==battle)return;
+    lootPress=null;
+  }
   if(b.dataset.pick!==undefined)pick(+b.dataset.pick);
   else action(b.dataset.action||b.id);
 });

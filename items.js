@@ -1,9 +1,9 @@
 'use strict';
 const slots={weapon:'Vũ khí',armor:'Áo giáp',pet:'Thú cưng',skill:'Kỹ năng'};
-const ranks=['Thường','Hiếm','Sử thi','Huyền thoại'];
+const ranks=['Thường','Hiếm','Sử thi','Huyền thoại','Thần thoại'];
 const roles=[
   ['Kiếm khách','blade','Cân bằng công và thủ',{}],
-  ['Hộ pháp','guard','+75 HP, +8% đỡ đòn, −4 công',{hp:75,def:.08,atk:-4}],
+  ['Hộ pháp','guard','+75 HP, +8% giảm sát thương, −4 công',{hp:75,def:.08,atk:-4}],
   ['Thuật sư','storm','+45 Ki, +5 công, −40 HP',{ki:45,atk:5,hp:-40}]
 ];
 const items={
@@ -39,12 +39,12 @@ const collections=[
  ['Đom Đóm',{ki:30},{speed:.6,atk:6}],
  ['Đèn Giấy',{speed:.5},{atk:9,hp:24}]
 ];
-const setHints=['Đánh nhanh 15%','Đỡ chuẩn phản 160%','Đòn ba đặt bẫy','Nổ Trăng thêm 100%'];
+const setHints=['Đánh nhanh 15%','Lướt né trúng nhịp phản 160%','Đòn ba đặt bẫy','Nổ Trăng thêm 100%'];
 const setOf={},pic={};
 function displayN(v){return String(Math.round(v*100)/100).replace('.',',')}
 function statText(obj){
- const label={hp:'HP',ki:'Ki',atk:'công',def:'thủ',crit:'chí mạng',speed:'m/s'};
- return Object.entries(obj).map(([k,v])=>(v>0?'+':'')+displayN(k==='def'?v*100:v)+(['crit','def'].includes(k)?'%':'')+' '+label[k]).join(' · ');
+ const label={hp:'HP',ki:'Ki',atk:'công',def:'thủ',crit:'chí mạng',speed:'m/s',lifeSteal:'hút máu',kiSteal:'hút Ki',critDamage:'ST chí mạng',blast:'ST nổ',armorPoints:'giáp',penetration:'xuyên giáp'};
+ return Object.entries(obj).map(([k,v])=>(v>0?'+':'')+displayN(k==='def'?v*100:v)+(['crit','def','lifeSteal','kiSteal','critDamage','blast'].includes(k)?'%':'')+' '+label[k]).join(' · ');
 }
 const makePaths={
  pants:'M11 5H37L40 42H27L24 21L21 42H8Z',glove:'M14 41L5 23Q4 16 10 18L14 21V9Q17 4 20 9V6Q23 1 26 6V8Q31 4 32 10V13Q38 8 38 16L34 41Z',
@@ -156,7 +156,7 @@ const fairArms=[
   ["fairScythe","Liềm Tím Hoàng Hôn","Liềm","scythe","hammer","crescent",4.1,540,160,{"atk":4},"Lưỡi liềm quét nửa vòng. Hạ lính bằng đòn thường hồi 5 HP, tối đa một lần mỗi 2 giây.","#8c59dd"],
   ["fairClaw","Vuốt Hổ Lửa","Quyền trảo","claw","blade","roar",2.35,250,79,{"crit":8},"Mỗi đòn trúng tích một vuốt. Đủ 5 vuốt, đòn kế tiếp xé giáp trong 3 giây.","#d14220"],
   ["fairBook","Sách Sao Đêm","Sách phép","book","staff","orbit",7,520,128,{"ki":20},"Mỗi 3 đòn trúng tạo một sao hộ thân trong 4 giây. Sao vỡ khi chạm địch và gây 95% công.","#2854b9"],
-  ["fairUmbrella","Ô Đào Đỏ","Ô giấy","umbrella","hammer","mirror",3.7,470,125,{"def":0.04},"Xoay ô đánh quanh thân. Đỡ đúng lúc hất ngược một viên đạn về phía địch. Hồi sau 3 giây.","#ee4845"],
+  ["fairUmbrella","Ô Đào Đỏ","Ô giấy","umbrella","hammer","mirror",3.7,470,125,{"def":0.04},"Xoay ô đánh quanh thân. Lướt xuyên đạn để hất ngược một viên đạn về phía địch. Hồi sau 3 giây.","#ee4845"],
   ["fairLute","Đàn Trăng Rằm","Đàn nguyệt","lute","staff","echo",6.2,490,113,{"ki":14,"hp":10},"Nốt thứ ba vang lại sau 0,6 giây tại nơi trúng, gây 75% công trong vòng 2,5 m.","#ed8045"],
   ["fairBamboo","Pháo Hội Xuân","Pháo trúc","bamboo","staff","mine",8.4,730,196,{"atk":5},"Đạn nổ trong vòng 2 m. Địch ngoài tâm vụ nổ nhận 55% sát thương, không trúng hai lần.","#56a860"],
   ["fairAxe","Rìu Song Nguyệt","Rìu","axe","hammer","execute",3.85,600,168,{"hp":18,"atk":2},"Đòn ba xoay đủ vòng. Lưỡi rìu gây thêm 35% sát thương lên địch dưới 35% HP.","#91a5bd"],
@@ -191,6 +191,46 @@ for(const [i,[id,name,job,m,cd,note,base,tint]] of TamGioi.fairPets.entries()){
   const tier=[1,2,1,2,3,1,1,3,3,1,2,1,2,2,3,1,3,2,1,3][i];
   items[id]=[name,'pet',tier,job+' · '+statText(m)+' · '+(id==='fairPhoenix'?'Một lần mỗi trận':'Hồi '+cd+' giây')+'. '+note,fairMoney[tier-1],[245,32,15][tier-1],m,base];
   gearTone[id]=['#ffe795',tint];fairArt[id]=60+i;
+}
+// Additional combat attributes use the same item IDs in the bag, preview and battle.
+const weaponPerks={
+  sword:{crit:5,critDamage:10},twin:{lifeSteal:4,crit:4},hammer:{blast:35,penetration:4},
+  staff:{kiSteal:5,blast:15},spear:{penetration:12},bow:{crit:7,critDamage:12},fan:{kiSteal:5,crit:3},
+  disc:{critDamage:22},buckler:{armorPoints:14},whip:{lifeSteal:5},lamp:{kiSteal:6},
+  saber:{crit:7,penetration:7},duals:{lifeSteal:5,critDamage:10},maul:{blast:55},crossbow:{penetration:11,crit:4},
+  crystal:{kiSteal:4,penetration:6},scythe:{lifeSteal:6},claw:{lifeSteal:4,penetration:7},book:{kiSteal:6},
+  umbrella:{armorPoints:9,lifeSteal:3},lute:{kiSteal:5,critDamage:15},bamboo:{blast:65},axe:{penetration:9,blast:30},brush:{kiSteal:4,crit:6}
+};
+const outfitPerks={armor:'armorPoints',pants:'armorPoints',glove:'penetration',boot:'kiSteal',ring:'critDamage',helm:'critDamage',neck:'lifeSteal',cape:'kiSteal',belt:'armorPoints',charm:'blast'};
+function weaponForm(id,style=armory[id]){
+  return id==='blade'||id==='tideblade'?'sword':style?.family||'sword';
+}
+TamGioi.catalog=items;
+TamGioi.weaponForm=weaponForm;
+for(const [id,row] of Object.entries(items)){
+  const slot=row[1],rank=row[2],attr=outfitPerks[slot];
+  let more;
+  if(slot==='weapon')more=weaponPerks[weaponForm(id)];
+  else if(attr){
+    const amount={armorPoints:(slot==='armor'?6:3)+rank*2,penetration:3+rank*2,kiSteal:1+Math.floor(rank/2),lifeSteal:2+rank,critDamage:7+rank*4,blast:20+rank*10};
+    more={[attr]:amount[attr]};
+  }else if(slot==='skill')more=({fire:{blast:25},storm:{penetration:4},ice:{armorPoints:5}})[row[7]||id];
+  else if(slot==='pet'&&['fairPinkbat','fairBee','fairPotcrab','crab','turtle','fairPanda'].includes(id))
+    more=id==='fairPinkbat'?{lifeSteal:2}:id==='fairBee'?{kiSteal:2}:id==='crab'||id==='fairPotcrab'?{penetration:4}:{armorPoints:5};
+  if(!more)continue;
+  row[6]={...row[6]};
+  for(const [k,v] of Object.entries(more))row[6][k]=(row[6][k]||0)+v;
+  row[3]+=' · '+statText(more);
+}
+// Slot 1 follows the equipped weapon. Slots 2 and 3 are fixed before the run.
+function equippedArts(profile,first){
+  const list=[first],saved=Array.isArray(profile.mainArts)?profile.mainArts:[];
+  const seal=profile.equip?.skill,magic=items[seal]?.[7]||seal;
+  for(const id of [...saved,magic,'moon','mirror','storm']){
+    if(typeof id==='string'&&Object.hasOwn(arts,id)&&!list.includes(id))list.push(id);
+    if(list.length===3)break;
+  }
+  return list;
 }
 function petLabel(id){
   const move=petSkills[id];
@@ -235,8 +275,81 @@ function emblem(id){return id in classicArt||id in fairArt||art[id]?id:pic[id]||
 function equippedVisual(p,slot){
   return p.kitIds?.[slot]||p.gearIds?.[slot]||(slot==='pet'&&p.petId)||p[slot];
 }
+// The old bag value stays 1 + forge level. Extra copies and promotions are
+// optional ledgers, so reading a legacy profile never fabricates duplicates.
+const topTier=4;
+function itemTier(id,profile=s){
+  const base=items[id][2];
+  return Math.min(topTier,base+chestNumber(profile.promoted?.[id]));
+}
+function spareCount(id,profile=s){return chestNumber(profile.spares?.[id])}
+function forgeCap(id,profile=s){return 4+2*itemTier(id,profile)}
+function forgeCost(id,profile=s){return 95*(profile.bag[id]||1)}
+function forgeStats(slot,n){
+  if(slot==='weapon')return {atk:n+Math.min(4,n)};
+  if(slot==='skill')return {ki:2*n+3*Math.min(4,n)};
+  return {hp:3*n+Math.min(4,n)*(slot==='armor'?12:slot==='pet'?7:5)};
+}
+function rankStats(slot,n){
+  if(slot==='weapon')return {atk:3*n};
+  if(slot==='skill')return {ki:7*n};
+  if(slot==='pet')return {hp:10*n,atk:n};
+  if(slot==='glove'||slot==='ring'||slot==='charm')return {atk:n,hp:4*n};
+  return {hp:10*n,armorPoints:n};
+}
+// Advancing a tier awakens (or strengthens) one passive. Gold never changes it.
+const hiddenTraits={
+  weapon:['Nhịp thứ tư',v=>'Mỗi 4 lần đánh thường trúng, cộng '+v*25+'% công lên mục tiêu. Hồi 1 giây.'],
+  armor:['Vảy ngọc',v=>'Mất máu khi còn dưới 65% HP tạo khiên '+v*10+' điểm trong 4 giây. Hồi 14 giây.'],
+  pants:['Bền chí',v=>'Khi dưới 40% HP, giảm thêm '+v*4+'% sát thương nhận.'],
+  glove:['Truy kích',v=>'Đánh thường vào địch dưới 30% HP gây thêm '+v*5+'% sát thương.'],
+  boot:['Gió về',v=>'Mỗi lần lướt hồi '+v*2+' Ki.'],
+  ring:['Tiên phong',v=>'Đánh thường vào địch trên 75% HP gây thêm '+v*4+'% sát thương.'],
+  helm:['Dư ảnh',v=>'Lướt qua đòn tấn công tạo khiên '+v*7+' điểm trong 3 giây.'],
+  neck:['Lộc xuân',v=>'Hạ địch hồi thêm '+v*3+' HP. Hồi 4 giây.'],
+  cape:['Tàng phong',v=>'Trong 2 giây sau khi lướt, giảm '+v*3+'% sát thương nhận.'],
+  belt:['Vững dạ',v=>'Qua mỗi đợt hồi thêm '+v*6+' HP.'],
+  charm:['Phá thành',v=>'Mướp gây thêm '+v*3+'% sát thương lên kẻ địch có giáp.'],
+  skill:['Quy nguyên',v=>'Thi triển chiêu hồi lại '+v*2+' Ki, luôn tốn ít nhất 1 Ki. Hồi 4 giây.'],
+  pet:['Cùng bước',v=>'Cứ 12 giây, nếu pet ở trong 5 m, hồi '+v*4+' HP.']
+};
+function traitText(slot,tier){
+  const spec=hiddenTraits[slot];return spec[0]+' · '+spec[1](tier);
+}
+function storeGear(changes){
+  if(!writable)return false;
+  const next={...s,...changes};
+  try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{return false}
+  Object.assign(s,changes);return true;
+}
+function forgeItem(id,pay='gold'){
+  if(!Object.hasOwn(items,id)||!['gold','shard'].includes(pay))return false;
+  const lv=chestNumber(s.bag[id]);
+  if(!lv||lv>forgeCap(id))return false;
+  const cost=forgeCost(id),shard=pay==='shard';
+  if(shard?!chestNumber(s.supplies.shard):chestNumber(s.gold)<cost)return false;
+  const charge=shard?{supplies:{...s.supplies,shard:s.supplies.shard-1}}:{gold:s.gold-cost};
+  return storeGear({...charge,bag:{...s.bag,[id]:lv+1}});
+}
+function fuseItem(id,expectedTier){
+  if(!Object.hasOwn(items,id)||!chestNumber(s.bag[id])||spareCount(id)<2)return false;
+  const t=itemTier(id);if(t===topTier||t!==expectedTier)return false;
+  return storeGear({spares:{...s.spares,[id]:spareCount(id)-2},
+    promoted:{...s.promoted,[id]:t+1-items[id][2]}});
+}
+function sparePrice(id){
+  const row=items[id];
+  if(!Object.hasOwn(items,id)||!chestNumber(s.bag[id])||itemTier(id)===topTier||row[4]===null)return null;
+  const n=2-spareCount(id);if(n<=0)return null;
+  return {key:row[4],n,cost:n*(row[5]||180)};
+}
+function buySpares(id,amount){
+  const offer=sparePrice(id);
+  if(!offer||amount!==offer.n||chestNumber(s[offer.key])<offer.cost)return false;
+  return storeGear({[offer.key]:s[offer.key]-offer.cost,spares:{...s.spares,[id]:2}});
+}
 function stats(s){
-  const out={skin:s.skin,hp:240,atk:30,ki:100,def:0,crit:0,speed:6,pet:null};
+  const out={skin:s.skin,hp:240,atk:30,ki:100,def:0,crit:0,speed:6,pet:null,lifeSteal:0,kiSteal:0,penetration:0,armorPoints:0,critDamage:150,blast:0};
   const add=o=>{for(const [k,v] of Object.entries(o))out[k]+=v};
   add(roles[s.role][3]);
   for(const [k,id] of Object.entries(s.equip)){
@@ -244,12 +357,13 @@ function stats(s){
     const record=items[id];
     add(record[6]);out[k]=record[7]||id;
     if(record[7])(out.gearIds||={})[k]=id;
-    const n=Math.min(4,Math.max(0,(s.bag[id]|0)-1));
-    if(k==='weapon')out.atk+=2*n;
-    if(k==='armor')out.hp+=15*n;
-    if(k==='skill')out.ki+=5*n;
-    if(k!=='armor'&&fairSlots.includes(k))out.hp+=n*8;
-    if(k==='pet')out.hp+=10*n;
+    const n=Math.min(forgeCap(id,s),Math.max(0,(s.bag[id]|0)-1));
+    const tier=itemTier(id,s),up=tier-record[2];
+    if(n)add(forgeStats(k,n));
+    if(up){
+      add(rankStats(k,up));
+      (out.awake??={})[k]=tier;
+    }
   }
   const count=setCounts(s.equip);
   count.forEach((n,i)=>{if(n>=2)add(collections[i][1]);if(n>=4)add(collections[i][2])});
@@ -258,10 +372,11 @@ function stats(s){
   if(out.skill==='ice')out.hp+=12;
   out.set4=count.findIndex(n=>n>=4);
   out.setMask=count.reduce((bits,n,i)=>n>=4?bits|(1<<i):bits,0);
-  out.crit=Math.min(55,out.crit);
+  for(const [k,cap] of Object.entries(TamGioi.limits))out[k]=Math.min(cap,out[k]);
   out.kitIds={...s.equip};delete out.kitIds.aid;
   out.style=armory[s.equip.weapon]||armory.blade;
   out.opening=out.skill=out.style.opening;
+  out.mainArts=equippedArts(s,out.opening);
   out.petId=s.equip.pet||null;
   out.speed=Math.round(out.speed*100)/100;out.def=Math.min(.62,out.def);
   return out;
@@ -277,7 +392,10 @@ function compareGear(state,id){
     Công:after.atk-before.atk,
     'm/s':Math.round((after.speed-before.speed)*100)/100,
     'Giảm đòn':Math.round((after.def-before.def)*10000)/100,
-    'Chí mạng':after.crit-before.crit
+    'Chí mạng':after.crit-before.crit,
+    'ST chí mạng':after.critDamage-before.critDamage,Giáp:after.armorPoints-before.armorPoints,
+    'Xuyên giáp':after.penetration-before.penetration,'Hút máu':after.lifeSteal-before.lifeSteal,
+    'Hút Ki':after.kiSteal-before.kiSteal,'ST nổ':after.blast-before.blast
   };
   return {before,after,worn,owned,delta};
 }
@@ -326,9 +444,43 @@ function save(){
   catch{writable=false}
 }
 function grant(id){
-  if(s.bag[id]){s.gold+=160;return 'Trùng vật phẩm · Nhận 160 vàng'}
+  if(!Object.hasOwn(items,id))return '';
+  if(s.bag[id]){(s.spares??={})[id]=spareCount(id)+1;s.gold+=160;return 'Bản dư để ghép bậc · +160 vàng'}
   s.bag[id]=1;
   return 'Đã thêm vào túi trang bị';
+}
+// The immutable 2.11 draw tables are also the source of the in-shop odds.
+// Eligible equipment belongs to exactly one pool. Chest-exclusive pieces stay in chests.
+const rollPools={
+  gem:{label:'Kim cương',price:10,bands:[{tier:1,pct:70},{tier:2,pct:25},{tier:3,pct:5}]},
+  ruby:{label:'Ruby đỏ',price:5,bands:[{tier:2,pct:60},{tier:3,pct:40}]}
+};
+const rollSource={};
+for(const [id,row] of Object.entries(items)){
+  if(!row[2]||row[4]===null)continue;
+  const key=row[4]==='ruby'||row[2]>=2&&id in fairArt?'ruby':'gem';
+  const band=rollPools[key].bands.find(b=>b.tier===row[2]);
+  (band.ids??=[]).push(id);
+  rollSource[id]=key;
+}
+function rollGear(key,n,rng=Math.random){
+  if(!Object.hasOwn(rollPools,key)||(n!==1&&n!==10)||!writable)return null;
+  const pool=rollPools[key],cost=pool.price*n;
+  if(!Number.isSafeInteger(s[key])||s[key]<cost)return null;
+  const bag={...s.bag},spares={...s.spares},picks=[];
+  let bonus=0;
+  for(let i=0;i<n;i++){
+    const chance=rng(),which=rng();
+    if(!(chance>=0&&chance<1&&which>=0&&which<1))return null;
+    let end=0;
+    const tier=pool.bands.find(b=>chance<(end+=b.pct)/100);
+    const id=tier.ids[Math.floor(which*tier.ids.length)],duplicate=!!bag[id];
+    if(duplicate){bonus+=160;spares[id]=chestNumber(spares[id])+1}else bag[id]=1;
+    picks.push({id,duplicate});
+  }
+  // Stage all rewards and the debit together. On write failure nothing is spent.
+  if(!storeGear({[key]:s[key]-cost,bag,spares,gold:s.gold+bonus}))return null;
+  return {picks,bonus,key,cost};
 }
 function chestNumber(value){return Number.isSafeInteger(value)&&value>=0?value:0}
 const chestKinds={
@@ -380,13 +532,10 @@ function treasure(key='star',rng=Math.random){
 }
 
 const supplyKinds={
- shard:{name:'Tinh Thạch Rèn',icon:'up',desc:'Tăng 1 bậc cho món đang có, đến tối đa +4. Không mất vàng.'},
+ shard:{name:'Tinh Thạch Rèn',icon:'up',desc:'Tăng 1 cấp rèn, không tốn vàng. Cùng giới hạn với rèn bằng vàng, không mở nội tại.'},
  tea:{name:'Bùa Hồi Lực',icon:'energy',desc:'Hồi 2 thể lực ngay ở sảnh. Chỉ dùng khi còn chỗ đủ cả 2 điểm.'}
 };
-function forgeWithShard(id){
- if(!s.supplies.shard||!Object.hasOwn(items,id)||!s.bag[id]||s.bag[id]>=5)return false;
- s.supplies.shard--;s.bag[id]++;save();return true;
-}
+function forgeWithShard(id){return forgeItem(id,'shard')}
 function useEnergyCharm(){
  if(!s.supplies.tea||recover()>energyMax-2)return false;
  s.supplies.tea--;recover(2);save();return true;

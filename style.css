@@ -115,7 +115,6 @@ kbd{font:inherit;color:var(--sun)}
 #actions i:not(:empty){position:absolute;inset:0;background:#091339b5;display:grid;align-items:center;font-style:normal;border-radius:50%}
 #actions #attack{right:.1em;bottom:.3em;width:7em;height:7em;background:linear-gradient(#ffd143,#d84f12)}
 #skill{top:0;right:.85em;background:linear-gradient(#a377e6,#572195)}
-#guard{top:1.25em;left:3.85em}
 #dash{bottom:.45em;left:1.67em;background:linear-gradient(#21b8c8,#176091)}
 @media(pointer:coarse){kbd{display:none}}
 @media(max-aspect-ratio: 96/100){

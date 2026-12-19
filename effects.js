@@ -268,8 +268,8 @@ const RelicFX=(()=>{
     if(p.swing===1){q.cut=t;q.face=p.yaw;q.combo=p.combo;q.period=min(.33,max(.1,p.attackCd||.33))}
     if(p.cast===1){q.cast=t;q.aim=p.yaw}
     if(p.dashing&&!q.wasDash){q.dash=t;q.dashAim=p.yaw;q.x=p.px;q.z=p.pz}
-    if((p.guarding&&!q.wasGuard)||p.hit===.18||p.invuln===.46){q.guard=t;q.block=p.yaw}
-    q.wasDash=p.dashing;q.wasGuard=p.guarding;
+    if(p.hit===.18){q.guard=t;q.block=p.yaw}
+    q.wasDash=p.dashing;
     const h=b.pet;
     if(!h)return;
     const dx=h.x-h.px,dz=h.z-h.pz,d=Math.hypot(dx,dz);

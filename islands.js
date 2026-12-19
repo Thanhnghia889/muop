@@ -507,12 +507,25 @@ function buildRouteIsland(g,map){
     else if(map===2)ice(x,z,front);
     else lanternPost(x,z,front);
   }
+  function landing(x,z,face,width){
+    // Paired posts frame the playable opening, including a boss in the centre.
+    g.push(x,0,z,0,face);
+    for(const side of [-1,1]){
+      const at=(width+.25)*side;
+      g.box(at,.19,0,.68,.38,.78,dark);
+      g.tube(at,1.05,0,.18,.15,1.94,T.accent,6);
+      g.box(at,2.02,0,.58,.18,.61,dark);
+      g.box(at,1.66,0,.36,.46,.4,T.gold);
+      g.box(at-side*.73,.023,0,.78,.03,.18,T.gold);
+    }
+    g.pop();
+  }
   for(const link of world.paths){
     g.region(link);
     const a=world.zones[link.start],d=world.zones[link.end],vert=a.x===d.x;
     // The traversable rectangle connects zone centers; rails end at each shore.
     const sideA=vert?a.hz:a.hx,sideB=vert?d.hz:d.hx;
-    const length=(vert?Math.abs(a.z-d.z):Math.abs(a.x-d.x))-sideA-sideB+.42,w=Math.min(link.hx,link.hz)*1.92;
+    const length=(vert?Math.abs(a.z-d.z):Math.abs(a.x-d.x))-sideA-sideB+.42,w=Math.min(link.hx,link.hz)*2;
     const mx=link.x+Math.sign(d.x-a.x)*(sideA-sideB)/2,mz=link.z+Math.sign(d.z-a.z)*(sideA-sideB)/2;
     g.push(mx,-.044,mz,0,vert?0:Math.PI/2);
     g.box(0,-.37,0,w+.22,.73,length+.85,dark);
@@ -521,10 +534,10 @@ function buildRouteIsland(g,map){
       g.box(0,.032,v,w-.16,.025,.037,T.edge);
     }
     for(const side of [-1,1]){
-      g.box(side*w*.477,.08,0,.143,.22,length+.70,seam);
+      g.box(side*w*.49,.08,0,.143,.22,length+.70,seam);
       for(let v=-length*.5+.47;v<length*.5;v+=3.4){
-        g.tube(side*w*.48,.39,v,.123,.093,.77,dark,5);
-        if(Math.round(v/4.7)%2===0)g.box(side*w*.48,.84,v,.146,.115,.146,T.gold);
+        g.tube(side*w*.49,.39,v,.123,.093,.77,dark,5);
+        if(Math.round(v/4.7)%2===0)g.box(side*w*.49,.84,v,.146,.115,.146,T.gold);
       }
     }
     g.pop();
@@ -540,8 +553,10 @@ function buildRouteIsland(g,map){
         const xx=x+side*(hx+.26),zz=z+k*(hz-4.3);
         border(xx,zz,1,T,k>0);
       }
-      // Painted raised edge on the two sides where there is no bridge opening.
+      // Leave the flared mouths of the widened east/west bridges clear.
+      const mouth=world.paths.find(l=>(l.start===i||l.end===i)&&Math.sign(l.x-x)===side);
       for(let j=-2;j<=2;j++){
+        if(mouth&&Math.abs(j*4.54)<mouth.hz+1)continue;
         const k=side*(hx+.69),v=z+j*4.54;
         g.ring(x+k+side*1.95,-2.767,v,1.18,.076,map===1?'#ff9a5a':map===3?'#6687b0':'#a8e2d9',0,3.98,12);
         if(!j)continue;
@@ -549,7 +564,7 @@ function buildRouteIsland(g,map){
         g.ball(x+k-side*.37,.29,v-.38,.36,.21,.34,j%2?T.leaf:T.gold,5,3);
       }
       for(const [ox,oz] of [[side*(hx+.17),0],[0,side*(hz+.17)]]){
-        const isLink=world.paths.some(l=>{
+        const isLink=world.paths.find(l=>{
           if(l.start!==i&&l.end!==i)return false;
           const other=world.zones[l.start===i?l.end:l.start];
           return Math.sign(other.x-x)===Math.sign(ox)&&Math.sign(other.z-z)===Math.sign(oz);
@@ -557,7 +572,7 @@ function buildRouteIsland(g,map){
         if(!isLink){
           g.box(x+ox,.10,z+oz,ox?.48:2*hx,.23,oz?.48:2*hz,dark);
           g.box(x+ox,.251,z+oz,ox?.19:2*hx-.45,.073,oz?.19:2*hz-.45,bright);
-        }else shrine(x+ox*.90,z+oz*.90,ox?Math.PI/2:0,i===2);
+        }else landing(x+ox*.975,z+oz*.975,ox?Math.PI/2:0,Math.min(isLink.hx,isLink.hz));
       }
     }
     if(i===3){
@@ -565,6 +580,7 @@ function buildRouteIsland(g,map){
         for(const side of [-1,1]){
           for(let k=-1;k<=1;k++){
             const xx=x+side*(hx-2.2);
+            if(!k&&world.paths.some(l=>(l.start===i||l.end===i)&&Math.sign(l.x-x)===side))continue;
             lanternPost(xx,z+k*6.8,k===0);
           }
         }

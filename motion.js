@@ -2,9 +2,9 @@
 'use strict';
 // Render-only fixed-step pose cache. Never write animation state into a battle or save.
 const poses=new WeakMap();
-const motionFields=['run','phase','yaw','bank','lag','dash','hurt','prep','swing','guard','cast','brake',
+const motionFields=['run','phase','yaw','bank','lag','dash','hurt','prep','swing','cast','brake',
   'lx','ly','lz','rx','ry','rz'];
-const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','steer','heading','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','strikeTurn','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag');
+const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','steer','heading','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','strikeTurn','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag','gunSeat','gunKick','gunFlash','bore','shotFrame');
 const motionTau=Math.PI*2;
 const cin=n=>Math.max(0,Math.min(1,n));
 const ease=n=>{n=cin(n);return n*n*(3-2*n)};
@@ -26,13 +26,19 @@ function plantFeet(m,e,dx,dz,relocate){
   const cy=Math.cos(m.yaw),sy=Math.sin(m.yaw),step=Math.hypot(dx,dz);
   const speed=cin(step*10),moving=step>.003;
   const rotation=Math.abs(m.yaw-m.previous.yaw),turning=rotation>.012;
-  const spread=.189+.057*m.guard;
+  // Fold the stance into future landings. Never drag a support paw to its
+  // new rest position while it is carrying the body.
+  const form=e.style&&globalThis.TamGioi?.weaponForm?.(e.kitIds?.weapon||e.gearIds?.weapon,e.style);
+  const stance=form&&globalThis.Actors?.stances?.[form];
+  const idle=stance?(1-ease(m.run*2.4))*(1-m.dash):0;
+  const spread=.189+(idle?(stance[0]-.189)*idle:0);
+  const leadFoot=idle?stance[1]*idle:0;
   const reset=relocate||!m.ready||m.dash>.31;
   const length=.247+.525*speed;
   const tangent=dx*cy-dz*sy,forward=dx*sy+dz*cy;
   for(let i=0;i<2;i++){
     const f=m.feet[i],side=i?1:-1;
-    f.restX=e.x+cy*side*spread;f.restZ=e.z-sy*side*spread;
+    f.restX=e.x+side*(cy*spread+sy*leadFoot);f.restZ=e.z+side*(-sy*spread+cy*leadFoot);
     if(reset){
       f.x=f.restX;f.z=f.restZ;f.y=0;f.yaw=m.yaw;
     }
@@ -154,7 +160,7 @@ function gesture(m,e,layered,manual){
   const gather=ease(u/.16)*(1-ease((u-.16)/.14));
   const release=ease((u-.145)/.158)*(1-ease((u-.32)/.565));
   const finish=ease((u-.26)/.24)*(1-ease((u-.53)/.47));
-  const amount=(m.reduced?.54:1)*(1-.83*m.dash)*(1-.66*m.guard);
+  const amount=(m.reduced?.54:1)*(1-.83*m.dash);
   // Different attack and recovery envelopes let the weapon finish after the shoulder.
   m.snapCast=amount*ease((u-.16)/.144)*(1-ease((u-.31)/.24));
   m.returnCast=amount*ease((u-.38)/.20)*(1-ease((u-.63)/.37));
@@ -179,6 +185,24 @@ function gesture(m,e,layered,manual){
     if(Math.abs(relative)<2.84||!m.cutSide)m.cutSide=relative<0?-1:1;
     m.cutArc=m.cutSide*Math.abs(relative);
   }
+  // Orient the stock and barrel to the actual round at discharge. This is a
+  // visual latch only: the projectile, cooldown and steering clock stay in Battle.
+  const family=e.style?.family;
+  if(family==='bamboo'||family==='bow'||family==='crossbow'){
+    const cannon=family==='bamboo',bow=family==='bow';
+    const bias=bow?-.96:cannon?.59:.53;
+    if(e.swing===1){
+      m.bore=m.previous.bore=m.yaw+turnDelta(e.yaw+bias,m.yaw)-bias;
+      m.previous.shotFrame=0;
+    }
+    // A complete wind-up, release and recovery stays inside the shortest
+    // possible shot interval. A newly spawned projectile keeps its own yaw.
+    const age=e.swing>0?(1-e.swing)*.33+1/60:1;
+    m.shotFrame=age*60;
+    m.gunSeat=ease(age/(4/60))*(1-ease((age-.107)/.123));
+    m.gunKick=ease((age-(cannon?.067:.043))/.044)*(1-ease((age-.096)/.119))*(m.reduced?.25:1);
+    m.gunFlash=!cannon||m.reduced?0:ease((age-.051)/.016)*(1-ease((age-.084)/.031));
+  }
   let reach=0;
   if(manual&&m.cutArc&&e.swing>0&&!directional){
     const pivot=turnDelta(m.steerYaw,m.cutFrom),arc=m.cutArc-pivot;
@@ -188,7 +212,7 @@ function gesture(m,e,layered,manual){
     const contact=ease(age/peak)*(1-ease((age-peak*1.31)/(end-peak*1.31)));
     const yaw=Math.min(2.69,Math.abs(arc)*.93);
     reach=Math.sign(arc)*yaw*contact*(1-ease((Math.abs(pivot)-.48)/1.08))*
-      (m.reduced?.94:1)*(1-m.dash)*(1-m.guard);
+      (m.reduced?.94:1)*(1-m.dash);
   }
   m.strikeTurn+=Math.max(-.72,Math.min(.72,reach-m.strikeTurn));
   // A short glance is enough for minor corrections within the front arc.
@@ -216,20 +240,20 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0,stickDown=false){
     const dx=relocate?0:rawX,dz=relocate?0:rawZ,dist=relocate?0:length;
     const speed=e.speed||0;
     // Hold the last bearing briefly while a thumb crosses the dead zone.
-    // Let go, guard, dash or teleport and the cached input expires immediately.
+    // Let go, dash or teleport and the cached input expires immediately.
     if(hero){
-      if(relocate||e.dashing||e.guarding||!(attacking||e.swing>0))m.steerHold=0;
+      if(relocate||e.dashing||!(attacking||e.swing>0))m.steerHold=0;
       else if(moveX*moveX+moveZ*moveZ>.01){m.steerYaw=Math.atan2(moveX,moveZ);m.steerHold=5}
       else m.steerHold=stickDown?Math.max(0,m.steerHold-1):0;
     }
     const steering=hero&&m.steerHold>0;
-    const layered=steering||(hero&&!e.dashing&&!e.guarding&&dist>.003&&(e.cast>0||e.swing>0||attacking));
+    const layered=steering||(hero&&!e.dashing&&dist>.003&&(e.cast>0||e.swing>0||attacking));
     const baseYaw=steering?m.steerYaw:layered?Math.atan2(dx,dz):e.yaw;
     const facing=turnDelta(baseYaw,m.yaw);
     for(const k of m.fields)m.previous[k]=m[k];
     m.reduced=!!reduced;
     if(hero){
-      const quick=e.dashing||(!layered&&(e.swing>.84||e.guarding));
+      const quick=e.dashing||(!layered&&(e.swing>.84));
       const limit=quick?Math.max(.42,.54*Math.abs(facing)):
         steering?Math.min(.51,.22+.16*Math.abs(facing)):.195+.064*m.run;
       const rate=Math.max(-limit,Math.min(limit,facing*(quick?.62:.38)));
@@ -257,7 +281,6 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0,stickDown=false){
     if(hero&&e.swing===1)m.strokeDuration=Math.max(.1,Math.min(.33,e.attackCd||.33));
     m.swing=e.swing>0?(hero?cin((1-e.swing)*.33/m.strokeDuration):1-e.swing):0;
     m.cast=blend(m.cast,e.cast>0?Math.sin(Math.PI*e.cast):0,.56);
-    m.guard=blend(m.guard,!!e.guarding?1:0,e.guarding?.47:.29);
     const anticipation=e.weapon==='hammer'?.195:e.weapon==='staff'?.145:.16;
     m.prep=hero&&attacking&&e.attackCd>0&&e.attackCd<anticipation?ease(1-e.attackCd/anticipation):0;
     if(!hero)return;

@@ -68,7 +68,7 @@
   function message(b){
     if(!seen(b))return '';
     const s=b.secretTrail,r=routes[b.map],i=s?.n||0;
-    if(s?.claimed)return 'Đã nhận 60 vàng · Giữ Đánh để quay lại';
+    if(s?.claimed)return b.ground?.some(f=>f.kind==='trail')?'Đến chấm vàng để nhặt 60 vàng':'Đã nhận 60 vàng · Giữ Đánh để quay lại';
     if(!s||depth(b)<17)return 'Lối phụ · '+title[b.map]+' · Theo dấu hoặc giữ Đánh để bỏ qua';
     if(s.until>b.time)return s.warning;
     if(i===r.goals.length)return 'Rương bí mật · Đến gần và đứng yên để mở';
@@ -144,7 +144,7 @@
       const z=r.chest.z;
       g.box(0,.49,z,2.1,.91,1.5,'#844529');g.box(0,s?.claimed ? .44 : 1.08,z,2.22,.33,1.65,gold);
       g.box(0,.67,z,.35,1.23,1.62,'#eab44c');
-      label(r.chest,s?.claimed?'✓ +60':n===r.goals.length?'MỞ RƯƠNG':'Còn '+(r.goals.length-n)+' dấu',gold);
+      label(r.chest,s?.claimed?(b.ground?.some(f=>f.kind==='trail')?'NHẶT VÀNG':'✓ +60'):n===r.goals.length?'MỞ RƯƠNG':'Còn '+(r.goals.length-n)+' dấu',gold);
     }
   }
   const API={routes,sign,enabled,seen,depth,keep,leave,next,tick,message,radar,render,hot};

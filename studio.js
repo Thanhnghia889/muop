@@ -7,8 +7,8 @@ const skins={
   jade:['Trúc Ảnh','Áo choàng lá ngọc','Bước chân lặng lẽ giữa rừng trúc.']
 };
 const sigils={armor:'ward',dash:'dash',storm:'storm'};
-function seal(pic,tier=0){
-  return '<span class="seal rank'+tier+'">'+gearIcon(pic)+'<span class="gems" aria-hidden="true">'+
+function seal(pic,tier=0,glyph=gearIcon(pic)){
+  return '<span class="seal rank'+tier+'">'+glyph+'<span class="gems" aria-hidden="true">'+
     '<i></i>'.repeat(tier+1)+'</span></span>';
 }
 function skinPanel(){
@@ -59,8 +59,8 @@ const studio={
       g.push(0,flying?-.91:.02,0,0,this.angle-(side?.87:.32)+.13*Math.sin(t*1.2),0,flying?1.91:2.18);
       Actors.pet(g,model.pet,t,0,id);g.pop();v.end(g.count);return;
     }
-    const wide=model.weapon==='hammer'||model.style?.family==='spear';
-    v.camera(0,head?1.57:.87,0,head?2.26:wide?4.55:4.24,.15,2.37,0,0,'#92ebee');
+    const wide=model.weapon==='hammer'||['spear','saber','whip','brush','crystal'].includes(model.style?.family);
+    v.camera(0,head?1.57:.87,0,head?2.26:wide?5.18:4.56,.15,2.37,0,0,'#92ebee');
     g.push(0,.03,0,0,head?-.21:this.angle-.29+.14*Math.sin(t*.78),0,head?.9:1);
     Actors.hero(g,model,t,0);g.pop();
     if(!head&&model.pet){
@@ -98,7 +98,7 @@ const studio={
   },
   preview(id){
     if(!id||!items[id])return;
-    const [name,k,r,desc]=items[id];
+    const [name,k,,desc]=items[id],r=itemTier(id);
     this.item=id;
     const row=$('.cards [data-item="'+id+'"]');
     if(row)row.scrollIntoView({block:'nearest'});

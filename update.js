@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.10.0","notes":["Ba chiêu chính, bỏ ô phụ trợ. Chạm Pet hoặc nhấn Q để ra lệnh cho 17 pet chủ động. 16 pet bị động tự hỗ trợ, không chiếm chỗ trên màn hình.","Vũ khí có vệt đánh riêng, trang bị phản ứng theo động tác và pet chuyển thế khi tung chiêu. Bộ Mây Thêu rút hồi chiêu pet hoặc hồi Ki. Giữ túi đồ và trận đang chơi."]};
+  const build = {"version":"2.11.0","notes":["Thế võ Tam Giới · 70 vũ khí, 24 dáng cầm. Vào Túi đồ → Chọn chiêu để xếp 3 nút vòng cung. Lên cấp chỉ nâng bộ đang dùng. Dùng Lướt thay Đỡ. Cầu rộng hơn, quái và trùm đuổi theo qua đảo.","Chạy tới chấm vàng để nhặt đồ. Hạ trùm xong có 30 giây gom 11 cụm. Tiệm có hai quầy quay. Rèn bằng vàng, ghép 2 bản dư để mở nội tại. Thêm giáp, xuyên giáp, hút máu, hút Ki, sát thương nổ và sát thương chí mạng. Giữ tiến độ cũ."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
