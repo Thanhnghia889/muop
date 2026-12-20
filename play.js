@@ -5,7 +5,7 @@ const audioEvents={thread:'attack',inkPath:'dash',parasol:'guard',slash:'attack'
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;
   if(action==='petSkill'&&battle?.pet&&petSkills[battle.p.petId])command.petSkill=true;
-  if(action==='skill'||action?.startsWith('cast')){command.skill=true;command.slot=action==='skill'?0:+action.at(-1)}
+  if(action==='skill'||action?.startsWith('cast')){command.skill=true;command.slot=action==='skill'?0:+action.at(-1);delete command.aim}
   if(action)$('#'+action)?.classList.add('held');
 }
 window.addEventListener('keydown',e=>{
@@ -29,17 +29,119 @@ function joystick(e){
   joy.x=x/m;joy.z=z/m;
   $('#nub').style.transform='translate('+joy.x*r.width*.32+'px,'+joy.z*r.height*.32+'px)';
 }
+// Keep the skill finger separate from steering, basic attacks and the lantern.
+globalThis.skillTouch=(()=>{
+  const tip=$('#skillTip'),dial=$('#castDial'),hint=$('#castHint'),hold=5000;
+  let q=null;
+  const help={line:'Kéo theo đường bắn',fan:'Kéo để xoay quạt',sweep:'Kéo theo hướng quét',
+    rear:'Kéo về phía muốn chém sau lưng',dash:'Kéo để chọn hướng lướt',cross:'Kéo để xoay hai đường',
+    ground:'Kéo xa để đặt vùng xa hơn',target:'Kéo về nhóm địch muốn đánh'};
+  function reset(){
+    if(!q)return;
+    clearTimeout(q.timer);clearTimeout(q.hintTimer);fingers.delete(q.id);
+    hint.classList.remove('hold');$('#hud').classList.remove('reading','sighting');
+    q.button.classList.remove('held');q.button.removeAttribute('aria-describedby');
+    q=null;tip.hidden=dial.hidden=hint.hidden=true;
+  }
+  function inspect(t){
+    if(q!==t||t.moved||mode!=='fight'||battle!==t.b||battle.collecting)return;
+    const remain=hold-(performance.now()-t.start);
+    if(remain>0){t.timer=setTimeout(()=>inspect(t),Math.ceil(remain));return}
+    t.reading=true;
+    const a=t.art,p=battle.p,slot=p.deck[t.slot];
+    if(a){
+      const power=Math.round(a.power*(1+.2*(slot.rank-1))*100),cd=+battle.skillDelay(slot).toFixed(2);
+      const note=synergy(a.key),method=help[a.aim]||'Tung tại vị trí Mướp';
+      tip.innerHTML='<header>'+skillGlyph(a)+'<b>'+a.name+' · Cấp '+slot.rank+'</b></header>'+
+        '<strong>'+power+'% công · '+a.r+' m · '+battle.skillCost(slot)+' Ki · '+cd+'s</strong>'+
+        '<div>'+a.note+(note?' '+note+'.':'')+'</div><small>'+method+' · Thả để đóng</small>';
+    }else{
+      const id=p.petId,move=petSkills[id];
+      tip.innerHTML='<header>'+gearIcon(id)+'<b>'+move[0]+' · '+move[1]+'s</b></header>'+
+        '<div>'+items[id][3].replace(petLabel(id)+' · ','')+'</div><small>'+move[2]+' · Thả để đóng</small>';
+    }
+    hint.hidden=true;$('#hud').classList.remove('sighting');
+    $('#hud').classList.add('reading');
+    tip.style.top=($('#life').getBoundingClientRect().bottom+5)+'px';
+    t.button.setAttribute('aria-describedby','skillTip');tip.hidden=false;
+  }
+  function start(e,b){
+    if(q||battle.collecting)return;
+    const slot=b.id==='petSkill'?-1:b.id==='skill'?0:+b.id.at(-1);
+    const art=slot<0?null:arts[battle.p.deck[slot]?.id];
+    if(slot<0?!petSkills[battle.p.petId]:!art)return;
+    const t=q={id:e.pointerId,button:b,slot,art,b:battle,start:performance.now(),stamp:e.timeStamp,
+      x:e.clientX,y:e.clientY,radius:Math.max(28,Math.min(62,b.offsetWidth*.9))};
+    b.classList.add('held');fingers.set(t.id,b.id);
+    t.hintTimer=setTimeout(()=>{
+      if(q!==t||t.moved||t.reading)return;
+      hint.textContent=t.art?.aim?'Kéo để ngắm · Giữ 5s để xem':'Giữ 5s để xem mô tả';
+      hint.classList.add('hold');hint.hidden=false;$('#hud').classList.add('sighting');
+    },650);
+    t.timer=setTimeout(()=>inspect(t),hold);
+  }
+  function move(e){
+    if(!q||q.id!==e.pointerId||q.reading)return;
+    const dx=e.clientX-q.x,dy=e.clientY-q.y,d=Math.hypot(dx,dy);
+    if(!q.moved&&d<9)return;
+    if(!q.moved){
+      q.moved=true;clearTimeout(q.timer);clearTimeout(q.hintTimer);
+      hint.classList.remove('hold');$('#hud').classList.add('sighting');
+      dial.style.left=q.x+'px';dial.style.top=q.y+'px';
+      dial.style.width=dial.style.height=2*q.radius+'px';
+      dial.hidden=hint.hidden=false;
+    }
+    const ready=q.art?.aim&&d>=7;
+    q.aim=null;
+    if(ready){
+      // Invert the same camera projection used to paint the ground.
+      const vertical=dy/Math.sin(GROUND_PITCH),c=Math.cos(ISO),s=Math.sin(ISO);
+      const yaw=Math.atan2(dx*c+vertical*s,vertical*c-dx*s);
+      // Even a button against the bottom edge can reach maximum range.
+      const edgeX=(dx>0?innerWidth-q.x:q.x)*d/(Math.abs(dx)||.001);
+      const edgeY=(dy>0?innerHeight-q.y:q.y)*d/(Math.abs(dy)||.001);
+      const reach=Math.max(10,Math.min(q.radius,edgeX-4,edgeY-4));
+      q.aim={yaw,power:Math.min(1,Math.max(.02,(d-7)/(reach-7)))};
+    }
+    dial.classList.toggle('cancel',!ready);
+    const f=ready?Math.min(1,q.radius/d):0;
+    dial.firstChild.style.transform='translate('+dx*f+'px,'+dy*f+'px)';
+    const label=ready?'Thả để dùng · Kéo về tâm để hủy':'Thả để hủy';
+    if(hint.textContent!==label)hint.textContent=label;
+  }
+  function end(e){
+    if(!q||q.id!==e.pointerId)return;
+    const t=q;
+    if(e.type==='pointerup'&&mode==='fight'&&t.b===battle&&!battle.collecting&&!t.reading){
+      const held=!t.moved&&Math.max(e.timeStamp-t.stamp,performance.now()-t.start)>=hold;
+      if(!held){
+        move(e);
+        if(!t.moved||t.aim){
+          down(t.button.id);
+          if(t.aim)command.aim=t.aim;
+        }
+      }
+    }
+    reset();
+  }
+  return {start,move,end,reset,get active(){return q?.aim?q:null}};
+})();
 $('#hud').addEventListener('pointerdown',e=>{
-  if(mode!=='fight')return;
+  if(mode!=='fight'||e.button!==0)return;
   const b=e.target.closest('[data-hold],#joystick');
   if(!b)return;
   e.preventDefault();sound.unlock();b.setPointerCapture(e.pointerId);
   if(b.id==='joystick'){joy.id=e.pointerId;joystick(e)}
+  else if(b.matches('.artKey,.petKey'))skillTouch.start(e,b);
   else{fingers.set(e.pointerId,b.id);down(b.id)}
 });
-$('#hud').addEventListener('pointermove',e=>{if(joy.id===e.pointerId)joystick(e)});
+$('#hud').addEventListener('pointermove',e=>{
+  if(joy.id===e.pointerId)joystick(e);
+  else skillTouch.move(e);
+});
 for(const name of ['pointerup','pointercancel','lostpointercapture'])$('#hud').addEventListener(name,e=>{
   if(joy.id===e.pointerId){joy.id=null;joy.x=joy.z=0;$('#nub').style.transform=''}
+  skillTouch.end(e);
   const k=fingers.get(e.pointerId);
   if(k){fingers.delete(e.pointerId);$('#'+k)?.classList.remove('held')}
 });
@@ -62,7 +164,7 @@ window.addEventListener('pointermove',e=>{
 });
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(lobbyDrag===e.pointerId)lobbyDrag=null});
 window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('pagehide',()=>{if(mode==='fight')checkpoint()});
+window.addEventListener('pagehide',()=>{skillTouch.reset();if(mode==='fight')checkpoint()});
 window.addEventListener('blur',()=>{last=due=null;if(mode==='fight')pause()});
 document.addEventListener('visibilitychange',()=>{last=due=null;resetFrameCounter();if(document.hidden&&mode==='fight')pause()});
 function stepGame(){
@@ -109,6 +211,7 @@ function stepGame(){
   for(const fx of battle.effects){
     if(fx.life<fx.maxLife-.017||heard.has(fx))continue;
     heard.add(fx);
+    if(fx.type==='noTarget'){cue('Không có mục tiêu trong tầm');continue}
     if(fx.petSeal){
       if(!fx.breath&&!petSkills[fx.petSeal])sound.play('familiar');
     }else if(fx.pair)sound.play(fx.type==='storm'?'moon':'crystal');
@@ -155,7 +258,8 @@ function hud(){
   for(let i=-2;i<p.deck.length;i++){
     const el=$(i===-2?'#petSkill':i===-1?'#dash':i?'#cast'+i:'#skill');if(!el)continue;
     const slot=p.deck[i],cd=slot?slot.cd:i===-1?p.dashCd:b.petCooldown();
-    const label=cd>.02?cd.toFixed(1):slot&&p.ki<arts[slot.id].ki?arts[slot.id].ki+' Ki':'';
+    const cost=slot?b.skillCost(slot):0;
+    const label=cd>.02?cd.toFixed(1):p.ki<cost?cost+' Ki':'';
     const tag=el.querySelector('i');if(tag.textContent!==label)tag.textContent=label;
   }
 
@@ -307,7 +411,7 @@ function syncOrientation(){
 }
 if(portrait.addEventListener)portrait.addEventListener('change',syncOrientation);
 else portrait.addListener(syncOrientation);
-window.addEventListener('resize',()=>{syncOrientation();scene.resize();draw(1);
+window.addEventListener('resize',()=>{skillTouch.reset();syncOrientation();scene.resize();draw(1);
   if(pickupRack.childElementCount)pickupRack.style.top=($('#life').getBoundingClientRect().bottom+5)+'px';
 });
 $('#light').innerHTML=lanternIcon+'<span>Giữ thắp <kbd>E</kbd></span>';

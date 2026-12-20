@@ -297,6 +297,13 @@ globalThis.sound = (() => {
           tone(out,start+.012,f*2.015,f*2,.34,.031);
         });
         const finish=t+span*(notes.length-1);
+        if(name==='legend'){
+          // A rising breath, then a bell and a soft thump when the item touches down.
+          wash(out,t+.22,810,3700,.36,.092);
+          tone(out,t+.68,158,66,.22,.15,'triangle');
+          tone(out,t+.69,1326,1319,.55,.075);
+          tone(out,t+.995,1984,1976,.27,.038);
+        }
         tone(out,finish,147,146.83,.65,.117);tone(out,finish,1761,1760,.76,.037);
         break;
       }

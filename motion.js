@@ -175,7 +175,7 @@ function gesture(m,e,layered,manual){
   m.pitch=blend(m.pitch,.63*drop+amount*((high?-.53:thrust?.58:wide?.24:shield?.09:.42)*release-.19*gather+.17*finish),.61);
   m.twist=blend(m.twist,amount*((wide?.18:.27)*gather-(thrust?.37:high?.21:wide?.09:.26)*release-.11*finish),.62);
   m.drag=blend(m.drag,m.twist,.235);
-  const directional=m.casting&&(thrust||k==='meteor');
+  const directional=m.casting&&(thrust||k==='meteor'||!!globalThis.TamGioi?.arts[e.skill]?.aim);
   // Latch the direction used by the swing, never the continuous auto-aim
   // between hits. Keep the support leg on its own heading. Unwrap the rear
   // seam on the same shoulder and let go early on a deliberate stick reversal.

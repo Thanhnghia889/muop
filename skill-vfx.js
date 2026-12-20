@@ -62,7 +62,7 @@
     const key=e?.skill;if(!styles[key])return false;
     const [c,l]=palette||colors[globalThis.TamGioi?.arts?.[key]?.pose||e.type]||colors.gale;
     const u=quiet?.42:clamp(k),ease=1-(1-u)**3,swell=Math.sin(Math.PI*u),r=Math.max(.1,e.r||1);
-    const yaw=key==='cross'?0:(e.yaw||0),hits=e.hits||[],n=quiet?4:7,alpha=g.opacity;
+    const yaw=key==='cross'&&!e.aimed?0:(e.yaw||0),hits=e.hits||[],n=quiet?4:7,alpha=g.opacity;
     g.push(e.x,.05,e.z,0,yaw);
     if(lines.has(key)){
       // Origin, width and range are the actual cast strip, not the first target.

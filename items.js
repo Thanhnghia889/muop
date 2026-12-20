@@ -496,6 +496,9 @@ for(const [id,row] of Object.entries(items)){
   (band.ids??=[]).push(id);
   rollSource[id]=key;
 }
+// The whole rarity band is rolled first. A large catalogue alone must not trigger a gala.
+const galaLimit=5;
+function galaBand(band){return band?.pct>0&&band.pct<=galaLimit}
 function rollGear(key,n,rng=Math.random){
   if(!Object.hasOwn(rollPools,key)||(n!==1&&n!==10)||!writable)return null;
   const pool=rollPools[key],cost=pool.price*n;

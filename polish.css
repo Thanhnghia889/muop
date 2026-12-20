@@ -1191,3 +1191,35 @@ svg.skillImage{overflow:hidden;border-radius:20%;flex:none}
 #gameUi #hud #actions .artKey .skillImage{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:inherit;pointer-events:none}
 #gameUi #hud #actions .artKey small{z-index:1}
 #gameUi #hud #actions .artKey i:not(:empty){z-index:2}
+
+/* Keep information off the thumb arc. A sight never intercepts a second finger. */
+#gameUi #hud :is(#castDial,#castHint,#skillTip){position:absolute;z-index:12;pointer-events:none}
+#castDial{transform:translate(-50%,-50%);border:1.5px solid #bcfff3;border-radius:50%;
+  background:#102e473b;box-shadow:inset 0 0 0 1px #164b63,0 0 0 1px #164b6399}
+#castDial::before,#castDial span{position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px;border-radius:50%}
+#castDial::before{content:'';border:1.5px dashed #fff5b4;background:#19274288}
+#castDial span{background:#92ffed;border:2px solid #13384d;box-shadow:0 0 0 1px #ccfff5}
+#castDial.cancel{border-color:#ffb874}#castDial.cancel span{background:#ffc477}
+#gameUi #hud.sighting #combatCue,#gameUi #hud.reading #resetRange{visibility:hidden}
+#gameUi #hud #castHint{left:39.5%;transform:translateX(-50%);bottom:var(--bottom);border-radius:7px;
+  background:#10233cf0;color:#fff2cc;padding:5px 8px;font-size:clamp(11px,3.3vh,16px);font-weight:700;
+  line-height:1.23;text-align:center;width:max-content;max-width:28vw;text-wrap:balance;overflow:hidden}
+@keyframes holdToRead{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.quiet) #castHint.hold::after{content:'';position:absolute;inset:auto 0 0;height:2px;
+    background:#8affed;transform-origin:left;animation:holdToRead 4.35s linear both}
+}
+#gameUi #hud #skillTip{left:var(--pad);width:min(40vw,275px);
+  background:#10233cf7;color:#fff8e9;border:1.5px solid #fac673;border-radius:11px;
+  padding:clamp(7px,2vh,11px) clamp(9px,2.6vh,14px);box-shadow:0 3px 9px #15183860;
+  font:400 clamp(12px,3.34vh,16px)/1.32 "Segoe UI",Arial,sans-serif;text-align:left;font-variant-numeric:tabular-nums}
+#skillTip header{display:flex;align-items:center;gap:.54em;margin-bottom:.3em}
+#gameUi #hud #skillTip header svg{width:2.3em;height:2.3em;border:1px solid #ffd478;border-radius:7px;overflow:hidden;background:#101c39}
+#skillTip b{color:#ffdd8d;font-size:1.08em;font-weight:700}
+#skillTip strong{display:block;color:#99fbeb;font-weight:700;margin-bottom:.27em}
+#skillTip small{display:block;margin-top:.38em;padding-top:.3em;border-top:1px solid #5b7188;font-size:.92em;color:#ffdda0}
+@media(max-height:300px){
+ #gameUi #hud #skillTip{width:min(219px,44vw);padding:6px 8px;line-height:1.24}
+ #gameUi #hud #skillTip header svg{width:2em;height:2em}
+ #gameUi #hud #castHint{max-width:31vw;bottom:6.3%;left:40%;padding:5px 7px}
+}

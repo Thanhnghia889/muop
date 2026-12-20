@@ -8,7 +8,7 @@
   padding:max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
   background:#0d122d;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
 }
-#gameUi #shade #modal:is(.rollResult,.celebrating,.grandChest){
+#gameUi #shade #modal:is(.rollResult,.celebrating){
   position:relative;width:min(100%,1280px);height:min(100%,810px);max-height:100%;max-width:100%;margin:0;
   padding:5px clamp(8px,1.8vw,26px) clamp(6px,1.7vh,16px);gap:clamp(3px,1.1vh,10px);
   display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;overflow:hidden;isolation:isolate;
@@ -20,7 +20,7 @@
 #gameUi #shade #modal.rollResult .heading{align-items:center;min-height:clamp(36px,11vh,46px);margin:0;padding:0 46px 0 4px;flex:none}
 #gameUi #shade #modal.rollResult .heading h2{font-size:clamp(15px,4.9vh,25px);color:#ffedb1;line-height:1.22;max-width:49%;margin:0;text-shadow:0 2px #36182d}
 #gameUi #shade #modal.rollResult .heading h2 svg{color:#ffbc4e;display:inline-block;width:1.2em;height:1.2em}
-#gameUi #shade #modal:is(.rollResult,.grandChest) #close{
+#gameUi #shade #modal.rollResult #close{
   right:-3px;top:0;width:clamp(36px,11vh,44px);height:clamp(36px,11vh,44px);min-height:0;min-width:0;
   background:#712537;border-color:#ffcf83;color:#ffedbf;box-shadow:inset 0 -3px #3d1632;border-radius:50%
 }
@@ -114,13 +114,10 @@
 
 
 /* The ceremony occupies the existing game surface; the previous screen stays in memory. */
-#gameUi #shade #modal:is(.celebrating,.grandChest){padding:0;gap:0;background:#0c1645 url(gala.webp) center/100% 100% no-repeat;border-color:#ffca61}
+#gameUi #shade #modal.celebrating{padding:0;gap:0;background:#0c1645 url(gala.webp) center/100% 100% no-repeat;border-color:#ffca61}
 #gameUi #shade #modal.celebrating > :not(#rewardScene){display:none!important}
-#gameUi #shade #modal.grandChest .heading{position:absolute;inset:5px 8px auto auto;z-index:3;min-height:0;width:clamp(36px,11vh,44px);height:clamp(36px,11vh,44px);margin:0}
-#gameUi #shade #modal.grandChest .heading h2{display:none}
-#gameUi #shade #modal.grandChest .heading #pickupMenu{position:absolute;top:0;right:46px;left:auto;transform:none;width:auto;min-width:95px}
 #gameUi #shade #modal #rewardScene{
-  position:absolute;inset:0;isolation:isolate;display:flex;flex-direction:column;
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;
   padding:clamp(4px,1.55vh,16px) 0 clamp(8px,2.4vh,24px);
   background:radial-gradient(ellipse 33% 31% at 50% 77%,#080d32c7 0%,#0b113798 42%,transparent 95%);
   --heroH:clamp(21px,6.4vh,54px);--bloom:clamp(65px,min(35.5vh,22vw),295px)
@@ -181,8 +178,6 @@
   font-family:Georgia,serif;color:#ffecb4;background:#10193ea8;border:1.5px solid #fad687;box-shadow:inset 0 0 0 3px #ffcb6630,0 2px 4px #0b174250
 }
 #prevPrize{left:26%}#nextPrize{right:26%}
-#gameUi #shade #modal #bossPrize{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:42px;padding:5px 12px}
-#bossPrize svg{width:2.15em;height:2.15em}
 @media(max-height:325px),(max-width:580px){
   #gameUi #shade #modal #rewardScene{--heroH:clamp(19px,7vh,24px);--bloom:min(33.6vh,20vw);padding-block:4px 8px}
   .galaText{max-width:61%}
@@ -190,12 +185,57 @@
   #prevPrize{left:25%}#nextPrize{right:25%}
   .galaCount{right:calc(50% + 76px);padding:4px 6px}
   #gameUi #shade #modal #rewardScene .galaActions button{min-height:38px;padding:5px 13px;font-size:13px}
-  #gameUi #shade #modal.grandChest .heading #pickupMenu{top:37px;right:0}
 }
 @keyframes dealCard{from{opacity:.04;transform:translateY(-45%) scale(.57) rotate(var(--tilt))}70%{opacity:1;transform:translateY(2%) scale(1.012)}to{opacity:1;transform:none}}
 @keyframes turnGleam{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
 @keyframes prizeLift{from{opacity:.2;transform:translateY(12%) scale(.5) rotate(-13deg)}70%{transform:translateY(-4%) scale(1.06) rotate(2deg)}to{opacity:1;transform:none}}
 @keyframes crownRise{from{opacity:.2;transform:translateY(-9%) scale(.74)}70%{transform:scale(1.04)}to{opacity:1;transform:none}}
+/* The tip of each tail travels from outside the screen to the centre of the seal. */
+.procession{inset:0;z-index:1}
+.procession i{position:absolute;inset:50% 50%;width:0;height:0;transform:rotate(17deg)}
+.procession i:nth-child(2){transform:rotate(197deg)}
+.procession i:nth-child(3){transform:rotate(-17deg)}
+.procession i:nth-child(4){transform:rotate(163deg)}
+.galaComet{display:block;position:absolute;right:0;top:-2.6vh;width:42vw;height:5.2vh;color:#fff3b6;
+  opacity:0;transform-origin:100% 50%;background:linear-gradient(90deg,transparent,#ff743850 28%,#ffb434cc 75%,#fff8bd);
+  clip-path:polygon(0 8%,38% 20%,71% 16%,91% 36%,100% 49%,92% 62%,70% 52%,36% 65%,0 100%,32% 53%,72% 41%,35% 31%)}
+.procession i::after{content:"";position:absolute;width:6.4vh;height:6.4vh;right:-3.2vh;top:-3.2vh;opacity:0;border-radius:50%;
+  background:radial-gradient(circle,#fff 8%,#fffab0 20%,#ffb53c99 49%,transparent 70%)}
+.procession i:nth-child(n+3) .galaComet{background:linear-gradient(90deg,transparent,#55eeffc0,#faffdf)}
+.landingHalo{inset:65% -4% 4%;border:clamp(1px,.55vh,5px) solid #fff6b4;border-radius:50%;opacity:0;
+  box-shadow:0 0 1.4vh #ffca5a,inset 0 0 1vh #ffbb42}
+.paperRunner{position:absolute;width:clamp(61px,20vh,183px);aspect-ratio:132/76;
+  right:clamp(-57px,-6.2vh,-19px);bottom:clamp(-41px,-4.5vh,-14px);opacity:0;z-index:1}
+#gameUi #rewardScene .paperRunner svg{width:100%;height:100%;display:block;overflow:visible;
+  filter:drop-shadow(0 0 3px #ffc542) drop-shadow(0 2px 2px #50233b9c)}
+.procession i:nth-child(2) .paperRunner svg{transform:scaleY(-1)}
+.paperRunner .forePaw{transform-origin:78px 44px}
+.paperRunner .hindPaw{transform-origin:55px 39px}
+.paperRunner .streamTail{transform-origin:48px 32px}
+@keyframes pawReach{from{transform:rotate(-15deg)}to{transform:rotate(27deg)}}
+@keyframes runnerLeap{
+  0%{opacity:0;transform:translate3d(-64vw,-8vh,0) rotate(-12deg)}
+  19%{opacity:1}
+  63%{opacity:1;transform:translate3d(-23vw,4.4vh,0) rotate(6deg)}
+  82%{opacity:1;transform:translate3d(-8vw,1vh,0) rotate(-5deg) scale(.92)}
+  100%{opacity:0;transform:translate3d(0,0,0) scale(.17)}
+}
+@keyframes converge{
+  0%{opacity:0;transform:translate3d(-61vw,-8vh,0) rotate(-12deg)}
+  19%{opacity:1}
+  63%{opacity:1;transform:translate3d(-23vw,4.4vh,0) rotate(6deg)}
+  90%{opacity:1;transform:translate3d(0,0,0) scaleX(.63)}
+  100%{opacity:0;transform:translate3d(0,0,0) scaleX(.06)}
+}
+@keyframes relicDrop{
+  0%{transform:translateY(-80vh) rotate(-28deg) scale(.5);animation-timing-function:cubic-bezier(.55,.03,.81,.39)}
+  48%{transform:translateY(6%) rotate(4deg) scale(.95,1.08)}
+  52%{transform:translateY(12%) rotate(3deg) scale(1.11,.87);animation-timing-function:ease-out}
+  71%{transform:translateY(-13%) rotate(-4deg) scale(.99,1.03);animation-timing-function:ease-in}
+  88%{transform:translateY(3%) rotate(1deg) scale(1.02,.98)}
+  100%{transform:translateY(1%) rotate(-1deg)}
+}
+@keyframes landing{0%{transform:scale(.16);opacity:0}18%{opacity:1}100%{transform:scale(2.4,2.05);opacity:0}}
 @keyframes medalBorn{from{opacity:.1;transform:rotate(-23deg) scale(.36)}65%{opacity:1;transform:rotate(2deg) scale(1.055)}to{transform:none}}
 @keyframes moonTurn{to{transform:rotate(360deg)}}
 @keyframes breathOfGold{0%,100%{transform:translateY(1%) rotate(-1deg)}50%{transform:translateY(-3%) rotate(1deg)}}
@@ -207,20 +247,28 @@
   .rollResults:not(.dealt) .rollPrize.faceDown .rollBack::after{animation:turnGleam .65s ease-in-out calc(.2s + 55ms * var(--i)) 1}
   .rollPrize.justTurned .rollFront::after{animation:turnGleam .56s ease-out calc(.18s + var(--turnDelay)) 1}
   .rollPrize.justTurned .prizeArt{animation:prizeLift .36s ease-out calc(.15s + var(--turnDelay)) backwards}
-  .rewardArt:not(.still) .galaTitle{animation:crownRise .4s ease-out backwards}
-  .rewardArt:not(.still) .relicStage{animation:medalBorn .48s cubic-bezier(.17,.65,.15,1) backwards}
-  .rewardArt:not(.still) .orbitRing{animation:moonTurn 24s linear infinite}
-  .rewardArt:not(.still) .innerRing{animation-direction:reverse;animation-duration:18s}
-  .rewardArt:not(.still) .moonRays{animation:moonTurn 65s linear infinite}
-  .rewardArt:not(.still) .relicImage{animation:breathOfGold 3.7s ease-in-out .5s infinite}
+  .rewardArt:not(.still) .galaTitle{animation:crownRise .42s ease-out .66s backwards}
+  .rewardArt:not(.still) .paperRunner{animation:runnerLeap .59s linear both}
+  .paperRunner :is(.forePaw,.hindPaw,.farPaw,.streamTail){animation:pawReach .115s ease-in-out 5 alternate}
+  .paperRunner .farPaw{transform-origin:70px 40px;animation-direction:alternate-reverse}
+  .paperRunner .streamTail{animation-duration:.175s;animation-iteration-count:3}
+  .rewardArt:not(.still) .procession .galaComet{animation:converge .59s linear both}
+  .rewardArt:not(.still) .procession i::after{animation:converge .59s linear both}
+  .rewardArt:not(.still) .procession i:nth-child(n+3) .galaComet,.rewardArt:not(.still) .procession i:nth-child(n+3)::after{animation-delay:.085s}
+  .rewardArt:not(.still) .landingHalo{animation:landing .56s ease-out .68s both}
+  .rewardArt:not(.still) :is(.moonDisc,.ribbonOrbit,.glints){animation:medalBorn .43s ease-out .53s backwards}
+  .rewardArt:not(.still) .orbitRing{animation:medalBorn .39s ease-out .56s backwards,moonTurn 24s linear .95s infinite}
+  .rewardArt:not(.still) .innerRing{animation-direction:normal,reverse;animation-duration:.39s,18s}
+  .rewardArt:not(.still) .moonRays{animation:medalBorn .39s ease-out .56s backwards,moonTurn 65s linear .95s infinite}
+  .rewardArt:not(.still) .relicImage{animation:relicDrop .86s linear .25s backwards,breathOfGold 3.7s ease-in-out 1.11s infinite}
   .rewardArt:not(.still) .glints svg{animation-name:glint;animation-duration:1.62s;animation-iteration-count:infinite}
-  .rewardArt:not(.still) .petalBurst i{animation:blossom 1.38s cubic-bezier(.22,.82,.39,1) var(--t) both}
-  .rewardArt:not(.still) .galaText{animation:riseType .26s ease-out .2s backwards}
+  .rewardArt:not(.still) .petalBurst i{animation:blossom 1.38s cubic-bezier(.22,.82,.39,1) calc(.68s + var(--t)) both}
+  .rewardArt:not(.still) .galaText{animation:riseType .3s ease-out .81s backwards}
 }
 #gameUi #shade #modal:is(.instantDraw,.stillDraw),#gameUi #shade #modal:is(.instantDraw,.stillDraw) :is(.rollPrize,.rollCard,.prizeArt),
 #gameUi #shade #modal.stillDraw .rollPrize :is(.rollBack,.rollFront)::after{animation:none;transition:none}
 @media(prefers-reduced-motion:reduce){
-  #gameUi #shade #modal:is(.rollResult,.celebrating,.grandChest),#gameUi #shade #modal .rollCard{animation:none;transition:none}
+  #gameUi #shade #modal:is(.rollResult,.celebrating),#gameUi #shade #modal .rollCard{animation:none;transition:none}
 }
 
 

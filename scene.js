@@ -1,6 +1,64 @@
 'use strict';
 const lerp=(a,b,f)=>a+(b-a)*f, clip=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),tau=2*Math.PI;
-const ISO=-Math.PI/6;
+const ISO=-Math.PI/6,GROUND_PITCH=.727;
+// A thin jade sight lies below hostile marks. Use the same ground space and
+// nominal widths as Battle.cast, even for a reverse cut or a rotated cross.
+function paintSkillSight(g,b,t,x,z){
+  const {art:a,aim}=t,r=a.r,k=a.aim,alpha=g.opacity;
+  // At 120 Hz, reuse the simulated target set until either input or the tick changes.
+  if(k==='target'&&(t.tick!==b.ticks||t.lastAim!==aim)){
+    t.plan=b.skillPlan(a,aim);t.tick=b.ticks;t.lastAim=aim;
+  }
+  const plan=t.plan;
+  const edge=plan&&!plan.first?'#ffd978':'#86fff8',light='#fff8bf',ink='#063f64';
+  g.push(x,.083,z,0,aim.yaw);
+  const ray=(angle,d,w=.105,offset=0)=>{
+    g.push(0,0,0,0,angle);
+    g.box(offset,0,d*.5,w+.115,.012,d,ink);
+    g.box(offset,.014,d*.5,w,.014,d,edge);
+    g.pop();
+  };
+  const ring=(cx,cz,r,from=0,to=tau)=>{
+    g.ring(cx,.016,cz,r,.217,ink,from,to,32);
+    g.ring(cx,.03,cz,r-.041,.114,edge,from,to,32);
+  };
+  g.opacity=1;
+  let tip=r;
+  if(k==='line'||k==='cross'){
+    const end=Math.sqrt(r*r-1),arc=Math.asin(1/r);
+    for(let j=0;j<(k==='cross'?4:1);j++){
+      const yaw=j*Math.PI/2;
+      ray(yaw,end,.096,-1);ray(yaw,end,.096,1);
+      ring(0,0,r,yaw-arc,yaw+arc);
+    }
+  }else if(k==='ground'){
+    tip=r*aim.power;
+    ring(0,tip,3);ring(0,tip,.36);
+    g.opacity=.62;ray(0,tip,.05);g.opacity=1;
+  }else if(k==='dash'){
+    tip=2;ring(0,0,r);ray(0,tip,.13);ring(0,tip,.56);
+  }else{
+    const half=plan?plan.half:k==='fan'?Math.PI/4:Math.PI/2;
+    ring(0,0,r,-half,half);ray(-half,r);ray(half,r);
+  }
+  if(k!=='ground'){
+    const d=Math.min(tip-.15,2.6);
+    g.tri([-.46,.055,d-.61],[0,.055,d+.35],[.46,.055,d-.61],ink);
+    g.tri([-.32,.07,d-.52],[0,.07,d+.2],[.32,.07,d-.52],light);
+  }
+  g.pop();
+  if(plan?.first){
+    const n=a.key==='twin'?2:a.key==='beacon'||a.key==='bladefall'?3:1;
+    for(let j=0;j<Math.min(n,plan.pool.length);j++){
+      const e=n===1?plan.first:plan.pool[j];
+      const radius=e.type==='boss'?1.67:.82;
+      g.ring(e.x,.14,e.z,radius+.05,.24,ink,0,tau,20);
+      g.ring(e.x,.152,e.z,radius,.14,light,0,tau,20);
+      if(a.key==='bladefall')g.ring(e.x,.094,e.z,2,.065,edge,0,tau,24);
+    }
+  }
+  g.opacity=alpha;
+}
 // Hiệu ứng dùng tọa độ thế giới, cùng bán kính và tâm với phép tính sát thương.
 function stormSeal(g,e,k,quiet,effects){
   const r=e.r,alpha=1-k*k,rot=quiet?0:k*.44;
@@ -425,7 +483,7 @@ class Scene {
     const tint=p.style?.fair?null:gearTone[tintId],petId=equippedVisual(p,'pet'),lean=this.lite||this.renderScale<.9;
     const impact=player.motion?player.motion.hurt*.18:p.hit;
     const shake=this.reduced?0:Math.sin(115*t)*impact*.48;
-    v.camera(lerp(this.ox,this.cx,a)+shake,.6,lerp(this.oz,this.cz,a),dist,.727,2.08,0,portrait?.06:-.025,theme.mist,true);
+    v.camera(lerp(this.ox,this.cx,a)+shake,.6,lerp(this.oz,this.cz,a),dist,GROUND_PITCH,2.08,0,portrait?.06:-.025,theme.mist,true);
     const pos=e=>[lerp(e.px,e.x,a),lerp(e.pz,e.z,a)];
     const angle=e=>e.pyaw+Math.atan2(Math.sin(e.yaw-e.pyaw),Math.cos(e.yaw-e.pyaw))*a;
     const visible=[];
@@ -578,6 +636,8 @@ class Scene {
       }
     }
     shadow(x,.055,z,.76);
+    const sight=globalThis.skillTouch?.active;
+    if(sight&&sight.b===b)paintSkillSight(g,b,sight,x,z);
     g.ring(x,.061,z,.93,.15,'#0e6e71',0,tau,20);
     g.ring(x,.063,z,.89,.075,'#91ffed',0,tau,20);
     if(!this.reduced)dashTrail(g,p,b.time-back);
@@ -603,6 +663,7 @@ class Scene {
     for(const e of b.effects){
       const k=clip((e.maxLife-e.life+a/60)/e.maxLife),r=e.r||1;
       g.opacity=1;
+      if(e.type==='noTarget')continue;
       if(e.type==='warn'||e.type==='lane'){warnings.push(e);continue}
       g.opacity=clip(1-k*k);
       if(e.pair){if(!this.reduced)duetBurst(g,e,k);continue}

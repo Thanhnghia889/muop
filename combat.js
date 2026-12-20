@@ -49,7 +49,7 @@ const arts=Object.fromEntries([
  ['ice','Bão Tuyết','ice',6,28,6,3.2,'Vòng băng làm chậm 4s, gắn Sương.'],
  ['fire','Hỏa Liên','fire',5,32,6,5,'Vòng lửa đốt thêm 3 × 40%.'],
  ['gale','Gió Cuốn','gale',6,22,5,2.4,'Kéo lính về phía Mướp.'],
- ['meteor','Thiên Thạch','meteor',10,35,7,5,'Nổ bán kính 3 m quanh địch gần.'],
+ ['meteor','Thiên Thạch','meteor',10,35,7,5,'Nổ trong vòng 3 m. Chạm nhanh để chọn địch gần.'],
  ['mirror','Vòng Hổ Phách','mirror',5,30,8,2,'Khiên 45 trong 4s, phản 140%, vỡ đẩy lính.'],
  ['bloom','Sen Sớm','bloom',4,33,10,2,'Trúng ít nhất một địch hồi 28 HP.'],
  ['moon','Móng Trăng','gale',5,14,3,2,'Quét nửa vòng trước, gắn dấu Trăng 4s.'],
@@ -62,9 +62,9 @@ const arts=Object.fromEntries([
  ['venom','Nọc Lá','bloom',8,18,6,1.8,'Gần nhất chịu thêm 6 × 70% công.'],
  ['push','Sóng Triều','gale',5,16,4,2,'Đẩy lính ra 3 m, ngắt chiêu.'],
  ['ambush','Ám Tiễn','meteor',12,25,4,6,'Ưu tiên xạ thủ, sau đó địch xa nhất.'],
- ['veil','Màn Khói','mirror',4,24,8,1.5,'Lướt 2 m, miễn đòn 1,2s.'],
+ ['veil','Màn Khói','mirror',4,24,8,1.5,'Đánh vòng tại điểm đi, lướt 2 m, miễn đòn 1,2s.'],
  ['siphon','Hút Linh','storm',5,10,7,1.6,'Mỗi địch trả 7 Ki, tối đa 28.'],
- ['snare','Rễ Cổ Thụ','bloom',8,25,6,2.8,'Trói lính 2s quanh mục tiêu, bán kính 3 m.'],
+ ['snare','Rễ Cổ Thụ','bloom',8,25,6,2.8,'Trói lính 2s trong vòng 3 m tại điểm chọn.'],
  ['echo','Tiếng Vọng','storm',6,24,6,2.5,'Lặp sát thương tại chỗ sau 1s.'],
  ['fan','Quạt Lốc','gale',8,22,4,3,'Nón 90°, lính trúng giảm công 4s.'],
  ['mine','Bẫy Pháo','fire',3,19,5,5,'Gài bẫy 7s, nổ khi địch vào 3 m.'],
@@ -94,8 +94,16 @@ const arts=Object.fromEntries([
  ['snow','Tuyết Lở','ice',7,27,6,2.8,'Đánh vòng, +20% mỗi địch, tối đa +100%.'],
  ['oath','Thề Nguyền','mirror',5,23,6,3,'Càng mất máu càng mạnh, tới x2.'],
  ['silk','Tơ Nhện','bloom',9,19,5,3,'Kéo lính xa nhất tới cạnh Mướp, trùm chỉ nhận đòn.'],
- ['comet','Sao Chổi','fire',10,29,6,3.8,'Xuyên hàng 2 m, gây phá giáp 3s lên địch đầu.']
+ ['comet','Sao Chổi','fire',10,29,6,3.8,'Xuyên hàng rộng 2 m, phá giáp địch đầu 3s.']
 ].map(([key,name,pose,r,ki,cd,power,note],index)=>[key,{key,name,pose,r,ki,cd,power,note,index}]));
+// Manual input is optional. A tap or key still uses the original automatic targeting.
+const aimGroups={
+  line:'rail frost lance comet',fan:'fan',sweep:'moon',rear:'crescent',cross:'cross',dash:'veil',
+  ground:'meteor snare',target:'fork execute venom ambush hunt charge brand twin focus back beacon bladefall silk'
+};
+for(const [shape,list] of Object.entries(aimGroups))for(const key of list.split(' '))arts[key].aim=shape;
+const aimHalf=Math.PI/6;
+const aimedInput=new WeakMap(); // Drag directions are transient. They never go into a save.
 const techniques=Object.values(arts);
 // Có lệnh riêng mới hiện nút Pet. Chỉ ghi nhận một lần lúc nhấn, không tự thi triển.
 const petSkills={
@@ -255,7 +263,12 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       return this.seed/4294967296;
     }
     // Ghi đúng bước hiện tại, kể cả đạn đang bay, chiêu sắp trúng và thẻ đang chờ.
-    snapshot(){return clone(this)}
+    snapshot(){
+      const state=clone(this);
+      // A pending button release is an input, not a future action to replay on load.
+      state.skillBuffer=0;
+      return state;
+    }
     static restore(data,keep){
       const restored=Object.assign(Object.create(Battle.prototype),clone(data));
       if(!restored.report)restored.initVariant(null);
@@ -278,6 +291,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       if(p.guarding||p.guardTime){p.guarding=false;p.guardTime=0}
       p.petId=p.kitIds?.pet||p.gearIds?.pet||p.petId||p.pet||null;
       Battle.fitDeck(restored,keep);
+      restored.skillBuffer=0;
       p.critDamage??=150;
       restored.repairChoices();
       return restored;
@@ -759,15 +773,42 @@ ward(n,t=5){
         if(--f.count<=0)this.fields.splice(i,1);
       }
     }
-    cast(slot=this.p.deck[0]){
+    skillCost(slot){
+      const p=this.p,discount=p.awake?.skill&&this.ticks>=(p.refundReady||0)?p.awake.skill*2:0;
+      return Math.max(1,arts[slot.id].ki-(slot.cheaper||0)-discount);
+    }
+    skillDelay(slot){return arts[slot.id].cd*.92**(slot.faster||0)}
+    clearSkillInput(){this.skillBuffer=0;aimedInput.delete(this)}
+    // Preview and release resolve the same world-space radius, line or target cone.
+    skillPlan(a,aim){
+      const p=this.p,k=a.key,manual=a.aim&&Number.isFinite(aim?.yaw);
+      const all=this.enemies.filter(e=>e.hp>0&&distance(p,e)<=a.r).sort((e,f)=>distance(p,e)-distance(p,f));
+      const pool=manual&&a.aim==='target'?all.filter(e=>Math.cos(angle(p,e)-aim.yaw)>=Math.cos(aimHalf)):all;
+      let first=pool[0];
+      if(first){
+        if(k==='ambush')first=pool.find(e=>e.type==='archer')||pool.at(-1);
+        if(k==='silk')first=pool.at(-1);
+        if(k==='execute')first=pool.reduce((x,y)=>x.hp<y.hp?x:y);
+        if(k==='hunt')first=pool.reduce((x,y)=>x.hp>y.hp?x:y);
+      }
+      let yaw=manual?aim.yaw:p.yaw;
+      if(manual&&a.aim==='rear')yaw+=Math.PI;
+      if(first&&k!=='crescent'&&(!manual||a.aim==='target'))yaw=angle(p,manual?first:pool[0]);
+      if(manual&&a.aim==='ground')first=point(p,yaw,a.r*clamp(Number.isFinite(aim.power)?aim.power:1,0,1));
+      const rotation=a.aim==='cross'&&!manual?0:yaw;
+      return {pool,all,first,yaw,rotation,half:aimHalf};
+    }
+    cast(slot=this.p.deck[0],aim=null){
       const p=this.p,a=arts[slot.id],k=a.key;
+      const {pool,all,first,yaw,rotation}=this.skillPlan(a,aim);
+      if(!first&&(a.aim==='ground'||a.aim==='target'&&(k!=='focus'||aim))){
+        this.effect('noTarget',p,0,.05);return false;
+      }
       this.origin=k;
       p.skill=k;p.cast=1;
-      let cost=Math.max(1,a.ki-(slot.cheaper||0));
-      if(p.awake?.skill&&this.ticks>=(p.refundReady||0)&&cost>1){
-        cost=Math.max(1,cost-p.awake.skill*2);p.refundReady=this.ticks+240;
-      }
-      p.ki-=cost;slot.cd=a.cd*.92**(slot.faster||0);p.skillCd=slot.cd;
+      const cost=this.skillCost(slot);
+      if(cost<Math.max(1,a.ki-(slot.cheaper||0)))p.refundReady=this.ticks+240;
+      p.ki-=cost;slot.cd=this.skillDelay(slot);p.skillCd=slot.cd;
       p.invuln=Math.max(.15,p.invuln);
       if(hasSet(p,5)&&this.ticks>=(p.cloudReady||0)){
         if(this.pet&&petSkills[p.petId]&&this.petCooldown()>0){
@@ -777,10 +818,8 @@ ward(n,t=5){
         p.cloudReady=this.ticks+240;this.effect('bloom',p,1,.24);
       }
       const dmg=p.atk*p.bonus*a.power*(1+.2*(slot.rank-1));
-      const pool=this.enemies.filter(e=>e.hp>0&&distance(p,e)<=a.r).sort((e,f)=>distance(p,e)-distance(p,f));
-      const first=pool[0],far=pool.at(-1);
-      if(first&&k!=='crescent')p.yaw=angle(p,first);
-      const launch={x:p.x,z:p.z,yaw:p.yaw},visualStart=this.effects.length;
+      p.yaw=yaw;
+      const launch={x:p.x,z:p.z,yaw},visualStart=this.effects.length;
       const hit=(e,n=1,extra=0)=>this.harm(e,dmg*n+extra*p.atk);
       const dot=(e,count,factor)=>this.fields.push({source:k,target:e.id,single:true,burn:k==='fire',wait:60,dmg:p.atk*factor,count});
       const area=(at,r,opts)=>this.fields.push({source:k,skill:k,x:at.x,z:at.z,r,pose:a.pose,dmg,wait:60,count:1,...opts});
@@ -797,18 +836,19 @@ ward(n,t=5){
           let e=first;
           for(let j=0;e&&j<4;j++){
             hit(e);this.effect('storm',e,.85,.3);
-            pool.splice(pool.indexOf(e),1);
-            e=pool.find(q=>distance(q,e)<=4);
+            // Only the first bolt is aimed. Secondary arcs may jump outside the cone.
+            all.splice(all.indexOf(e),1);
+            e=all.find(q=>distance(q,e)<=4);
           }break;
         }
-        case 'execute':if(first){const e=pool.reduce((x,y)=>x.hp<y.hp?x:y);hit(e,e.hp<e.maxHp*.35?2:1)}break;
+        case 'execute':hit(first,first.hp<first.maxHp*.35?2:1);break;
         case 'venom':if(first){hit(first);dot(first,6,.7)}break;
-        case 'ambush':if(first)hit(pool.find(e=>e.type==='archer')||far);break;
+        case 'ambush':hit(first);break;
         case 'mine':area(p,a.r,{mine:true,life:420});this.effect('fire',p,a.r,.35,{skill:k,phase:'place'});break;
         case 'lotus':case 'altar':case 'orbit':
           area(p,a.r,{count:k==='lotus'?3:4,heal:k==='lotus',ki:k==='altar',follow:k==='orbit',wait:1});
           this.effect(a.pose,p,a.r,.35,{skill:k,phase:'place'});break;
-        case 'hunt':if(first){const e=pool.reduce((x,y)=>x.hp>y.hp?x:y);hit(e,e.elite||e.type==='boss'?1.6:1)}break;
+        case 'hunt':hit(first,first.elite||first.type==='boss'?1.6:1);break;
         case 'charge':if(first)hit(first,1+.01*p.ki);break;
         case 'brand':if(first){hit(first);area(first,3,{target:first.id,wait:120})}break;
         case 'twin':if(first){hit(first);hit(pool[1]||first)}break;
@@ -816,7 +856,7 @@ ward(n,t=5){
         case 'back':if(first)hit(first,Math.cos(angle(first,p)-first.yaw)<0?2:1);break;
         case 'beacon':for(const e of pool.slice(0,3)){hit(e);mark(e,'moon')}break;
         case 'bladefall':for(const e of pool.slice(0,3))this.pulse(a.pose,e,2,dmg,k);break;
-        case 'silk':if(far){hit(far);this.pushFoe(far,1.5-distance(p,far))}break;
+        case 'silk':hit(first);this.pushFoe(first,1.5-distance(p,first));break;
         default:
           if(k==='mirror'){this.ward(45,4);p.reflect=4}
           if(k==='shield'&&pool.length)this.ward(Math.min(60,pool.length*12));
@@ -835,12 +875,15 @@ ward(n,t=5){
           if(k==='siphon')p.ki=Math.min(p.maxKi,p.ki+Math.min(28,pool.length*7));
           if(k==='echo')area(p,a.r,{});
           if(k==='bloom'&&first)p.hp=Math.min(p.maxHp,p.hp+28);
-          let refunded=false;
+          let refunded=false,cometHit=false;
           for(const e of pool){
             const d=distance(p,e),c=Math.cos(angle(p,e)-p.yaw);
             if(['rail','lance','frost','comet'].includes(k)&&!line(e))continue;
             if(k==='fan'&&c<Math.SQRT1_2||k==='moon'&&c<0||k==='crescent'&&c>=0||k==='nova'&&d<3)continue;
-            if(k==='cross'&&Math.min(Math.abs(e.x-p.x),Math.abs(e.z-p.z))>1)continue;
+            if(k==='cross'){
+              const x=e.x-p.x,z=e.z-p.z,u=Math.sin(rotation),v=Math.cos(rotation);
+              if(Math.min(Math.abs(x*v-z*u),Math.abs(x*u+z*v))>1)continue;
+            }
             const pair=k==='storm'?this.detonate(e,'moon'):k==='shard'?this.detonate(e,'frost'):0;
             const mult=k==='oath'?2-p.hp/p.maxHp:k==='snow'?1+Math.min(5,pool.length)*.2:
               (k==='crush'&&e.fracture>0||k==='clap'&&e.plan||k==='lance'&&d>=5)?2:1;
@@ -852,7 +895,7 @@ ward(n,t=5){
             if(k==='storm'||k==='clap'&&e.plan||k==='shard'&&pair)stop(e);
             if(k==='fracture')e.fracture=5;
             if(k==='crush')e.fracture=0;
-            if(k==='comet'&&e===first)e.fracture=3;
+            if(k==='comet'&&!cometHit){e.fracture=3;cometHit=true}
             if(k==='ice'||k==='frost'){mark(e,'frost');e.slow=k==='ice'?4:2}
             if(k==='moon')mark(e,'moon');
             if(k==='fire')dot(e,3,.4);
@@ -864,6 +907,7 @@ ward(n,t=5){
       }
       if(!['meteor','snare','bladefall','mine','altar','lotus','orbit'].includes(k)){
         const visual=this.effect(a.pose,launch,a.r,.42,{skill:k,phase:'cast',hits:this.skillHits(visualStart)});
+        if(k==='cross'&&aim)visual.aimed=true;
         if(k==='veil'){visual.endX=p.x;visual.endZ=p.z}
       }
       this.origin=null;
@@ -885,7 +929,11 @@ ward(n,t=5){
       const norm=Math.hypot(dx,dz);
       if(norm>1){dx/=norm;dz/=norm}
       this.skillBuffer=input.skill ? .22 : Math.max(0,this.skillBuffer-dt);
-      if(input.skill)this.queued=input.slot??0;
+      if(input.skill){
+        this.queued=input.slot??0;
+        if(Number.isFinite(input.aim?.yaw))aimedInput.set(this,{yaw:input.aim.yaw,power:input.aim.power});
+        else aimedInput.delete(this);
+      }else if(!this.skillBuffer)aimedInput.delete(this);
       const slot=(this.queued||0)<p.deck.length?p.deck[this.queued||0]:null;
       this.dashBuffer=input.dash ? .16 : Math.max(0,this.dashBuffer-dt);
       if(this.dashBuffer>0 && !p.dashCd){
@@ -930,8 +978,9 @@ ward(n,t=5){
         }
         p.vx=approach(p.vx,dx*speed,dt*36);
         p.vz=approach(p.vz,dz*speed,dt*36);
-        if(this.skillBuffer>0 && slot && slot.cd<=0 && p.ki>=Math.max(1,arts[slot.id].ki-(slot.cheaper||0)) && p.cast<.65){
-          this.skillBuffer=0;this.cast(slot);
+        if(this.skillBuffer>0 && slot && slot.cd<=0 && p.ki>=this.skillCost(slot) && p.cast<.65){
+          const aim=aimedInput.get(this);
+          this.clearSkillInput();this.cast(slot,aim);
 
         }else if(fighting && !this.rally && p.attackCd<=0 && (d<=reach || norm>.1 || !target))this.attack(d<=reach?target:null);
       }
@@ -1279,9 +1328,10 @@ ward(n,t=5){
         this.effect(a.length?'lane':'warn',a,a.r,tell,{owner:e.id,length:a.length});
       }
     }
+    foeDamage(e){return e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1)}
     release(e){
       if(e.type==='boss'&&this.variant)return this.releaseVariant(e);
-      const damage=e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1);
+      const damage=this.foeDamage(e);
       const {name,areas}=e.plan;
       const main=areas[0],p=this.p;
       e.plan=null;e.wind=0;e.swing=1;
@@ -1289,7 +1339,7 @@ ward(n,t=5){
       if(name==='summon'&&this.enemies.length<5)this.squad(e);
       if(name==='forked'){
         const d=distance(p,e),y=angle(e,p);
-        if(areas.some(q=>Math.abs(d*Math.sin(y-q.yaw))<=q.r && d*Math.cos(y-q.yaw)>=0&&d*Math.cos(y-q.yaw)<=q.length))this.hurt(e.damage*(e.sapUntil>this.ticks?.9:1));
+        if(areas.some(q=>Math.abs(d*Math.sin(y-q.yaw))<=q.r && d*Math.cos(y-q.yaw)>=0&&d*Math.cos(y-q.yaw)<=q.length))this.hurt(damage);
         else e.stun=1.6;
         return;
       }
@@ -1390,7 +1440,7 @@ ward(n,t=5){
       const pace=e.root>0?0:e.pace*(e.slow ? .44 : 1);
       e.x+=Math.sin(e.yaw)*dt*pace*scale;
       e.z+=Math.cos(e.yaw)*dt*pace*scale;
-      e.speed=Math.abs(scale)*(e.slow ? .44 : 1);
+      e.speed=e.root>0?0:Math.abs(scale)*(e.slow ? .44 : 1);
     }
     separate(){
       for(let i=0;i<this.enemies.length;i++){
@@ -1457,7 +1507,7 @@ ward(n,t=5){
         if(!f.sweep || f.life>1e-9)continue;
         f.life=0;
         this.effect('blast',{x:f.x,z:this.p.z},f.r,.28);
-        if(Math.abs(this.p.x-f.x)<=f.r && this.p.z>=f.z && this.p.z<=f.z+f.length)this.hurt(boss.damage*(boss.sapUntil>this.ticks?.9:1));
+        if(Math.abs(this.p.x-f.x)<=f.r && this.p.z>=f.z && this.p.z<=f.z+f.length)this.hurt(this.foeDamage(boss));
       }
     }
     step(input={}){
@@ -1637,20 +1687,20 @@ initVariant(id){
       if(name==='splitFire'){
         for(const a of areas)if(a.length)this.hotLines.push({...a,life:phase?162:126});
         const parry=hit&&p.dashing;
-        if(hit)this.hurt(e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1));
+        if(hit)this.hurt(this.foeDamage(e));
         if(parry){e.fracture=5;this.opening(e,3.6,'parry')}
         else this.opening(e,1.45,'core');
       }else if(name==='dim'){
         this.dark=true;
         for(const q of this.lamps)q.lit=true;
         for(const a of areas)this.lamps[a.index].lit=false;
-        if(hit)this.hurt(e.damage*.7*(e.sapUntil>this.ticks?.9:1));
+        if(hit)this.hurt(this.foeDamage(e)*.7);
       }else{
         const a=areas[0],end=this.endRush(a);
         const traveled={...a,length:distance(a,end),yaw:angle(a,end)};
         const lit=this.lamps.some(q=>q.lit&&this.lineHit(traveled,q,1.25));
         if(lit)this.finishLights(e,'lure');
-        else if(hit)this.hurt(e.damage*(e.weak>0?.7:1)*(e.sapUntil>this.ticks?.9:1));
+        else if(hit)this.hurt(this.foeDamage(e));
         e.x=end.x;e.z=end.z;
         this.effect('dash',e,1.6,.26);
       }

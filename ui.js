@@ -140,6 +140,8 @@ function cue(text){
   $('#combatCue').textContent=text;cueUntil=battle.time+1.8;
 }
 function setMode(m){
+  globalThis.skillTouch?.reset();
+  battle?.clearSkillInput?.();
   rewardShow.reset();
   if(pickupMenu.parentElement!==$('#gameUi'))$('#gameUi').append(pickupMenu);
   if(m==='home'||m==='won'||(m==='fight'&&battle.training))resetDrops();
@@ -485,7 +487,8 @@ function help(){
   panel('help','Sổ tay hành trình','<div class="manual"><p class="atlas-help"><b>Đi khắp bản đồ:</b> Theo bản đồ nhỏ ở góc phải. Lính, quái và cả trùm có thể đuổi bạn qua cầu và đánh ở đảo khác.</p><p><b>Di chuyển</b> bằng cần trái hoặc WASD, phím mũi tên. Giữ Đánh (J) để liên kích. Khi đứng yên, Mướp tự áp sát mục tiêu.</p>'+
     '<p>Quái và lính trong 5 phút đầu. Giữ Đánh để đi tới sân tiếp theo. Hạ trùm từ 5:00 trước khi đồng hồ chạm 10:00. Dấu chân bí mật mở từ đợt 4.</p>'+
     '<p><b>Nhặt đồ</b> · Đi tới chấm vàng trên bản đồ. Chỉ đồ đã nhặt mới vào túi. Hạ trùm xong có 30 giây để nhặt 11 cụm và cả đồ còn sót lại. Bốn đống vàng có tổng 500, 660, 820 hoặc 980 vàng tùy ải. Rương chính có viền vàng lớn. Hết giờ vẫn thắng, chỉ giữ đồ đã nhặt. Tạm dừng → Cài đặt để xem đồ đã nhặt.</p>'+
-    '<p><b>Tiệm → Quay đồ</b> · Chọn quầy Kim cương hoặc Ruby đỏ. Bấm ? để xem tỷ lệ và danh sách riêng của từng quầy. Mỗi lượt quay ×10 tính 10 lần độc lập.</p><p><b>Rèn và ghép</b> · Rèn bằng vàng hoặc đá chỉ tăng chỉ số. Ghép 2 bản dư cùng tên để tăng bậc, mở nội tại và tăng trần rèn. Món trùng khi quay, mở rương hoặc nhặt được giữ làm bản dư và tặng thêm 160 vàng.</p>'+
+    '<p><b>Tiệm → Quay đồ</b> · Chọn quầy Kim cương hoặc Ruby đỏ. Bấm ? để xem tỷ lệ và danh sách riêng của từng quầy. Mỗi lượt quay ×10 tính 10 lần độc lập. Sảnh chúc mừng chỉ mở khi trúng nhóm có tỷ lệ tối đa 5% mỗi lượt.</p><p><b>Rèn và ghép</b> · Rèn bằng vàng hoặc đá chỉ tăng chỉ số. Ghép 2 bản dư cùng tên để tăng bậc, mở nội tại và tăng trần rèn. Món trùng khi quay, mở rương hoặc nhặt được giữ làm bản dư và tặng thêm 160 vàng.</p>'+
+    '<p><b>Ngắm chiêu</b> · Chạm rồi thả để tự chọn địch. Với chiêu có hướng, giữ nút và kéo theo hướng muốn đánh, thả để tung. Kéo về điểm chạm để hủy. Với chiêu đặt vùng, kéo xa hơn để đặt xa hơn. Giữ yên 5 giây để đọc chiêu hoặc lệnh pet, thả để đóng mà không dùng.</p>'+
     '<p>Trong Túi đồ, chọn vũ khí, ấn, trang bị và một pet. Mỗi trận có tối đa 3 chiêu chính (1–3, K dùng ô đầu). Chạm nút Pet hoặc nhấn Q để ra lệnh cho pet chủ động. Pet bị động tự giúp Mướp, không có nút riêng. Vào Túi đồ → Chọn chiêu để xếp ô 2 và 3. Ô 1 theo vũ khí. Mỗi cấp XP chỉ nâng một trong ba đề xuất từ bộ đang dùng. Mỗi cấp chiêu thêm 20% hệ số gốc. Tăng sức mạnh theo cấp chỉ áp dụng trong trận đó. Phím cách để lướt.</p>'+
     '<p>Tránh hai nhánh đao của Xích Vân. Lướt đúng lúc vòng lửa nổ để phá giáp Hỏa Ngục. Đứng giữa lồng băng để phản công Nữ vương. Tới gần đèn rồi giữ E hoặc nút thắp đèn khi Kỳ Lân thổi tắt đèn.</p>'+ 
 
@@ -784,11 +787,11 @@ function rollInfo(key){
   const pool=rollPools[key];
   const table=[...pool.bands].reverse().map(b=>{
     const each=(b.pct/b.ids.length).toLocaleString('vi-VN',{maximumFractionDigits:4});
-    return '<section class="rollGroup"><h3>'+ranks[b.tier]+' · '+b.pct+'% <small>'+b.ids.length+' món, mỗi món '+b.pct+'% ÷ '+b.ids.length+'</small></h3>'+
+    return '<section class="rollGroup"><h3>'+ranks[b.tier]+' · '+b.pct+'% <small>'+b.ids.length+' món, mỗi món '+b.pct+'% ÷ '+b.ids.length+(galaBand(b)?' · Có sảnh chúc mừng':'')+'</small></h3>'+
       '<div class="poolItems">'+b.ids.map(id=>'<div data-prize="'+id+'" data-tier="'+b.tier+'">'+gearIcon(id)+
       '<span><b>'+items[id][0]+'</b><small>'+slots[items[id][1]]+' · '+ranks[b.tier]+'</small></span><strong>≈ '+each+'%</strong></div>').join('')+'</div></section>';
   }).join('');
-  panel('rollInfo',pool.label+' · Tỷ lệ mỗi lượt','<p>Chọn độ hiếm theo tỷ lệ bên dưới rồi chia đều cho các món cùng bậc. ×10 là 10 lượt độc lập. Món trùng được giữ làm bản dư để ghép và tặng thêm 160 vàng.</p>'+
+  panel('rollInfo',pool.label+' · Tỷ lệ mỗi lượt','<p>Chia đều cho các món cùng bậc. Chỉ bậc có tỷ lệ ≤ '+galaLimit+'% mỗi lượt mới mở sảnh chúc mừng. ×10 là 10 lượt độc lập. Món trùng cho 1 bản dư và 160 vàng.</p>'+
     '<div class="poolScroll" tabindex="0">'+table+'</div>'+btn('returnRoll','Về quay đồ'));
 }
 function doRoll(key,count){
@@ -862,8 +865,7 @@ function openChest(key='star'){
   const prize=loot.id?item(loot.id,'')+'<p>'+loot.msg+'</p>':'<div class="lootPrize">'+
     gearIcon((supply?'supply-':'')+loot.resource)+'<strong>+'+loot.amount+' '+(supply?supply.name:labels[loot.resource])+'</strong></div>'+
     (supply?'<p>'+supply.desc+'</p>':'<p>Đã cộng vào ví.</p>');
-  if(loot.id&&items[loot.id][2]>=1)rewardShow.chest(loot);
-  else panel('loot',chestKinds[key].name,prize+
+  panel('loot',chestKinds[key].name,prize+
     (loot.energy?'<p>Hồi '+loot.energy+' thể lực.</p>':'')+
     '<div class="row">'+btn('chests','Quay lại kho')+(supply?btn('supplies','Vật phẩm','gold'):btn('gear','Trang bị','gold'))+'</div>');
   receipt(loot.id?(loot.duplicate?{[loot.id]:1,gold:160}:{[loot.id]:1}):{[loot.resource]:loot.amount},true);
@@ -912,7 +914,7 @@ function shopAction(op,id){
   }
   previewGear(id);scroller.scrollTop=scroll;
   $('#preview-'+id)?.focus({preventScroll:true});
-  if(op==='buy'){$('#notice').hidden=true;rewardShow.purchased(id)}
+  if(op==='buy')$('#notice').hidden=true;
 }
 function cost(i){return '<span class="cost">'+gearIcon('energy')+fee[i]+'</span>'}
 function paintEnergy(){
@@ -977,11 +979,11 @@ function resumeFight(intro=false){
 }
 function drawDeck(){
  const p=battle.p;
- const button=(id,iconId,name,key,kind,desc)=>'<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'" title="'+desc+'">'+(kind==='artKey'?skillGlyph(iconId):gearIcon(iconId))+'<small>'+name+'</small><i></i></button>';
+ const button=(id,iconId,name,key,kind,desc)=>'<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'">'+(kind==='artKey'?skillGlyph(iconId):gearIcon(iconId))+'<small>'+name+'</small><i></i></button>';
  let html='';
  for(let i=0;i<Battle.slots;i++){
   const slot=p.deck[i],a=slot&&arts[slot.id];
-  html+=slot?button(i?'cast'+i:'skill',a,(i+1)+' '+skillMarks[a.key][0],i+1,'artKey',a.name+' cấp '+slot.rank+' · '+describeArt(slot.id,slot.rank)):'<span class="vacant">'+(i+1)+'</span>';
+  html+=slot?button(i?'cast'+i:'skill',a,(i+1)+' '+skillMarks[a.key][0],i+1,'artKey',a.name+' cấp '+slot.rank+' · '+describeArt(slot.id,slot.rank)+(a.aim?' · Kéo để ngắm':'')+' · Giữ yên 5 giây để xem'):'<span class="vacant">'+(i+1)+'</span>';
  }
  const pet=equippedVisual(p,'pet'),move=battle.pet&&petSkills[pet];
  $('#actions').classList.toggle('threeOnly',!move);
@@ -997,14 +999,14 @@ function planArts(){
     const options=i?'<select id="artPlan'+i+'" aria-label="Kỹ năng '+(i+1)+'">'+techniques.filter(a=>a.key!==artPlan[0]).map(a=>'<option value="'+a.key+'"'+(a.key===id?' selected':'')+'>'+a.name+'</option>').join('')+'</select>':'<b id="openingName">'+arts[id].name+'</b>';
     return '<article class="artPlan"><div id="planPic'+i+'"></div><small>'+(i?'Chiêu '+(i+1):'1 · Theo vũ khí')+'</small>'+options+'<p id="planInfo'+i+'"></p></article>';
   }).join('');
-  panel('artPlanner','Chọn chiêu','<div class="planList">'+rows+'</div><div class="planBar"><span>'+(s.run?'Áp dụng cho trận mới.':'Ba chiêu dùng ngay khi vào trận.')+'</span>'+btn('planReset','Mặc định')+btn('planSave','Lưu bộ chiêu','gold')+'</div>');
+  panel('artPlanner','Chọn chiêu','<div class="planList">'+rows+'</div><div class="planBar"><span>'+(s.run?'Áp dụng cho trận mới.':'Kéo để ngắm · Giữ yên 5 giây để xem.')+'</span>'+btn('planReset','Mặc định')+btn('planSave','Lưu bộ chiêu','gold')+'</div>');
   previewArts();
 }
 function previewArts(){
   artPlan.forEach((id,i)=>{
     if(i)$('#artPlan'+i).value=id;
     $('#planPic'+i).innerHTML=cardIcon(arts[id]);
-    $('#planInfo'+i).textContent=describeArt(id);
+    $('#planInfo'+i).textContent=describeArt(id)+(arts[id].aim?' Kéo để ngắm.':'');
   });
 }
 function savePlan(){
@@ -1124,6 +1126,7 @@ function cleared(w){
 let lootPress=null;
 $('#finishLoot').addEventListener('pointerdown',()=>{lootPress=battle});
 function collectControls(){
+  globalThis.skillTouch?.reset();
   lootPress=null;
   const active=!!battle?.collecting;
   $('#hud').classList.toggle('collecting',active);
@@ -1146,7 +1149,6 @@ function finishVictory(received){
   if(battle.map===3)festivalWin();
   else panel('won',finale?'Biên Niên Tam Giới · Hồi kết':'Chiến thắng!', '<div class="winsign">'+icon('lotus')+'</div><h3>'+islands[s.map].name+' · '+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bossSummary()+'</div><p>'+ resultText+'</p>'+storyBeat+pickupLog()+resultStats()+(battle.bossLoot?item(id,'')+'<p>'+battle.bossLootMessage+'</p>':'')+'<p>Hồi 2 thể lực (tối đa '+energyMax+')</p><div class="row">'+btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map))+btn('advance','Ải kế '+cost((s.map+1)%islands.length),'gold')+'</div>',false);
   if(received)receipt(received,true);
-  rewardShow.victory(id);
 }
 function bossSummary(){
   const b=battle;

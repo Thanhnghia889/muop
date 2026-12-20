@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.20.0","notes":["Khôi phục ba chiêu dùng ngay theo bố cục vòng cung, giữ vị trí Đánh, Lướt và Pet. Đã vẽ lại hình cho cả 50 chiêu.","Sửa lỗi Mướp quay vòng hoặc biến mất khi zombie và lính cầm thương xuất hiện.","Quay đồ có thẻ đổi màu theo độ hiếm, lật tất cả và màn chúc mừng cho món từ Hiếm trở lên. Giữ tùy chọn mở ngay và giảm chuyển động.","Giữ tiến độ và trận lưu. Nếu trận cũ có hơn ba chiêu, chọn ba chiêu muốn giữ khi tiếp tục."]};
+  const build = {"version":"2.21.0","notes":["Kéo để ngắm 24 chiêu, kéo về tâm để hủy. Chạm rồi thả để tự ngắm. Giữ yên nút chiêu hoặc pet 5 giây để đọc mô tả.","Chỉ nhóm có tỷ lệ quay tối đa 5% mới mở sảnh chúc mừng. Hai mèo giấy chạy vào giữa đón món đồ rơi xuống.","Sửa phá giáp của Sao Chổi, giảm công khi trùm ra đòn và giá Ki khi có giảm phí. Giữ nguyên giá quay, tỷ lệ, trang bị và trận đang chơi."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

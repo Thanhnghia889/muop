@@ -1,9 +1,10 @@
 'use strict';
-// All currency, duplicates and rewards are committed once in rollGear/treasure.
+// All currency, duplicates and rewards are committed once in rollGear.
 // A face, a flip or a replay only reads the receipt, never rerolls or grants it.
 const rewardShow=(()=>{
-  let draw=null,timer=0,queue=[],feature=null,won=[];
+  let draw=null,timer=0,queue=[],feature=null;
   const tier=q=>items[q.id][2];
+  const qualifies=q=>rollSource[q.id]===draw.key&&galaBand(rollPools[draw.key].bands.find(b=>b.tier===tier(q)));
   const quiet=()=>scene.reduced||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stars=r=>'<span class="starTrain" aria-hidden="true">'+'<i></i>'.repeat(r+1)+'</span>';
   const sparkle='<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M20 0c2 15 5 18 20 20-15 2-18 5-20 20C18 25 15 22 0 20 15 18 18 15 20 0Z"/></svg>';
@@ -22,7 +23,7 @@ const rewardShow=(()=>{
     '<path d="m64 2 5 6-5 6-5-6zM64 92l6 7-6 8-6-8z" fill="var(--gold)"/></svg>';
   function reset(){
     document.getElementById('shade')?.classList.remove('showtime');
-    clearTimeout(timer);timer=0;queue=[];draw=feature=null;won=[];
+    clearTimeout(timer);timer=0;queue=[];draw=feature=null;
   }
   function card(q,i,opened){
     const [name,,r]=items[q.id];
@@ -56,11 +57,11 @@ const rewardShow=(()=>{
   function summary(){
     const left=$$('.rollPrize.faceDown').length;
     $('#flipAll').hidden=!left||draw.picks.length===1;
-    const rare=$$('.rollPrize.revealed').filter(el=>tier(draw.picks[el.dataset.index])>0);
+    const rare=$$('.rollPrize.revealed').filter(el=>qualifies(draw.picks[el.dataset.index]));
     const btn=$('#highlights');
     btn.hidden=!rare.length||left>0;
-    btn.textContent=(!left&&s.skipRoll?'Chúc mừng! ':'Xem lại ')+rare.length+' món hiếm';
-    btn.setAttribute('aria-label','Xem lại '+rare.length+' món từ bậc Hiếm trở lên');
+    btn.textContent=(s.skipRoll?'Xem quà':'Xem lại')+(rare.length>1?' ×'+rare.length:'');
+    btn.setAttribute('aria-label','Xem sảnh chúc mừng cho '+rare.length+' món khó quay');
     $('#modal').classList.toggle('hasHighlights',!btn.hidden);
     $('#modal').classList.toggle('canFlipAll',!$('#flipAll').hidden);
   }
@@ -72,7 +73,7 @@ const rewardShow=(()=>{
     el.setAttribute('aria-label',name+' · '+ranks[r]);el.setAttribute('role','group');el.tabIndex=-1;
     el.querySelector('.rollBack').setAttribute('aria-hidden','true');
     el.querySelector('.rollFront').setAttribute('aria-hidden','false');
-    if(r>0)queue.push(q);
+    if(qualifies(q))queue.push(q);
   }
   function flip(cards){
     if(mode!=='rollResult'||!draw||feature||!cards.length)return;
@@ -100,16 +101,32 @@ const rewardShow=(()=>{
     }
     return '<div class="petalBurst" aria-hidden="true">'+sparks+'</div>';
   }
+  // The two pairs arrive from opposite corners, before the item lands.
+  const comet='<span class="galaComet"></span>';
+  // Two paper cats sprint down the gold trails. Limbs cycle only during the entrance.
+  const runner='<span class="paperRunner"><svg viewBox="0 0 132 76" fill="#fff5bc" stroke="#8c451b" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">'+
+    '<path class="streamTail" d="M56 40C24 45 45 9 15 16C2 20 1 10 7 8C44-7 36 25 61 27Z" fill="#ffb441"/>'+
+    '<g class="farPaw" fill="#f79b28"><path d="M65 41Q48 57 31 60C19 64 20 50 30 50L51 35ZM76 41L94 52Q102 58 108 49Q115 53 110 60Q102 68 93 63L70 52Z"/></g>'+
+    '<path d="M46 30Q60 21 85 27L98 25L104 46Q93 55 77 47Q65 43 56 50Q35 53 40 37Z"/>'+
+    '<path d="M51 28Q61 22 82 27L79 36L72 29L69 37L62 30L59 37Z" fill="#ed8233" stroke="none"/>'+
+    '<path class="hindPaw" d="M61 39Q54 57 42 53L22 48Q14 48 15 43Q16 36 24 38L42 42L48 35" />'+
+    '<path class="forePaw" d="M81 42Q86 54 97 53L117 45Q125 42 124 50Q123 55 116 55L97 65Q81 68 72 51"/>'+
+    '<path d="M83 24L82 9L98 17Q102 16 107 17L120 10L119 27Q129 40 113 47Q95 53 84 42Q76 34 83 24Z"/>'+
+    '<path d="M90 31l4 2M109 30l4-2M102 36l3 1-2 2" fill="none" stroke="#522d27" stroke-width="3"/>'+
+    '<path d="M98 19l4 8 3-8M87 21l-1-6 7 5m19 0 5-5-1 7" fill="#f58432" stroke="none"/>'+
+    '<path d="M85 43Q76 35 82 24Q68 13 53 13L62 20L51 22Q67 26 76 32Q77 44 85 43Z" fill="#ee5742"/>'+
+    '<circle cx="84" cy="46" r="5.4" fill="#ffca47"/></svg></span>';
+  const procession='<div class="procession"><i>'+comet+runner+'</i><i>'+comet+runner+'</i><i>'+comet+'</i><i>'+comet+'</i></div><div class="landingHalo"></div>';
   function sceneMarkup(q){
     const [name,slot,r]=items[q.id];
     const duplicate=q.duplicate?'Bản dư · +160 vàng':q.duplicate===false?'Mới · Đã vào túi':'Đã vào túi';
     const still=quiet()||draw&&s.skipRoll;
-    const details=feature.chest&&q.energy?' · +'+q.energy+' thể lực':'';
+    const details=' · Bậc '+rollPools[draw.key].bands.find(b=>b.tier===r).pct+'% mỗi lượt';
     return '<div class="rewardArt rank'+r+(still?' still':'')+'" data-reward="'+q.id+'">'+
       '<div class="galaTitle">'+sparkle+'<h2 id="cheers">Chúc mừng!</h2>'+sparkle+'</div>'+
       '<div class="relicStage" aria-hidden="true"><div class="moonRays"></div><div class="moonDisc"></div>'+
       '<div class="orbitRing"></div><div class="orbitRing innerRing"></div><div class="ribbonOrbit"></div>'+
-      (still?'':fireworks(r))+'<div class="relicImage">'+gearIcon(emblem(q.id))+'</div>'+
+      (still?'':procession+fireworks(r))+'<div class="relicImage">'+gearIcon(emblem(q.id))+'</div>'+
       '<div class="glints">'+sparkle.repeat(5)+'</div></div>'+
       '<div class="galaText"><div class="tierName">'+stars(r)+'<strong>'+ranks[r]+'</strong>'+stars(r)+'</div>'+
       '<h3 id="prizeName">'+name+'</h3><div class="prizeStatus">'+slots[slot]+' · '+duplicate+details+'</div></div></div>';
@@ -123,36 +140,29 @@ const rewardShow=(()=>{
     panel.querySelector('.galaSlide').innerHTML=sceneMarkup(q);
     const count=panel.querySelector('.galaCount');
     if(count)count.textContent=(feature.at+1)+' / '+list.length;
-    if(!step)sound.play(draw&&s.skipRoll?'click':r>=3?'legend':r===2?'epic':'rare');
-    else sound.play('lantern');
+    sound.play(s.skipRoll||quiet()?'pickup':'legend');
   }
-  function celebrate(list,from,chest=false){
-    if(feature||!list.length)return;
+  function celebrate(list,from){
+    if(feature||!list.length||!draw)return;
     clearTimeout(timer);timer=0;queue=[];
-    feature={list:[...list].sort((a,b)=>tier(b)-tier(a)),at:0,from,chest};
+    feature={list,at:0,from};
     const host=$('#modal'),multi=list.length>1;
-    feature.scroll=host.scrollTop;feature.cards=$('.rollResults')?.scrollTop;host.scrollTop=0;
-    $('#shade').classList.add('showtime');
-    if(!chest){
-      for(const el of host.children)el.inert=true;
-      host.classList.add('celebrating');
-      host.querySelector('.rollResults')?.classList.add('dealt');
-      for(const card of $$('.justTurned'))card.classList.remove('justTurned');
-    }
-    const controls=chest?btn('sub-chests','Quay lại kho')+btn('sub-gear','Xem trong túi','gold'):
-      btn('rewardDone',$('.rollPrize.faceDown')?'Tiếp tục lật':draw?'Xem kết quả':'Tiếp tục','gold');
+    feature.scroll=host.scrollTop;feature.cards=$('.rollResults').scrollTop;host.scrollTop=0;
+    for(const el of host.children)el.inert=true;
+    host.classList.add('celebrating');
+    $('.rollResults').classList.add('dealt');
+    for(const card of $$('.justTurned'))card.classList.remove('justTurned');
+    const controls=btn('rewardDone',$('.rollPrize.faceDown')?'Tiếp tục lật':'Xem kết quả','gold');
     host.insertAdjacentHTML('beforeend','<section id="rewardScene" role="dialog" aria-modal="true" aria-labelledby="cheers prizeName">'+
       '<div class="galaSlide" aria-live="polite" aria-atomic="true"></div>'+
       (multi?'<button id="prevPrize" aria-label="Món trước">‹</button><button id="nextPrize" aria-label="Món tiếp theo">›</button>':'')+
       '<div class="galaActions">'+(multi?'<span class="galaCount"></span>':'')+controls+'</div></section>');
-    if(chest)for(const id of ['gear','chests'])$('#rewardScene #sub-'+id).dataset.action=id;
     focusPrize();
     $('#rewardScene .gold').focus({preventScroll:true});
   }
   function dismiss(){
-    if(!feature||feature.chest)return false;
+    if(!feature)return false;
     const {from,scroll,cards}=feature;feature=null;
-    if(!draw)$('#shade').classList.remove('showtime');
     const host=$('#modal');
     $('#rewardScene').remove();host.classList.remove('celebrating');
     for(const el of host.children)el.inert=false;
@@ -162,48 +172,11 @@ const rewardShow=(()=>{
     next?.focus({preventScroll:true});
     return true;
   }
-  function chest(loot){
-    panel('loot',chestKinds[loot.chest].name,'');
-    $('#modal').classList.add('grandChest');
-    celebrate([Object.assign({duplicate:false},loot)],null,true);
-  }
-  // Combat never pauses for a drop. Show only items the player really picked up.
-  function victory(id){
-    const bag=Object.keys(battle.picked||{}).filter(k=>items[k]?.[2]>0&&battle.picked[k]>0);
-    if(battle.bossLoot&&items[id]?.[2]>0&&!bag.includes(id))bag.push(id);
-    won=bag.map(k=>({id:k,duplicate:k===id?battle.bossLootMessage?.includes('Bản dư'):undefined})).sort((a,b)=>tier(b)-tier(a));
-    if(!won.length)return;
-    const button=document.createElement('button'),first=won[0].id;
-    button.id='bossPrize';button.className='gold';
-    button.innerHTML=gearIcon(emblem(first))+'Chúc mừng · Xem '+(won.length===1?items[first][0]:won.length+' món hiếm');
-    $('#modal .wallet')?.after(button);
-  }
-  function purchased(id){
-    const spot=$('#preview-'+id)?.closest('article')?.querySelector('aside');
-    if(!spot||items[id]?.[2]<1)return;
-    const button=document.createElement('button');
-    button.dataset.celebrate=id;button.className='gold';button.textContent='Xem quà';
-    button.setAttribute('aria-label','Chúc mừng · Xem '+items[id][0]+' vừa mua');
-    spot.replaceChildren(button);
-  }
   function handle(e){
     const button=e.target.closest('button'),id=button?.id;
     if(feature){
-      if(feature.chest&&id==='sub-gear'){
-        const itemId=feature.list[0].id;
-        tab=items[itemId][1];inventory(false,itemId);
-        const row=$('#preview-'+itemId);
-        row?.scrollIntoView({block:'nearest'});row?.focus({preventScroll:true});
-        return true;
-      }
       if(id==='rewardDone'){dismiss();return true}
       if(id==='prevPrize'||id==='nextPrize'){focusPrize(id==='prevPrize'?-1:1);return true}
-      return !feature.chest;
-    }
-    if(id==='bossPrize'&&mode==='won'&&won.length){celebrate(won,button);return true}
-    if(button?.dataset.celebrate&&mode==='shop'){
-      const id=button.dataset.celebrate;
-      if(s.bag[id]&&items[id]?.[2]>0)celebrate([{id,duplicate:false}],button);
       return true;
     }
     if(mode!=='rollResult'||!draw)return false;
@@ -211,7 +184,7 @@ const rewardShow=(()=>{
     if(el){flip([el]);return true}
     if(id==='flipAll'){flip($$('.rollPrize.faceDown'));return true}
     if(id==='highlights'){
-      celebrate($$('.rollPrize.revealed').map(el=>draw.picks[el.dataset.index]).filter(q=>tier(q)>0),button);return true;
+      celebrate($$('.rollPrize.revealed').map(el=>draw.picks[el.dataset.index]).filter(qualifies),button);return true;
     }
     return false;
   }
@@ -221,9 +194,9 @@ const rewardShow=(()=>{
       e.preventDefault();focusPrize(e.key==='ArrowLeft'?-1:1);
     }
     if(e.key==='Tab'){
-      const buttons=$$(feature.chest?'#modal #close,#rewardScene button':'#rewardScene button'),i=buttons.indexOf(document.activeElement);
+      const buttons=$$('#rewardScene button'),i=buttons.indexOf(document.activeElement);
       e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
     }
   });
-  return {reset,showDraw,dismiss,chest,victory,purchased,handle};
+  return {reset,showDraw,dismiss,handle};
 })();
