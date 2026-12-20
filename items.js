@@ -478,7 +478,7 @@ function save(){
 }
 function grant(id){
   if(!Object.hasOwn(items,id))return '';
-  if(s.bag[id]){(s.spares??={})[id]=spareCount(id)+1;s.gold+=160;return 'Bản dư để ghép bậc · +160 vàng'}
+  if(s.bag[id]){(s.spares??={})[id]=spareCount(id)+1;s.gold+=160;return 'Bản sao để ghép bậc · +160 vàng'}
   s.bag[id]=1;
   return 'Đã thêm vào túi trang bị';
 }
@@ -520,10 +520,10 @@ function rollGear(key,n,rng=Math.random){
 }
 function chestNumber(value){return Number.isSafeInteger(value)&&value>=0?value:0}
 const chestKinds={
- star:{name:'Rương Tinh Tú',tone:['#6bcfff','#3e65cb'],earn:'Qua đợt 5, thắng trùm; hoặc đổi 25 kim cương.',odds:'64% Hiếm · 30% Sử thi · 6% Huyền thoại'},
- dawn:{name:'Rương Bình Minh',tone:['#ffda73','#bd5926'],earn:'Thắng trùm ở ải 01 hoặc 02.',odds:'55% đồ · 25% 90 vàng · 10% 3 ruby · 10% bùa',
+ star:{name:'Rương Tinh Tú',tone:['#6bcfff','#3e65cb'],earn:'Đợt 5, trùm hoặc 25 kim cương.',odds:'64% Hiếm · 30% Sử thi · 6% Huyền thoại'},
+ dawn:{name:'Rương Bình Minh',tone:['#ffda73','#bd5926'],earn:'Hạ trùm ải 1 hoặc 2.',odds:'55% đồ · 25% 90 vàng · 10% 3 ruby · 10% bùa',
        choices:[[55,['tideblade','emberhammer','reedplate','iceguard','frostfox','thunderseal']],[25,'gold',90],[10,'ruby',3],[10,'tea',1]]},
- eclipse:{name:'Rương Nguyệt Thực',tone:['#e4abff','#6844bd'],earn:'Thắng trùm ở ải 03 hoặc 04.',odds:'65% đồ · 15% 6 ruby · 10% 7 kim cương · 10% đá rèn',
+ eclipse:{name:'Rương Nguyệt Thực',tone:['#e4abff','#6844bd'],earn:'Hạ trùm ải 3 hoặc 4.',odds:'65% đồ · 15% 6 ruby · 10% 7 kim cương · 10% đá rèn',
        choices:[[65,['cometstaff','duskcarapace','sunowl','jadefox','wildfire','snowflower']],[15,'ruby',6],[10,'gem',7],[10,'shard',1]]}
 };
 function chestCount(key){return key==='star'?s.chest:s.chestStock[key]||0}
@@ -568,8 +568,8 @@ function treasure(key='star',rng=Math.random){
 }
 
 const supplyKinds={
- shard:{name:'Tinh Thạch Rèn',icon:'up',desc:'Tăng 1 cấp rèn, không tốn vàng. Cùng giới hạn với rèn bằng vàng, không mở nội tại.'},
- tea:{name:'Bùa Hồi Lực',icon:'energy',desc:'Hồi 2 thể lực ngay ở sảnh. Chỉ dùng khi còn chỗ đủ cả 2 điểm.'}
+ shard:{name:'Tinh Thạch Rèn',icon:'up',desc:'Tăng 1 cấp rèn miễn phí.'},
+ tea:{name:'Bùa Hồi Lực',icon:'energy',desc:'Hồi 2 thể lực khi còn đủ chỗ.'}
 };
 function forgeWithShard(id){return forgeItem(id,'shard')}
 function useEnergyCharm(){

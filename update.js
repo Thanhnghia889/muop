@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.22.0","notes":["Lễ Hội Đèn Mèo có cầu đèn và tín hiệu phản công mới. Cả bốn đảo có bóng tiếp đất, ánh sáng và mặt cầu riêng.","Mướp có chi tiết lông, khăn cùng động tác riêng của Cung Anh Đào, Búa Nắng Hạ và Song Đao Hỏa Vũ. Cáo lửa và Kỳ Lân Giấy chuyển động theo từng nhịp.","Tên Xuyên, Chùy Nứt và dấu Móng Trăng rõ hơn. Giữ tiến độ, cách ngắm chiêu, thể lực và thời gian ra đòn."]};
+  const build = {"version":"2.23.0","notes":["Túi đồ riêng, lọc theo loại hoặc bộ. Chạm để xem và rèn.","Sảnh thoáng hơn. Tạm dừng và kết quả luôn có nút chính.","Giữ nguyên đồ, bộ chiêu và trận đã lưu."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -134,7 +134,7 @@
         ? 'Bản phát hành không hợp lệ.'
         : err.name === 'QuotaExceededError' ? 'Không đủ chỗ lưu game.'
         : !navigator.onLine ? 'Đang ngoại tuyến.' : 'Không thể kết nối hoặc lưu bản phát hành.';
-      report({status:reason + ' Giữ nguyên phiên bản hiện tại. Hãy thử lại.'});
+      report({status:reason + ' Giữ nguyên bản hiện tại.'});
       return false;
     } finally {
       report({busy:false});

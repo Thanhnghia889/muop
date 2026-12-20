@@ -106,7 +106,9 @@
     const label=(q,txt,color=white)=>{
       const [u,w]=v.project(q.x,1.55,q.z);
       if(u<0||u>innerWidth||w<0||w>innerHeight)return;
-      c.save();c.font='bold 14px Arial';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#102935';c.fillStyle=color;
+      // At the screen edge the mini-map carries the same objective. Keep text out of the thumb controls.
+      if(w>innerHeight*.68||w<63||u<48||u>innerWidth-86)return;
+      c.save();c.font='700 13px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#102935';c.fillStyle=color;
       c.strokeText(txt,u,w);c.fillText(txt,u,w);c.restore();
     };
     function paw(q,filled){

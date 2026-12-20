@@ -328,7 +328,7 @@ function bossCue(c,v,b,e,x,z){
   let [u,w]=v.project(x,b.map===3?4.35:4.1,z);
   if(u<0||u>innerWidth||w< -28||w>innerHeight-34)return;
   c.save();
-  c.font='800 12px system-ui';c.textAlign='center';c.textBaseline='middle';
+  c.font='700 12px system-ui';c.textAlign='center';c.textBaseline='middle';
   const width=Math.max(90,Math.ceil(c.measureText(text).width)+16);
   // If the title strip leaves no room above a boss, put the cue beside the
   // silhouette. Reserve the upper corners for HP and the navigation map.
@@ -451,8 +451,8 @@ class Scene {
     };
     if(!b){
       const angle=.119;
-      const dist=portrait?Math.max(6.45,3.84/ratio):ratio<1.89?4.98:4.66;
-      v.camera(0,1.36,11,dist,angle,2.47,portrait?-.084:innerWidth<435?-.006:.048,portrait?.077:-.042,theme.mist);
+      const dist=portrait?Math.max(6.45,3.84/ratio):ratio<1.89?5.34:4.82;
+      v.camera(0,1.36,11,dist,angle,2.47,portrait?-.084:innerWidth<435?-.006:.048,portrait?.077:innerHeight<=340?.094:.035,theme.mist);
       g.push(0,.35,11,0,this.previewYaw+(this.reduced?0:t*.12));
       Actors.hero(g,kit,t,0,restPose(this.rest,t,this.reduced,t-this.tapTime,this.side));
       drawCharm(g,s.charm,t,this.reduced);
@@ -736,7 +736,7 @@ class Scene {
         if(e.amount){
           const [u,w]=v.project(e.x,2.1+(this.reduced?.55:k*1.82),e.z);
           const amount=e.type==='heal'?'+'+e.amount:e.hostile?'-'+e.amount:e.crit?e.amount+'!':e.amount;
-          c.font='900 '+(e.hostile||e.crit?20:16)+'px Arial';c.textAlign='center';c.lineWidth=3;
+          c.font='700 '+(e.hostile||e.crit?20:16)+'px system-ui';c.textAlign='center';c.lineWidth=3;
           c.strokeStyle='#2a1628';c.fillStyle=e.type==='heal'?'#7ffbc0':e.hostile?'#ff9b90':e.crit?'#ffcb47':'#fff5b0';
           c.strokeText(amount,u,w);c.fillText(amount,u,w);
         }

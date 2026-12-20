@@ -28,10 +28,10 @@ const rewardShow=(()=>{
   function card(q,i,opened){
     const [name,,r]=items[q.id];
     const label=opened?name+' · '+ranks[r]:'Lật thẻ '+(i+1)+' · '+ranks[r];
-    const note=q.duplicate?'Bản dư · +160 vàng':'Mới · Đã vào túi';
+    const note=q.duplicate?'Bản sao':'Món mới';
     return '<div class="rollPrize rank'+r+(opened?' revealed':' faceDown')+'" data-result="'+q.id+'" data-index="'+i+'" data-reveal="'+(opened?'':'1')+
       '" role="'+(opened?'group':'button')+'" tabindex="'+(opened?'-1':'0')+'" aria-label="'+label+'" style="--i:'+i+';--tilt:'+((i%5)-2)*3+'deg">'+
-      '<div class="rollCard"><div class="rollBack" aria-hidden="'+opened+'">'+guardian+'<small>Chạm để lật</small>'+stars(r)+'</div>'+
+      '<div class="rollCard"><div class="rollBack" aria-hidden="'+opened+'">'+guardian+''+stars(r)+'</div>'+
       '<div class="rollFront" aria-hidden="'+!opened+'"><div class="prizeArt">'+gearIcon(emblem(q.id))+'</div>'+
       '<div class="prizeWords"><span class="prizeName">'+name+'</span><small>'+ranks[r]+stars(r)+'</small><strong>'+note+'</strong></div></div></div></div>';
   }
@@ -40,12 +40,13 @@ const rewardShow=(()=>{
     const cells=picks.map((q,i)=>card(q,i,instant)).join('');
     const caption=rollPools[key].label+' ×'+count;
     panel('rollResult',caption,
-      '<div class="dealInfo">'+money(key,s[key])+'<span>Đã dùng '+num(cost)+'</span></div>'+
+
       '<div class="rollResults'+(count===1?' single':'')+(instant?' instant':'')+'">'+cells+'</div>'+
       '<div class="rollFooter"><div class="prizeTotal" aria-live="polite">'+
-      '<strong>'+(count-bonus/160)+' món mới</strong>'+(bonus?'<span>+'+num(bonus)+' vàng</span>':'')+'</div>'+
+      '<small class="turnHint">Chạm để lật</small><strong>'+(count-bonus/160)+' món mới</strong>'+(bonus?'<span>+'+num(bonus)+' vàng</span>':'')+'</div>'+
       '<button id="flipAll" class="gold" hidden>Lật tất cả</button><button id="highlights" hidden></button>'+
-      btn('gear','Túi đồ')+btn('returnRoll','Quay tiếp','gold')+'</div>');
+      btn('gear','Túi đồ')+btn('returnRoll','Quay tiếp','gold')+'</div>',true,
+      '<div class="dealInfo">'+money(key,s[key])+'<span>Đã dùng '+num(cost)+'</span></div>');
     draw=receipt;
     $('#shade').classList.add('showtime');
     $('#modal').classList.toggle('instantDraw',instant);
@@ -57,6 +58,7 @@ const rewardShow=(()=>{
   function summary(){
     const left=$$('.rollPrize.faceDown').length;
     $('#flipAll').hidden=!left||draw.picks.length===1;
+    $('.turnHint').hidden=left===0;
     const rare=$$('.rollPrize.revealed').filter(el=>qualifies(draw.picks[el.dataset.index]));
     const btn=$('#highlights');
     btn.hidden=!rare.length||left>0;
@@ -119,7 +121,7 @@ const rewardShow=(()=>{
   const procession='<div class="procession"><i>'+comet+runner+'</i><i>'+comet+runner+'</i><i>'+comet+'</i><i>'+comet+'</i></div><div class="landingHalo"></div>';
   function sceneMarkup(q){
     const [name,slot,r]=items[q.id];
-    const duplicate=q.duplicate?'Bản dư · +160 vàng':q.duplicate===false?'Mới · Đã vào túi':'Đã vào túi';
+    const duplicate=q.duplicate?'Bản sao · +160 vàng':q.duplicate===false?'Món mới':'Đã vào túi';
     const still=quiet()||draw&&s.skipRoll;
     const details=' · Bậc '+rollPools[draw.key].bands.find(b=>b.tier===r).pct+'% mỗi lượt';
     return '<div class="rewardArt rank'+r+(still?' still':'')+'" data-reward="'+q.id+'">'+

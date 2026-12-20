@@ -48,6 +48,14 @@ const art=(()=>{
     draw('M24 38Q11 26 24 9Q37 26 24 38Z','#ff5a61')+
     fill('M24 35Q19 27 24 17Q29 27 24 35Z',Au)+star(24,31,6,white);
   return {
+    book:draw('M6 11Q15 8 24 13Q33 8 42 11L45 39Q35 36 24 42Q14 36 3 39Z','#227b79')+
+      draw('M5 6Q14 3 24 9Q34 3 43 6L42 34Q32 32 24 37Q15 32 6 34Z','#fff3c5')+
+      line('M24 10V36M11 13L19 15M11 19L19 21M11 25L17 26','#a06540',2)+
+      draw('M30 6L36 5V23L33 20L30 24Z','#e45834'),
+    menu:draw('M4 11Q4 6 10 6H38Q44 6 44 12V31Q44 37 38 37H26L17 44V37H10Q4 37 4 31Z','#ffe4a2')+
+      fill('M8 12Q8 9 12 9H36Q40 9 40 13V27L8 21Z','#fff4d5')+
+      dot(14,22,3,ink)+dot(24,22,3,ink)+dot(34,22,3,ink),
+    target:dot(24,24,20,'#ef6144',ink,2)+dot(24,24,15,'#fff1c2',ink,1.4)+dot(24,24,9,'#ef6144',ink,1.4)+dot(24,24,4,Au,ink,1.1)+line('M24 24L42 5M34 7L34 14L43 14',ink,3),
     gold:dot(24,26,20,honey,ink,2.4)+dot(24,22,19,Au,ink,1.9)+dot(24,22,14,'#f49325','#b7591e',1.3)+
       line('M8 20Q11 6 25 6',glow,2.6)+fill('M24 10 34 22 24 34 14 22Z',Au)+
       fill('M24 10 24 23 14 22Z',white)+fill('M24 22 34 22 24 34Z',glow)+star(37,10,5,white),
@@ -204,7 +212,7 @@ const art=(()=>{
       draw('M24 36Q0 19 16 15Q22 14 24 19Q29 11 35 17Q43 23 24 36Z','#ff7899')+line('M10 27H18L22 22 26 30 30 25H38',white,2.7),
     up:'<path fill="#ffd363" d="M24 3 4 23h11v19h18V23h11z"/>',
     settings:'<path d="M20 3h8l2 5 5 2 6-1 4 7-4 5v6l4 5-4 7-6-1-5 2-2 5h-8l-2-5-5-2-6 1-4-7 4-5v-6l-4-5 4-7 6 1 5-2zM31 24a7 7 0 1 0-14 0 7 7 0 1 0 14 0" fill-rule="evenodd"/>',
-    update:'<path d="M8 9v14h14M9 22a16 16 0 1 1 3 13" stroke="currentColor" stroke-width="5" fill="none"/>',
+    update:'<path d="M24 5V30M13 19l11 11 11-11M7 31v9h34v-9" stroke="currentColor" stroke-width="5" fill="none"/>',
     pause:'<path d="M13 8h8v32h-8zm15 0h8v32h-8z"/>',
     close:'<path d="M10 10 38 38M10 38 38 10" stroke="currentColor" stroke-width="6"/>',
     lock:'<rect x="9" y="20" width="30" height="23" rx="5"/><path fill="none" stroke="currentColor" stroke-width="5" d="M15 23V14a9 9 0 0 1 18 0v9"/>',

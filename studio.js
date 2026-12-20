@@ -12,9 +12,9 @@ function seal(pic,tier=0,glyph=gearIcon(pic)){
     '<i></i>'.repeat(tier+1)+'</span></span>';
 }
 function skinPanel(){
-  panel('skins','Ngoại hình','<div class="studio"><div id="displayCase"></div><div class="looks"><div id="suits">'+
-    Object.entries(skins).map(([k,v])=>'<button id="skin-'+k+'" class="suit '+k+'" data-skin="'+k+'"><canvas width="128" height="128"></canvas><span>'+v[0]+'<small>'+v[1]+'</small></span><i></i></button>').join('')+
-    '</div><p>Trang phục không đổi chỉ số chiến đấu</p>'+btn('applySkin','Mặc ngay','gold')+'</div></div>');
+  panel('skins','Tủ áo','<div class="studio"><div id="displayCase"></div><div class="looks"><div id="suits">'+
+    Object.entries(skins).map(([k,v])=>'<button id="skin-'+k+'" class="suit '+k+'" data-skin="'+k+'"><canvas width="128" height="128" aria-hidden="true"></canvas><span><b>'+v[0]+'</b><small>'+v[1]+'</small></span><i></i></button>').join('')+
+    '</div>'+btn('applySkin','Mặc ngay','gold')+'</div></div>',true,'<small>Không đổi chỉ số</small>');
   studio.showSkin(s.skin,true);
 }
 function chooseLook(k){
@@ -36,7 +36,7 @@ const studio={
     if(this.view)return;
     const canvas=this.canvas=document.createElement('canvas');
     canvas.width=canvas.height=Math.min(512,Math.max(256,Math.round(innerHeight*1.1)));
-    canvas.setAttribute('aria-label','Mẫu thử của Mướp. Kéo ngang để xem góc khác.');
+    canvas.setAttribute('aria-label','Kéo ngang để xoay Mướp.');
     const v=this.view=new Stage3D(canvas),g=v.geo;
     g.closeup=true;
     g.tube(0,-.09,0,1.5,1.43,.18,'#a45638',48);
@@ -73,7 +73,7 @@ const studio={
     this.petFocus=petFocus;
     this.init();
     const d=$('#displayCase');
-    d.innerHTML='<div class="orbit"><div class="sigil"></div></div><b>'+title+'</b><span>'+subtitle+'</span>';
+    d.innerHTML='<div class="orbit"><div class="sigil"></div></div>'+(title?'<b>'+title+'</b>':'')+(subtitle?'<span>'+subtitle+'</span>':'');
     this.model=model;this.angle=0;this.last=0;
     d.querySelector('.orbit').appendChild(this.canvas);
     this.paint(model,0);
@@ -95,17 +95,17 @@ const studio={
     const locked=k==='festival'&&!s.wins[3];
     $('#applySkin').disabled=locked||k===s.skin;
     $('#applySkin').textContent=locked?'Thắng ải 04 để mở':k===s.skin?'Đang mặc':'Mặc ngay';
-    this.mount({...kit,skin:k},skins[k][0],skins[k][2]);
+    this.mount({...kit,skin:k},'',skins[k][2]);
   },
   preview(id){
     if(!id||!items[id])return;
-    const [name,k,,desc]=items[id],r=itemTier(id);
+    const [name,k]=items[id],r=itemTier(id);
     this.item=id;
     const row=$('.cards [data-item="'+id+'"]');
     if(row)row.scrollIntoView({block:'nearest'});
     $('.cards .previewed')?.classList.remove('previewed');
     row?.classList.add('previewed');
-    this.mount(compareGear(s,id).after,name,desc,k==='pet');
+    this.mount(compareGear(s,id).after,name+(s.bag[id]>1?' +'+(s.bag[id]-1):''),'',k==='pet');
     const tag=document.createElement('div');
     tag.className='detailTag rank'+r;
     tag.innerHTML=seal(emblem(id),r)+'<span>'+ranks[r]+'</span>';

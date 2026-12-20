@@ -244,7 +244,7 @@ function hud(){
   meter(life,0,'HP',p.hp,p.maxHp,'#eb4952');
   meter(life,1,'Ki',p.ki,p.maxKi,'#208ec6');
   meter(life,2,'Cấp '+b.level+' · XP',b.xp,b.xpNext,'#159875');
-  const wave=b.collecting?'Nhặt đồ · '+lootSeconds(b)+'s · '+b.bossTaken+'/'+b.bossTotal:b.training?"Tập · "+b.report.total+" sát thương":clock(b.time)+' / 10:00 · '+(b.wave===10?'Trùm':b.kills+' hạ');
+  const wave=b.collecting?'Nhặt đồ · '+lootSeconds(b)+'s · '+b.bossTaken+'/'+b.bossTotal:b.training?"Tập · "+b.report.total+" sát thương":clock(b.time)+' / 10:00'+(b.wave===10?' · Trùm':b.kills?' · '+b.kills+' hạ':'');
   if((b.collecting||!(b.variant&&b.wave===10))&&wave!==hud.line){$('#wave').textContent=wave;hud.line=wave}
   const progress=Math.floor(clip(b.collecting?1-b.lootTicks/lootLimit:b.progress)*1000);
   $('#wave').classList.toggle('lastSeconds',!!b.collecting&&lootSeconds(b)<=5);
@@ -415,8 +415,7 @@ window.addEventListener('resize',()=>{skillTouch.reset();syncOrientation();scene
   if(pickupRack.childElementCount)pickupRack.style.top=($('#life').getBoundingClientRect().bottom+5)+'px';
 });
 $('#light').innerHTML=lanternIcon+'<span>Giữ thắp <kbd>E</kbd></span>';
-$('#festivalGuide').innerHTML=lanternIcon+' Sổ hội đèn';
 $('#settings').innerHTML=icon('settings');$('#pause').innerHTML=icon('pause');
-$('#help').innerHTML=icon('help')+'Cách chơi';
+
 sound.enable(s.music);
 home();syncGameRate();syncFrameCounter();syncOrientation();draw(1);requestAnimationFrame(frame);

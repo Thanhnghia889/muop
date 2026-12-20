@@ -8,24 +8,15 @@ function festivalPair(p,fallback='Xem liên chiêu trong Tạm dừng → Cách 
   return fallback;
 }
 function festivalManual(){
-  return '<section class="festivalText"><h3>'+lanternIcon+' Lễ Hội Đèn Mèo · Ải 04</h3>'+
-    '<p><b>Nguyệt Lôi</b> · Kiếm Móng Trăng để lại dấu trăng. Dùng Ấn Lôi trong 4 giây để nổ dấu, cộng 180% công.</p>'+
-    '<p><b>Băng Chấn</b> · Dùng Bão Tuyết tạo dấu băng. Đập Búa Hổ Phách trong 4 giây để phá băng, cộng 200% công.</p>'+
-    '<p>Mỗi dấu chỉ nổ một lần. Cả hai liên chiêu chỉ kích hoạt ở ải này.</p>'+
-    '<p><b>Kỳ Lân Giấy</b> thổi tắt đèn và quét từng dải đỏ. Theo đường vàng đến một đèn, đứng trong vòng và giữ <b>Thắp</b> hoặc phím <b>E</b> trong 0,45 giây. Trùm bị choáng và nhận thêm 65% sát thương trong 4,5 giây.</p></section>';
+  return '<section class="festivalText"><p>Theo đường vàng vào vòng đèn. Giữ Thắp (E) 0,45 giây. Kỳ Lân choáng 4,5 giây và chịu thêm 65% sát thương.</p>'+
+    '<p>Kiếm Móng Trăng → Ấn Lôi · +180% công.</p><p>Bão Tuyết → Búa Hổ Phách · +200% công.</p>'+
+    '<p>Phá mỗi dấu một lần trong 4 giây. Liên chiêu chỉ có ở ải 4. Thắng để mở Mướp Rước Đèn.</p></section>';
 }
-function festivalGuide(){
-  panel('guide','Sổ hội đèn',festivalManual()+'<p>Thắng Kỳ Lân Giấy để mở ngoại hình Mướp Rước Đèn.</p>');
-}
+function festivalGuide(){help(true)}
 function festivalWin(){
   const first=battle.firstFestival,finale=Number(s.wins[3])===1&&campaign.complete(s.wins);
-  const missing=islands.filter((_,i)=>Number(s.wins[i])<1).map(m=>m.name);
- const story=finale?campaign.finale:!missing.length?'Kỳ Lân đã tỉnh lại. Cả bốn cổng đều bình yên. Mở Sổ thám hiểm để đọc lại hồi kết.':first?islands[3].reveal:'Ánh đèn của Kỳ Lân vẫn dẫn Mướp tìm những cổng còn lại.';
-  panel('won',finale?'Biên Niên Tam Giới · Hồi kết':'Đêm hội bừng sáng!',
-    '<h3>'+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><section class="chapterBeat"><b>'+(finale?'Hồi kết · Bốn cổng đã đủ':'Chương IV · Dấu vết')+'</b><p>'+story+'</p>'+(finale?'':'<small>'+(missing.length?'Còn ghi dấu ở '+missing.join(', '):'Mướp đã giữ được đường về.')+'</small>')+'</section><div class="wallet">'+bossSummary()+'</div>'+
-    '<section class="festPrize">'+lanternIcon+'<div><small>'+(first?'MỞ NGOẠI HÌNH MỚI':'ĐÃ CÓ TRONG TỦ ĐỒ')+'</small><b>Mướp Rước Đèn</b><span>Về sảnh → Ngoại hình để mặc</span></div></section>'+
-    pickupLog()+resultStats()+'<p>'+battle.relights+' lần thắp đèn · '+battle.detonations+' lần nổ dấu · Hồi 2 thể lực</p>'+
-    '<div class="row">'+btn('exit','Về sảnh','gold')+btn('retry','Chơi lại '+cost(3))+'</div>',false);
+  const prize=first?'<section class="festPrize">'+lanternIcon+'<b>Đã mở Mướp Rước Đèn</b></section>':'';
+  victoryPanel(finale,first?islands[3].reveal:'',prize);
 }
 function festivalHUD(b,boss){
   const hint=$('#lanternHint'),button=$('#light'),stage=$('#stage');
