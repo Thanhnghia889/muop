@@ -51,7 +51,7 @@ globalThis.skillTouch=(()=>{
     const a=t.art,p=battle.p,slot=p.deck[t.slot];
     if(a){
       const power=Math.round(a.power*(1+.2*(slot.rank-1))*100),cd=+battle.skillDelay(slot).toFixed(2);
-      const note=synergy(a.key),method=help[a.aim]||'Tung tại vị trí Mướp';
+      const note=synergy(a.key),method=a.key==='mine'?'Chạm đặt tại chân · Kéo để ngắm':help[a.aim]||'Tung tại vị trí Mướp';
       tip.innerHTML='<header>'+skillGlyph(a)+'<b>'+a.name+' · Cấp '+slot.rank+'</b></header>'+
         '<strong>'+power+'% công · '+a.r+' m · '+battle.skillCost(slot)+' Ki · '+cd+'s</strong>'+
         '<div>'+a.note+(note?' '+note+'.':'')+'</div><small>'+method+' · Thả để đóng</small>';
@@ -212,6 +212,7 @@ function stepGame(){
     if(fx.life<fx.maxLife-.017||heard.has(fx))continue;
     heard.add(fx);
     if(fx.type==='noTarget'){cue('Không có mục tiêu trong tầm');continue}
+    if(fx.skill==='mine'){sound.play(fx.phase==='place'?'armBomb':'blast');continue}
     if(fx.petSeal){
       if(!fx.breath&&!petSkills[fx.petSeal])sound.play('familiar');
     }else if(fx.pair)sound.play(fx.type==='storm'?'moon':'crystal');

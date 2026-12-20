@@ -63,7 +63,7 @@ globalThis.sound = (() => {
     wind:[.43,.27],attack:[.68,.095],hit:[.61,.105],hurt:[.47,.21],
     anvil:[.5,.26],lantern:[.5,.24],
     deal:[.64,.24],rare:[.52,.42],epic:[.46,.6],legend:[.4,.85],
-    guard:[.64,.105],dash:[.60,.14],skill:[.44,.22],
+    guard:[.64,.105],dash:[.60,.14],skill:[.44,.22],armBomb:[.74,.12],blast:[.45,.27],
     relight:[.43,.3],moon:[.47,.21],crystal:[.47,.21],
     upgrade:[.55,.21],loot:[.53,.27],choice:[.48,.3],win:[.38,.76],lose:[.44,.66]
   };
@@ -274,6 +274,14 @@ globalThis.sound = (() => {
       });
     }
     switch(name){
+      case 'armBomb':
+        tone(out,t,465,132,.083,.08,'triangle');
+        tone(out,t+.038,1240,900,.086,.044);
+        wash(out,t+.052,5100,2100,.21,.042);break;
+      case 'blast':
+        wash(out,t,1800,180,.26,.15);
+        tone(out,t,170,42,.34,.16,'triangle');
+        tone(out,t+.016,83,39,.27,.094);break;
       case 'familiar':tone(out,t,686,786,.122,.044,'triangle');break;
       case 'pet':{
         const flight=battle?.pet?.type==='owl',root=flight?624:392;

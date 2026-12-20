@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.23.0","notes":["Túi đồ riêng, lọc theo loại hoặc bộ. Chạm để xem và rèn.","Sảnh thoáng hơn. Tạm dừng và kết quả luôn có nút chính.","Giữ nguyên đồ, bộ chiêu và trận đã lưu."]};
+  const build = {"version":"2.24.0","notes":["Đặt bom thay Bẫy Pháo. Chạm đặt tại chân hoặc kéo chọn chỗ. Bom nổ sau 1,2 giây.","Hiệu ứng mới cho bom, chém, sét, băng và các chiêu khác. Giữ vùng né của trùm dễ thấy.","Giữ đồ, bộ chiêu và trận đã lưu. Bẫy đã đặt từ bản trước vẫn hoạt động như cũ."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

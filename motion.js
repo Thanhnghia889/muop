@@ -168,11 +168,11 @@ function gesture(m,e,layered,manual){
   m.releaseLag=blend(m.releaseLag,m.snapCast,.36);
   const action=amount*release*(k==='bloom'?.79:1);
   // Drop the casting hand to call down a meteor; storm keeps it raised.
-  const drop=k==='meteor'?finish*amount:0;
+  const plant=e.skill==='mine',drop=k==='meteor'?finish*amount:plant?release*amount*.62:0;
   m.drawArm=amount*gather*1.13;
   m.reachArm=.085*m.snapCast-.048*m.returnCast+.15*drop+action*(thrust?.33:high?.095:wide?.13:shield?.19:.26);
   m.fan=action*(wide?.226:shield?-.115:thrust?-.058:.064);
-  m.raise=-.18*drop+amount*((high?.36:wide?.105:thrust?-.052:.046)*release+(high?.125:.055)*gather-.052*finish);
+  m.raise=(plant?-.39:-.18)*drop+amount*((high?.36:wide?.105:thrust?-.052:.046)*release+(high?.125:.055)*gather-.052*finish);
   m.pitch=blend(m.pitch,.63*drop+amount*((high?-.53:thrust?.58:wide?.24:shield?.09:.42)*release-.19*gather+.17*finish),.61);
   m.twist=blend(m.twist,amount*((wide?.18:.27)*gather-(thrust?.37:high?.21:wide?.09:.26)*release-.11*finish),.62);
   m.drag=blend(m.drag,m.twist,.235);

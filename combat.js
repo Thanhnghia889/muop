@@ -67,7 +67,7 @@ const arts=Object.fromEntries([
  ['snare','Rễ Cổ Thụ','bloom',8,25,6,2.8,'Trói lính 2s trong vòng 3 m tại điểm chọn.'],
  ['echo','Tiếng Vọng','storm',6,24,6,2.5,'Lặp sát thương tại chỗ sau 1s.'],
  ['fan','Quạt Lốc','gale',8,22,4,3,'Nón 90°, lính trúng giảm công 4s.'],
- ['mine','Bẫy Pháo','fire',3,19,5,5,'Gài bẫy 7s, nổ khi địch vào 3 m.'],
+ ['mine','Đặt bom','fire',3,19,5,5,'Nổ sau 1,2 giây. Kéo chọn chỗ.'],
  ['lotus','Đài Sen','bloom',4,25,9,1.8,'3 nhịp tại chỗ cách 1s. Trong vùng hồi 6 HP/nhịp.'],
  ['hunt','Săn Đầu Đàn','meteor',9,28,6,4,'Địch nhiều HP nhất. X1,6 lên tinh anh hoặc trùm.'],
  ['frost','Kim Băng','ice',10,19,4,3,'Xuyên hàng 2 m, gắn Sương và làm chậm 2s.'],
@@ -99,7 +99,7 @@ const arts=Object.fromEntries([
 // Manual input is optional. A tap or key still uses the original automatic targeting.
 const aimGroups={
   line:'rail frost lance comet',fan:'fan',sweep:'moon',rear:'crescent',cross:'cross',dash:'veil',
-  ground:'meteor snare',target:'fork execute venom ambush hunt charge brand twin focus back beacon bladefall silk'
+  ground:'meteor snare mine',target:'fork execute venom ambush hunt charge brand twin focus back beacon bladefall silk'
 };
 for(const [shape,list] of Object.entries(aimGroups))for(const key of list.split(' '))arts[key].aim=shape;
 const aimHalf=Math.PI/6;
@@ -779,9 +779,20 @@ ward(n,t=5){
     }
     skillDelay(slot){return arts[slot.id].cd*.92**(slot.faster||0)}
     clearSkillInput(){this.skillBuffer=0;aimedInput.delete(this)}
+    // Use the same unobstructed length for the sight and release, even on a narrow bridge.
+    bombReach(at,aim,r){
+      if(!Number.isFinite(aim?.yaw))return 0;
+      const d=r*clamp(Number.isFinite(aim.power)?aim.power:1,0,1);
+      if(!d||!W||this.routeVersion!==1)return d;
+      return distance(at,W.trim(this,at,point(at,aim.yaw,d),.27));
+    }
     // Preview and release resolve the same world-space radius, line or target cone.
     skillPlan(a,aim){
       const p=this.p,k=a.key,manual=a.aim&&Number.isFinite(aim?.yaw);
+      if(k==='mine'){
+        const yaw=manual?aim.yaw:p.yaw;
+        return {pool:[],all:[],first:manual?point(p,yaw,this.bombReach(p,aim,a.r)):p,yaw,rotation:yaw,half:aimHalf};
+      }
       const all=this.enemies.filter(e=>e.hp>0&&distance(p,e)<=a.r).sort((e,f)=>distance(p,e)-distance(p,f));
       const pool=manual&&a.aim==='target'?all.filter(e=>Math.cos(angle(p,e)-aim.yaw)>=Math.cos(aimHalf)):all;
       let first=pool[0];
@@ -844,7 +855,14 @@ ward(n,t=5){
         case 'execute':hit(first,first.hp<first.maxHp*.35?2:1);break;
         case 'venom':if(first){hit(first);dot(first,6,.7)}break;
         case 'ambush':hit(first);break;
-        case 'mine':area(p,a.r,{mine:true,life:420});this.effect('fire',p,a.r,.35,{skill:k,phase:'place'});break;
+        case 'mine':{
+          // A timed charge uses the ordinary one-shot field clock. Old mines
+          // and the gear proc keep their original proximity trigger and expiry.
+          const fuse=72;
+          area(first,a.r,{fuse,wait:fuse});
+          this.effect('fire',first,a.r,.31,{skill:k,phase:'place'});
+          break;
+        }
         case 'lotus':case 'altar':case 'orbit':
           area(p,a.r,{count:k==='lotus'?3:4,heal:k==='lotus',ki:k==='altar',follow:k==='orbit',wait:1});
           this.effect(a.pose,p,a.r,.35,{skill:k,phase:'place'});break;

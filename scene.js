@@ -32,9 +32,9 @@ function paintSkillSight(g,b,t,x,z){
       ring(0,0,r,yaw-arc,yaw+arc);
     }
   }else if(k==='ground'){
-    tip=r*aim.power;
+    tip=a.key==='mine'?b.bombReach({x,z},aim,r):r*aim.power;
     ring(0,tip,3);ring(0,tip,.36);
-    g.opacity=.62;ray(0,tip,.05);g.opacity=1;
+    if(tip>.01){g.opacity=.62;ray(0,tip,.05);g.opacity=1;}
   }else if(k==='dash'){
     tip=2;ring(0,0,r);ray(0,tip,.13);ring(0,tip,.56);
   }else{
@@ -592,7 +592,7 @@ class Scene {
       g.tube(0,.173,0,.164,.32,.54,'#865cca',7);g.pop();g.opacity=1;
     }
     for(const f of b.fields||[]){
-      if(globalThis.SkillVFX?.field(g,f,b,t,this.reduced))continue;
+      if(globalThis.SkillVFX?.field(g,f,b,t,this.reduced,a))continue;
       if(f.star){
         g.push(f.x,1.28,f.z,.36,this.reduced?0:t*3.1,.27);
         g.tube(0,.118,0,.19,0,.316,'#fff277',5);g.tube(0,-.118,0,0,.19,.316,'#ffae4e',5);
