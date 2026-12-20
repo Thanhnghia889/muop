@@ -319,7 +319,7 @@ const RelicFX=(()=>{
       const m=emblems[weapon],[h,l]=m.color;
       const thrust=sin(PI*fast(phase*.96)),family=w.family;
       const bow=family==='bow'||family==='crossbow',long=family==='spear'||family==='whip';
-      const staff=p.weapon==='staff',height=staff?1.16:p.weapon==='hammer'?.82:1;
+      const staff=['staff','crystal','brush'].includes(family),heavy=['hammer','maul','axe','bamboo'].includes(family),height=staff?1.16:heavy?.82:1;
       const dx=(family==='duals'||family==='twin')&&q.combo===2?-.45:.44;
       g.push(x,height,z,0,q.face);
       g.opacity=(quiet?.42:.91)*fade(phase);

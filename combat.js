@@ -27,6 +27,13 @@
     archer: [196,2.15,7,9.8,.86,2.12],
     slime:  [176,2.28,7,4.3,.94,1.7],
     brute:  [505,1.87,14,2.8,1.12,1.83],
+    spider: [152,3.48,7,3.3,.58,1.48],
+    zombie: [326,1.16,10,2.2,.97,1.94],
+    skeleton:[224,2.31,9,2.35,.72,1.57],
+    bat:    [148,3.25,7,7.1,.64,1.62],
+    hydra:  [386,1.98,12,4.6,1.03,2.06],
+    chitauri:[276,2.72,11,7.2,.84,1.68],
+    ultron: [238,1.94,9,9.6,.92,1.96],
     boss:   [10400,3.15,20,9,1.24,1.34]
   };
   const weapons = {
@@ -34,8 +41,8 @@
     hammer:{reach:3.12,cd:[.54,.56,.77],power:[1.61,1.75,2.72]},
     staff:{reach:7.3,cd:[.36,.36,.47],power:[1.25,1.28,2.13]}
   };
-  const guardByType={slime:0,soldier:6,archer:4,brute:14,boss:20};
-  const xpValue={soldier:10,archer:11,slime:8,brute:15,boss:175};
+  const guardByType={slime:0,soldier:6,archer:4,brute:14,spider:2,zombie:9,skeleton:15,bat:1,hydra:17,chitauri:12,ultron:10,boss:20};
+  const xpValue={soldier:10,archer:11,slime:8,brute:15,spider:9,zombie:13,skeleton:11,bat:9,hydra:17,chitauri:14,ultron:16,boss:175};
 // Hệ số theo công, mỗi cấp tăng 20% hệ số gốc. Tầm tính bằng mét.
 const arts=Object.fromEntries([
  ['storm','Ấn Lôi','storm',5.5,30,5,2.9,'Vòng sét ngắt lính 1s. Nổ dấu Trăng +180%.'],
@@ -188,14 +195,17 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
   };
   Object.assign(TamGioi,{limits,kitBonuses});
   class Battle {
-    static slots=3;
+    static slots=6;
+    static unlockAt(level){return Math.min(this.slots,1+Math.floor(Math.max(1,level)/2))}
+    static unlockLevel(slot){return slot<=1?1:(slot-1)*2}
     // Migration is performed on the restored copy. Never trim the saved deck in the lobby.
     static fitDeck(run,keep){
       const p=run.p, old=p.deck;
+      if(!Array.isArray(old))return;
       if(old.length<Battle.slots)return;
       if(old.length>Battle.slots){
-      const ix=keep||[0,1,2];
-      if(ix.length!==Battle.slots||new Set(ix).size!==ix.length||ix.some(i=>!Number.isInteger(i)||!old[i]))throw Error('Chọn 3 chiêu khác nhau');
+      const ix=keep||Array.from({length:Battle.slots},(_,i)=>i);
+      if(ix.length!==Battle.slots||new Set(ix).size!==ix.length||ix.some(i=>!Number.isInteger(i)||!old[i]))throw Error('Chọn 6 chiêu khác nhau');
       p.deck=ix.map(i=>old[i]);
       run.queued=0;run.skillBuffer=0;
       }
@@ -256,6 +266,8 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       }
       // Dữ liệu cũ có thể chỉ ghi loài gốc trong petId. Giữ nguyên bản lưu đầu vào.
       const p=restored.p;
+      if(!Array.isArray(p.skillPlan))p.skillPlan=(p.deck||[]).map(q=>q.id);
+      p.openSlots=Math.max(p.deck?.length||1,p.openSlots||0);
       // A held button from an older client is never an input on resume.
       if(p.guarding||p.guardTime){p.guarding=false;p.guardTime=0}
       p.petId=p.kitIds?.pet||p.gearIds?.pet||p.petId||p.pet||null;
@@ -320,10 +332,12 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
         if(summoner&&this.routeVersion===1){
           loc=W.trim(this,summoner,point(summoner,y,3.8),.55);
         }else this.arenaLimit(loc,15.5);
-        const phase=(j+this.group*2+this.wave+this.map)%9;
-        let type=phase<3?'slime':phase<6?'soldier':phase===6?'archer':'brute';
-        if(this.group===0 && this.wave===1) type=j<3?'slime':'soldier';
-        if(this.wave===10) type=boss?'boss':['soldier','brute','slime','soldier'][this.map];
+         const phase=(j+this.group*2+this.wave+this.map)%9;
+         const roster=['slime','soldier','archer','brute','spider','skeleton','zombie','bat','hydra','chitauri','ultron'];
+         let type=phase<3?'slime':phase<6?'soldier':phase===6?'archer':'brute';
+         if(this.wave>=2)type=roster[(this.group*3+j*2+this.wave+this.map*2)%roster.length];
+         if(this.group===0 && this.wave===1) type=j<3?'slime':'soldier';
+         if(this.wave===10) type=boss?'boss':summoner?['spider','skeleton','bat','hydra','zombie','chitauri','ultron'][(this.group+j+this.map)%7]:['soldier','brute','slime','soldier'][this.map];
         const elite=!boss && this.wave>=3 && j===0 && this.group%2===0;
         const [hp,pace,damage,reach,tell,cool]=foes[type];
         const maxHp=Math.round(hp*(1+this.map*.08)*(boss?1.75:1+.047*(this.wave-1))*(elite?1.42:1));
@@ -331,6 +345,10 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
           hp:maxHp,maxHp,guardPoints:guardByType[type]+(elite?6:0),damage:damage*(1+.09*this.map+.017*(this.wave-1))*(elite?1.2:1),
           pace:pace*(elite?1.22:1)*(1+this.map*.035),reach,tell,cool,wind:0,cd:.7+this.rand(),
           moveId:0,slow:0,stun:0,plan:null};
+         if(type==='skeleton')e.weapon='Kiếm Xương';
+         if(type==='hydra')e.heads=3;
+         if(type==='chitauri')e.weapon='Thương Chitauri';
+         if(type==='ultron')e.weapon='Pháo xung Ultron';
         if(this.map===3){e.mark=null;e.markTime=0}
         this.enemies.push(e);
         if(this.left>0)this.left--;
@@ -435,9 +453,19 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       this.effect(moon?'storm':'ice',e,1.8,.42,{pair:true});
       return this.p.atk*(moon?(hasSet(this.p,3)?2.8:1.8):2);
     }
-    pulse(type,from,r,amount){
-      this.effect(type,from,r,.46);
+    pulse(type,from,r,amount,skill=null){
+      const start=this.effects.length;
+      const visual=this.effect(type,from,r,.46,skill?{skill,phase:'impact'}:{});
       for(const e of this.enemies)if(distance(from,e)<=r)this.harm(e,amount);
+      if(skill)visual.hits=this.skillHits(start);
+    }
+    skillHits(start){
+      const hits=[];
+      for(let i=start;i<this.effects.length;i++){
+        const f=this.effects[i];
+        if(f.type==='hit'&&!f.hostile)hits.push({x:f.x,z:f.z,yaw:f.yaw});
+      }
+      return hits;
     }
     // A roll belongs to a swing (including its returning disc), never to the world RNG.
     rollBasic(){
@@ -447,7 +475,26 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       x^=x<<13;x^=x>>>17;x^=x<<5;p.critSeed=x>>>0;
       return p.critSeed/4294967296<p.crit/100;
     }
-    normalHit(e,damage,crit=false,extra=0){
+    weaponProc(e){
+      const p=this.p,id=p.kitIds?.weapon||p.gearIds?.weapon;
+      const trait=globalThis.TamGioi?.weaponTraits?.[id];
+      if(!trait||!e||e.hp<=0)return;
+      p.weaponTraitHits=(p.weaponTraitHits||0)+1;
+      if(p.weaponTraitHits%trait.every||this.ticks<(p.weaponTraitReady||0))return;
+      p.weaponTraitReady=this.ticks+trait.cooldown;
+      const scale=1+.15*Math.min(5,p.weaponTraitRank||0),amount=trait.amount*scale;
+      if(trait.proc==='ki')p.ki=Math.min(p.maxKi,p.ki+amount);
+      else if(trait.proc==='ward'){this.ward(amount,trait.duration);this.effect('mirror',p,1.1,.28)}
+      else if(trait.proc==='heal'){const healed=Math.min(p.maxHp-p.hp,p.maxHp*amount);p.hp+=healed;this.effect('heal',p,.72,.3,{amount:Math.round(healed)})}
+      else if(trait.proc==='fracture'){e.fracture=Math.max(e.fracture||0,amount);this.effect('meteor',e,.95,.25)}
+      else if(trait.proc==='burst')this.pulse('fire',e,trait.radius,p.atk*amount);
+      else if(trait.proc==='tempo')for(const q of p.deck)q.cd=Math.max(0,q.cd-amount);
+      else if(trait.proc==='pet'&&this.pet){this.pet.cd=Math.max(0,this.pet.cd-amount);if(this.pet.burstCd)this.pet.burstCd=Math.max(0,this.pet.burstCd-amount);this.effect('bloom',this.pet,.72,.25)}
+      else if(trait.proc==='pet')p.ki=Math.min(p.maxKi,p.ki+3);
+      else if(trait.proc==='echo'){this.harm(e,p.atk*amount);this.effect('echo',e,.9,.24)}
+      else if(trait.proc==='slow'){e.slow=Math.max(e.slow||0,e.type==='boss'?.45:amount);this.effect('ice',e,.84,.24)}
+    }
+    normalHit(e,damage,crit=false,extra=0,weaponProc=false){
       if(!e||e.hp<=0)return;
       const p=this.p,now=this.ticks;
       if(p.awake){
@@ -486,6 +533,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
         this.report.kiStolen=(this.report.kiStolen||0)+ki;
         if(life>=1&&now>=(p.drainFx||0)){this.effect('heal',p,.43,.25,{amount:Math.round(life)});p.drainFx=now+24}
       }
+      if(weaponProc)this.weaponProc(e);
       if(p.blast&&now>=(p.blastReady||0)){
         p.blastReady=now+144;
         const start=this.report.total;
@@ -559,7 +607,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
           p.dualHits=p.dualTarget===e.id?(p.dualHits||0)+1:1;p.dualTarget=e.id;
           if(p.dualHits===4){p.dualHits=0;extra+=p.atk*.9;this.effect('fire',e,1,.25)}
         }
-        this.normalHit(e,hit,crit,extra);
+        this.normalHit(e,hit,crit,extra,true);
         if(kind==='maul'&&third&&e.type!=='boss'&&e.hp>0){this.interrupt(e);e.stun=Math.max(e.stun,.3)}
         if(kind==='buckler'&&third&&e.hp>0){e.fracture=3;this.pushFoe(e,1.6)}
         if(kind==='saber'&&third)mark(e);
@@ -582,7 +630,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
     }
     fairImpact(s,e){
       const p=this.p,kind=s.kind;
-      this.normalHit(e,s.amount,s.crit);
+      this.normalHit(e,s.amount,s.crit,0,true);
       if(kind==='disc'&&!s.returning&&e.hp>0){e.mark='moon';e.markTime=4}
       if(kind==='lamp'&&s.primary&&s.third){
         p.hp=Math.min(p.maxHp,p.hp+6);this.effect('heal',p,.6,.3,{amount:6});
@@ -635,14 +683,14 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       else if(family==='fan'){
         this.effect('gale',p,w.reach,.35,{fan:true,fold:n!==2});
         for(const e of this.enemies)if(distance(p,e)<=w.reach&&Math.cos(angle(p,e)-p.yaw)>.35){
-          this.normalHit(e,damage*.92,crit);this.pushFoe(e,n===2?2:-1);
+        this.normalHit(e,damage*.92,crit,0,true);this.pushFoe(e,n===2?2:-1);
         }
       }else if(p.weapon==='staff'){
         if(n===2&&family==='staff'&&target){
           this.effect('ice',target,3,.5);
           for(const e of this.enemies)if(distance(target,e)<=3)e.slow=2;
         }
-        this.shoot(p,p.yaw,19,damage,{friendly:true,ordinary:true,crit,pierce:w.family==='bow'?2:n===2?3:1,splash:w.family==='fan'?2:0,life:.57});
+        this.shoot(p,p.yaw,19,damage,{friendly:true,ordinary:true,weaponProc:true,crit,pierce:w.family==='bow'?2:n===2?3:1,splash:w.family==='fan'?2:0,life:.57});
       }else{
         this.effect('slash',p,w.reach,Math.min(.29,p.attackCd*.96),{combo:n+1});
         const hammer=p.weapon==='hammer';
@@ -650,7 +698,7 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
           if(e.hp<=0 || distance(p,e)>w.reach+(e.type==='boss' ? .85 : 0))continue;
           if(n!==2 && Math.cos(angle(p,e)-p.yaw)<(hammer?-.23:.18))continue;
           const extra=hammer ? this.detonate(e,'frost') : 0;
-          this.normalHit(e,damage*(family==="spear"&&distance(p,e)>2.4?1.4:1)*(target===e ? 1 : hammer ? .74 : .57),crit,extra);
+          this.normalHit(e,damage*(family==="spear"&&distance(p,e)>2.4?1.4:1)*(target===e ? 1 : hammer ? .74 : .57),crit,extra,true);
           if(!hammer&&family!=="spear" && e.hp>0){e.mark='moon';e.markTime=4}
           if(hammer && n===2 && e.type!=='boss')e.stun=Math.max(e.stun,.23);
           if(hammer&&n===2)e.fracture=3;
@@ -697,7 +745,7 @@ ward(n,t=5){
         }else if(--f.wait>0)continue;
         this.origin=f.source;
         if(f.single)this.harm(e,f.dmg);
-        else this.pulse(f.pose,at,f.r,f.dmg);
+        else this.pulse(f.pose,at,f.r,f.dmg,arts[f.skill||f.source]?(f.skill||f.source):null);
         this.origin=null;
         if(f.heal&&distance(p,at)<=f.r)p.hp=Math.min(p.maxHp,p.hp+6);
         if(f.ki&&distance(p,at)<=f.r)p.ki=Math.min(p.maxKi,p.ki+6);
@@ -726,18 +774,17 @@ ward(n,t=5){
       const pool=this.enemies.filter(e=>e.hp>0&&distance(p,e)<=a.r).sort((e,f)=>distance(p,e)-distance(p,f));
       const first=pool[0],far=pool.at(-1);
       if(first&&k!=='crescent')p.yaw=angle(p,first);
+      const launch={x:p.x,z:p.z,yaw:p.yaw},visualStart=this.effects.length;
       const hit=(e,n=1,extra=0)=>this.harm(e,dmg*n+extra*p.atk);
       const dot=(e,count,factor)=>this.fields.push({source:k,target:e.id,single:true,burn:k==='fire',wait:60,dmg:p.atk*factor,count});
-      const area=(at,r,opts)=>this.fields.push({source:k,x:at.x,z:at.z,r,pose:a.pose,dmg,wait:60,count:1,...opts});
+      const area=(at,r,opts)=>this.fields.push({source:k,skill:k,x:at.x,z:at.z,r,pose:a.pose,dmg,wait:60,count:1,...opts});
       const mark=(e,id)=>{e.mark=id;e.markTime=4};
       const stop=e=>{if(e.type!=='boss'){this.interrupt(e);e.stun=1}};
       const line=e=>Math.abs(Math.sin(angle(p,e)-p.yaw)*distance(p,e))<=1&&Math.cos(angle(p,e)-p.yaw)>=0;
-      const local=['ambush','focus','charge','back','silk','execute','hunt','venom','brand','fork','twin','beacon','rail','lance','frost','comet'].includes(k);
-      if(!['meteor','snare','bladefall','mine','altar','lotus','orbit'].includes(k))this.effect(a.pose,local?(first||p):p,local?1.25:a.r,.42);
       switch(k){
         case 'meteor':case 'snare':
           if(first){
-            this.pulse(a.pose,first,3,dmg);
+            this.pulse(a.pose,first,3,dmg,k);
             if(k==='snare')for(const e of this.enemies)if(e.type!=='boss'&&distance(e,first)<=3)e.root=2;
           }break;
         case 'fork':{
@@ -751,9 +798,10 @@ ward(n,t=5){
         case 'execute':if(first){const e=pool.reduce((x,y)=>x.hp<y.hp?x:y);hit(e,e.hp<e.maxHp*.35?2:1)}break;
         case 'venom':if(first){hit(first);dot(first,6,.7)}break;
         case 'ambush':if(first)hit(pool.find(e=>e.type==='archer')||far);break;
-        case 'mine':area(p,a.r,{mine:true,life:420});this.effect('fire',p,a.r,.35);break;
+        case 'mine':area(p,a.r,{mine:true,life:420});this.effect('fire',p,a.r,.35,{skill:k,phase:'place'});break;
         case 'lotus':case 'altar':case 'orbit':
-          area(p,a.r,{count:k==='lotus'?3:4,heal:k==='lotus',ki:k==='altar',follow:k==='orbit',wait:1});break;
+          area(p,a.r,{count:k==='lotus'?3:4,heal:k==='lotus',ki:k==='altar',follow:k==='orbit',wait:1});
+          this.effect(a.pose,p,a.r,.35,{skill:k,phase:'place'});break;
         case 'hunt':if(first){const e=pool.reduce((x,y)=>x.hp>y.hp?x:y);hit(e,e.elite||e.type==='boss'?1.6:1)}break;
         case 'charge':if(first)hit(first,1+.01*p.ki);break;
         case 'brand':if(first){hit(first);area(first,3,{target:first.id,wait:120})}break;
@@ -761,7 +809,7 @@ ward(n,t=5){
         case 'focus':if(first)hit(first);p.focus=4;break;
         case 'back':if(first)hit(first,Math.cos(angle(first,p)-first.yaw)<0?2:1);break;
         case 'beacon':for(const e of pool.slice(0,3)){hit(e);mark(e,'moon')}break;
-        case 'bladefall':for(const e of pool.slice(0,3))this.pulse(a.pose,e,2,dmg);break;
+        case 'bladefall':for(const e of pool.slice(0,3))this.pulse(a.pose,e,2,dmg,k);break;
         case 'silk':if(far){hit(far);this.pushFoe(far,1.5-distance(p,far))}break;
         default:
           if(k==='mirror'){this.ward(45,4);p.reflect=4}
@@ -808,6 +856,10 @@ ward(n,t=5){
             if(k==='gale')this.pushFoe(e,-Math.max(0,d-1.5));
           }
       }
+      if(!['meteor','snare','bladefall','mine','altar','lotus','orbit'].includes(k)){
+        const visual=this.effect(a.pose,launch,a.r,.42,{skill:k,phase:'cast',hits:this.skillHits(visualStart)});
+        if(k==='veil'){visual.endX=p.x;visual.endZ=p.z}
+      }
       this.origin=null;
     }
 
@@ -828,7 +880,7 @@ ward(n,t=5){
       if(norm>1){dx/=norm;dz/=norm}
       this.skillBuffer=input.skill ? .22 : Math.max(0,this.skillBuffer-dt);
       if(input.skill)this.queued=input.slot??0;
-      const slot=(this.queued||0)<Battle.slots?p.deck[this.queued||0]:null;
+      const slot=(this.queued||0)<p.deck.length?p.deck[this.queued||0]:null;
       this.dashBuffer=input.dash ? .16 : Math.max(0,this.dashBuffer-dt);
       if(this.dashBuffer>0 && !p.dashCd){
         this.dashBuffer=0;
@@ -1133,7 +1185,7 @@ ward(n,t=5){
           }
           this.origin=s.origin;
           if(s.basic)this.fairImpact(s,e);
-          else if(s.ordinary)this.normalHit(e,s.amount,s.crit);
+          else if(s.ordinary)this.normalHit(e,s.amount,s.crit,0,!!s.weaponProc);
           else this.harm(e,s.amount);
           s.passed.push(e.id);
           if(s.splash){
@@ -1171,10 +1223,10 @@ ward(n,t=5){
       const boss=e.type==='boss',angry=boss&&e.hp<e.maxHp*.5;
       if(boss&&this.variant)return this.planVariant(e);
       const patterns=[
-        ['forked','dash','ring','nova','rain'],
+        ['forked','dash','ring','nova','rain','summon'],
         ['furnace','summon','dash','rain','nova','ring'],
-        ['cage','ring','dash','nova','dash','rain'],
-        ['blackout','dash','ring','nova','rain']
+        ['cage','ring','dash','nova','dash','rain','summon'],
+        ['blackout','dash','ring','nova','rain','summon']
       ][this.map];
       const name=boss?patterns[e.moveId++%patterns.length]:e.type;
       if(name==='blackout')this.placeLights();
@@ -1193,6 +1245,15 @@ ward(n,t=5){
         case 'archer':
         case 'dash':
           plan.areas.push({x:e.x,z:e.z,r:boss?1.64:.78,yaw:e.yaw,length:boss?10.5:12});
+          break;
+        case 'spider':circle(target,1.78);break;
+        case 'zombie':circle(point(e,e.yaw,1.05),1.71);break;
+        case 'skeleton':plan.areas.push({x:e.x,z:e.z,r:1.03,yaw:e.yaw,length:2.85});break;
+        case 'bat':plan.areas.push({x:e.x,z:e.z,r:1.12,yaw:e.yaw,length:7.2});break;
+        case 'chitauri':plan.areas.push({x:e.x,z:e.z,r:.86,yaw:e.yaw,length:7.4});break;
+        case 'ultron':plan.areas.push({x:e.x,z:e.z,r:1.08,yaw:e.yaw,length:9.6});break;
+        case 'hydra':
+          for(const offset of [-.47,0,.47])plan.areas.push({x:e.x,z:e.z,r:.76,yaw:e.yaw+offset,length:5.3});
           break;
         case 'ring':circle(e,2.4);break;
         case 'nova':circle(e,angry?5.9:5);break;
@@ -1240,6 +1301,22 @@ ward(n,t=5){
         this.shoot(e,main.yaw,8.6,damage,{life:12/8.6});
         return;
       }
+      if(name==='bat'){
+        this.shoot(e,main.yaw,7.5,damage*.86,{life:11/7.5,r:.48});
+        return;
+      }
+      if(name==='chitauri'){
+        const hit=this.lineHit(main,p,.12);
+        this.effect('thread',main,main.r,.28,{length:main.length,weapon:'spear'});
+        if(hit){this.hurt(damage*1.12);p.chill=Math.max(p.chill||0,.3)}
+        else e.stun=.18;
+        return;
+      }
+      if(name==='ultron'){
+        for(const spread of [-.17,0,.17])this.shoot(e,main.yaw+spread,7.8,damage*.54,{life:1.8,r:.31,foeType:'ultron'});
+        this.effect('storm',e,1.15,.4,{enemyType:'ultron'});
+        return;
+      }
       if(name==='dash'){
         const dx=p.x-main.x,dz=p.z-main.z,ux=Math.sin(main.yaw),uz=Math.cos(main.yaw);
         const depth=dx*ux+dz*uz;
@@ -1252,6 +1329,17 @@ ward(n,t=5){
       }
       if(name==='slime'){
         e.x=main.x;e.z=main.z;this.foeLimit(e);
+      }
+      if(['spider','zombie','skeleton','hydra'].includes(name)){
+        const hit=areas.some(a=>distance(p,a)<a.r+.08||a.length&&this.lineHit(a,p,.08));
+        if(hit){
+          this.hurt(damage);
+          if(name==='spider')p.chill=Math.max(p.chill||0,1.35);
+          if(name==='hydra')p.chill=Math.max(p.chill||0,.75);
+          if(name==='zombie')e.hp=Math.min(e.maxHp,e.hp+Math.ceil(e.maxHp*.055));
+        }
+        for(const a of areas)this.effect(a.length?'lane':'blast',a,a.r,.34,{owner:e.id,length:a.length});
+        return;
       }
       if(name==='ring'){
         const n=e.hp<e.maxHp*.5?16:11;
@@ -1268,6 +1356,7 @@ ward(n,t=5){
       e.slow=Math.max(0,e.slow-dt);e.stun=Math.max(0,e.stun-dt);
       e.speed=0;
       if(e.dummy)return;
+      if(e.type==='zombie'&&e.hp<e.maxHp&&!e.plan&&e.hit<=0)e.hp=Math.min(e.maxHp,e.hp+dt*2.15);
       if(e.plan){
         e.plan.remaining-=dt;e.wind=clamp(1-e.plan.remaining/e.plan.tell,0,1);
         if(e.plan.remaining<=0)this.release(e);
@@ -1287,9 +1376,9 @@ ward(n,t=5){
       if(goal===target&&!board&&e.cd<=0&&d<=e.reach){
         this.telegraph(e,target);return;
       }
-      const ideal=e.type==='archer'?6.3:e.type==='boss'?2.34:e.type==='slime'?2.7:1.46;
+      const ideal=e.type==='archer'||e.type==='bat'||e.type==='ultron'?6.3:e.type==='boss'?2.34:e.type==='slime'||e.type==='spider'?2.7:e.type==='hydra'?3.15:1.46;
       let scale=d>ideal?1:d<ideal-.45?-.48:0;
-      if(e.type==='archer' && d<3.2)scale=-.24;
+      if((e.type==='archer'||e.type==='bat'||e.type==='ultron') && d<3.2)scale=-.24;
       if(board||goal!==target)scale=1;
       if(e.swing>.28)scale=0;
       const pace=e.root>0?0:e.pace*(e.slow ? .44 : 1);
@@ -1421,10 +1510,20 @@ ward(n,t=5){
       while(this.xp>=this.xpNext){
         this.xp-=this.xpNext;
         this.level++;
+        this.unlockPlannedSkill();
         this.xpNext+=65;
         this.pending++;
       }
       if(this.pending&&this.state==='fight')this.draft();
+    }
+    unlockPlannedSkill(){
+      const p=this.p,target=Math.max(p.deck.length,Battle.unlockAt(this.level));
+      while(p.deck.length<target&&p.deck.length<Battle.slots){
+        const id=p.skillPlan?.[p.deck.length];
+        if(!arts[id]||p.deck.some(q=>q.id===id))break;
+        p.deck.push({id,rank:1,cd:0});
+      }
+      p.openSlots=Math.max(p.openSlots||0,p.deck.length);
     }
 initVariant(id){
       this.report={skill:{},petDamage:0,petUses:0,counters:0,total:0};
@@ -1570,10 +1669,13 @@ prepare(loadout={}){
       if(loadout.crit){p.crit=Math.min(55,loadout.crit);p.critSeed=((this.seed^0xa8743eb9)>>>0)||1}
       for(const k of Object.keys(limits))p[k]=clamp(loadout[k]??p[k]??(k==='critDamage'?150:0),0,limits[k]);
       const key=loadout.opening||p.skill;
-      p.deck=[{id:arts[key]?key:'storm',rank:1,cd:p.skillCd||0}];
-      for(const id of loadout.mainArts||[]){
-        if(p.deck.length<Battle.slots&&Object.hasOwn(arts,id)&&!p.deck.some(q=>q.id===id))p.deck.push({id,rank:1,cd:0});
+      const plan=[],first=arts[key]?key:'storm';
+      for(const id of [first,...(loadout.mainArts||[]),'moon','mirror','storm','ice','gale','fire',...Object.keys(arts)]){
+        if(Object.hasOwn(arts,id)&&!plan.includes(id))plan.push(id);
+        if(plan.length===Battle.slots)break;
       }
+      p.skillPlan=plan;p.openSlots=1;
+      p.deck=[{id:plan[0],rank:1,cd:p.skillCd||0}];
       p.skill=p.deck[0].id;
       p.petId=loadout.petId||p.pet;
     }
@@ -1617,7 +1719,8 @@ prepare(loadout={}){
           desc:pct(q.rank)+'% → '+pct(q.rank+1)+'% công gốc · '+a.ki+' Ki · '+a.cd+'s'});
       }
       const weapon=gear.weapon||p.weapon;
-      offer('weapon','weapon',weapon,'edge','Đòn thường thêm 18% sát thương gốc.');
+          const trait=globalThis.TamGioi?.weaponTraits?.[weapon];
+          offer('weapon','weapon',weapon,'edge','Đòn thường thêm 18% sát thương gốc.'+(trait?' Nội tại '+trait.name+' mạnh thêm 15% mỗi cấp.':''));
       for(const [slot,bonus] of Object.entries(kitBonuses)){
         const id=gear[slot]||(!kit&&slot==='armor'?p.armor:null);
         if(!id)continue;
@@ -1678,7 +1781,7 @@ prepare(loadout={}){
         (p.boostRanks??={})[c.key]=c.rank;
         if(c.bonus==='cool')p.deck[c.slot].faster=c.rank;
         else if(c.bonus==='cost')p.deck[c.slot].cheaper=c.rank;
-        else if(c.bonus==='edge')p.edge=(p.edge||0)+1;
+        else if(c.bonus==='edge'){p.edge=(p.edge||0)+1;p.weaponTraitRank=c.rank}
         else if(c.bonus==='tempo')p.haste*=.92;
         else if(c.bonus==='hasteStep')p.haste*=.94;
         else if(c.bonus==='pet'){

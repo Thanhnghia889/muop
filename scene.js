@@ -135,31 +135,118 @@ const newSkillColors={
   mirror:['#8b9cff','#e2f5ff'],ripple:['#65d9fc','#ffedb4'],reprisal:['#ffb05d','#ffecc6']
 };
 function talentEffect(g,e,k,quiet,fanTone){
-  const [color,light]=e.type==='gale'&&fanTone?fanTone:newSkillColors[e.type],r=e.r;
-  if(e.type==='gale') {
-    for(let i=0;i<(quiet?2:4);i++){
-      const a=e.yaw+.25*i-.38;
-      g.push(e.x,.18,e.z,0,a);
-      g.tri([-.11,.02,.27],[.12,.08,r],[.73,.14,r*.46],i%2?color:light);
-      g.pop();
+  const skill=e.skill||e.type;
+  const [color,light]=(e.type==='gale'&&fanTone?fanTone:null)||newSkillColors[skill]||newSkillColors[e.type]||['#7be4dc','#fff0b5'];
+  const r=e.r;
+  const u=quiet?.5:k,spin=quiet?0:k*tau,pulse=Math.sin(Math.PI*k),n=quiet?3:6;
+  if(skill==='moon'||skill==='crescent'){
+    for(let i=0;i<(quiet?1:2);i++){
+      const a=(e.yaw||0)+(skill==='crescent'?Math.PI:0)+spin*.075+i*Math.PI*.62;
+      g.push(e.x,.25+.1*pulse,e.z,0,a);
+      const radius=r*(.39+.22*k);
+      g.ring(0,0,0,radius,.075,light,-1.18,1.18,20);
+      g.ring(0,.018,0,radius*.94,.13,color,-1.06,1.05,18);g.pop();
     }
     return;
   }
-  g.ring(e.x,.14,e.z,r,.075,color);
-  g.ring(e.x,.21,e.z,r*(quiet?.66:.27+.71*k),.102,light);
-  if(e.type==='ripple'||e.type==='reprisal')return;
-  const n=quiet?4:9,lift=quiet?.5:Math.sin(Math.PI*k);
-  for(let i=0;i<n;i++){
-    g.push(e.x,.16,e.z,0,i*tau/n);
+  if(skill==='veil'){
+    g.push(e.x,.86,e.z,Math.PI/2,e.yaw+spin*.05);
+    g.ring(0,0,0,.73+.26*pulse,.046,color,-1.44,1.44,20);
+    g.ring(0,0,0,.53+.23*pulse,.037,light,1.72,4.52,20);g.pop();
+    for(let i=0;i<(quiet?2:5);i++){
+      const a=spin*.12+i*tau/(quiet?2:5),d=.42+.2*pulse;
+      g.push(e.x+Math.sin(a)*d,.34+.42*((i%3)/2)+.13*Math.sin(a*2),e.z+Math.cos(a)*d,0,a);
+      g.tri([-.12,0,0],[0,.27+.14*pulse,.07],[.12,0,0],i%2?light:color);g.pop();
+    }
+    return;
+  }
+  if(skill==='lotus'){
+    const flowers=quiet?3:6;
+    for(let i=0;i<flowers;i++){
+      const a=spin*.1+i*tau/flowers,d=r*(.3+.31*k),h=.28+.38*pulse;
+      g.push(e.x+Math.sin(a)*d,.14,e.z+Math.cos(a)*d,0,a);
+      for(let petal=0;petal<4;petal++){
+        g.push(0,.03,0,0,petal*Math.PI/2+spin*.12);g.tri([-.05,0,0],[0,h,.04],[.05,0,0],petal%2?light:color);g.pop();
+      }
+      g.ball(0,.09,0,.08,.07,.08,light,5,3);g.pop();
+    }
+    return;
+  }
+  if(e.type==='gale') {
+    for(let i=0;i<(quiet?2:4);i++){
+      const a=e.yaw+.25*i-.38+(i%2?-.52:.52)*u,d=r*(.18+.52*k);
+      g.push(e.x+Math.sin(a)*d,.18+.11*pulse,e.z+Math.cos(a)*d,0,a);
+      g.tri([-.11,.02,.27],[.12,.08,r*(.45+.45*k)],[.73,.14,r*(.24+.22*k)],i%2?color:light);
+      g.pop();
+    }
+    g.ring(e.x,.14,e.z,r*(.24+.65*k),.055,light,spin*.25,spin*.25+4.8,18);
+    return;
+  }
+  if(e.type==='venom'){
+    g.ring(e.x,.13,e.z,r*(.23+.62*k),.082,color,spin*.35,spin*.35+5.2,20);
+    for(let i=0;i<n;i++){
+      const a=spin*.72+i*tau/n,d=r*(.2+.48*k),y=.29+.24*Math.sin(spin+i*1.7);
+      g.push(e.x+Math.sin(a)*d,y,e.z+Math.cos(a)*d,0,a);
+      g.ball(0,0,0,.12,.21,.105,i%2?light:color,6,4);
+      g.tri([-.07,.04,.04],[0,.25+.18*pulse,.07],[.07,.04,.04],light);g.pop();
+    }
+    return;
+  }
+  if(e.type==='echo'||e.type==='ripple'){
+    for(let i=0;i<(quiet?2:4);i++){
+      const f=(k+i*.22)%1,rad=r*(.17+.79*f);
+      g.ring(e.x,.13+i*.012,e.z,rad,.052*(1-f*.48),i%2?color:light,spin*.1,spin*.1+5.7,24);
+    }
+    if(e.type==='ripple')return;
+  }
+  g.ring(e.x,.14,e.z,r*(.24+.67*k),.061,color,spin*.11,spin*.11+5.3,22);
+  g.ring(e.x,.21,e.z,r*(quiet?.67:.18+.74*k),.079,light,-spin*.16,-spin*.16+4.6,20);
+  if(e.type==='veil'){
+    g.push(e.x,.96,e.z,Math.PI/2,e.yaw+spin*.09);
+    g.ring(0,0,0,.72+.32*pulse,.058,color,-1.31,1.31,18);
+    g.ring(0,0,0,.51+.27*pulse,.035,light,1.72,4.52,18);g.pop();
+    for(let i=0;i<(quiet?2:4);i++){
+      const a=spin*.12+i*tau/(quiet?2:4),d=.53+.18*pulse;
+      g.push(e.x+Math.sin(a)*d,.62+.22*Math.sin(a*2),e.z+Math.cos(a)*d,0,a);
+      g.tri([-.09,0,0],[0,.32+.12*pulse,.06],[.09,0,0],light);g.pop();
+    }
+    return;
+  }
+  if(e.type==='mirror'){
+    for(let i=0;i<n;i++){
+      const a=spin*.23+i*tau/n,d=r*(.35+.19*Math.sin(k*Math.PI));
+      g.push(e.x+Math.sin(a)*d,.48+.22*Math.sin(a*2),e.z+Math.cos(a)*d,0,a);
+      g.tube(0,.13,0,.105,.035,.38,i%2?light:color,5);
+      g.tri([0,.35,0],[-.12,.04,.03],[.11,.04,.03],light);g.pop();
+    }
+    return;
+  }
+  if(e.type==='moon'||e.type==='reprisal'){
+    const count=e.type==='moon'?1:2;
+    for(let i=0;i<count;i++){
+      const a=e.yaw+(i?Math.PI*.5:-Math.PI*.28)+spin*(i?-1:1)*.13;
+      g.push(e.x,.31+.1*pulse,e.z,0,a);
+      g.ring(0,0,0,r*(.6+.22*pulse),.09,light,-1.28,1.28,18);
+      g.ring(0,.012,0,r*(.58+.21*pulse),.14,color,-1.08,1.04,16);g.pop();
+    }
+    return;
+  }
+  const count=quiet?3:6,lift=quiet?.5:pulse;
+  for(let i=0;i<count;i++){
+    const angle=spin*.12+i*tau/count,rad=r*(.3+.22*k);
+    g.push(e.x+Math.sin(angle)*rad,.16,e.z+Math.cos(angle)*rad,0,angle);
     if(e.type==='bloom'){
       const d=r*(.48+.11*(i%3));
-      g.tri([0,.04,d-.25],[-.23,.42*lift,d],[.23,.42*lift,d],color);
-      g.tri([0,.75*lift,d+.15],[-.23,.42*lift,d],[.23,.42*lift,d],light);
+      const spread=.2+.09*lift,open=.18+.48*lift;
+      g.tri([0,.04,d-.25],[-spread,open,d],[0,.24,d+.13],color);
+      g.tri([0,.24,d+.13],[spread,open,d],[0,.04,d-.25],light);
     }else if(e.type==='meteor'){
       const d=r*(.34+.15*(i%4));
-      g.push(0,.1+lift*(.65+(i%3)*.43),d,.4,.62,.24);
-      g.box(0,0,0,.28,.65,.23,color);
-      g.box(0,.35,0,.14,.25,.13,light);
+      const fall=quiet?.42:1-k;
+      g.push(0,.08+fall*(.65+(i%3)*.34),d,.4,.62,.24);
+      g.box(0,0,0,.25,.58,.2,color);
+      g.box(0,.31,0,.12,.22,.12,light);
+      g.ring(0,-.34,0,.18+.13*k,.023,light,0,tau,8);
       g.pop();
     }else{
       const d=r*(.35+.25*k);
@@ -250,7 +337,7 @@ class Scene {
     this.ctx=this.labels.getContext('2d');
     this.reduced=s.reduced??matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.classList.toggle('quiet',this.reduced);
-    this.rest=motionPose({yaw:0},true);this.tapTime=-10;this.side=0;
+    this.rest=motionPose({yaw:0},true);this.tapTime=-10;this.side=0;this.previewYaw=-.18;
     this.renderScale=1;this.resize();
   }
   resize(){
@@ -305,7 +392,7 @@ class Scene {
       const angle=.119;
       const dist=portrait?Math.max(6.45,3.84/ratio):ratio<1.89?4.98:4.66;
       v.camera(0,1.36,11,dist,angle,2.47,portrait?-.084:innerWidth<435?-.006:.048,portrait?.077:-.042,theme.mist);
-      g.push(0,.35,11,0,-.18);
+      g.push(0,.35,11,0,this.previewYaw+(this.reduced?0:t*.12));
       Actors.hero(g,kit,t,0,restPose(this.rest,t,this.reduced,t-this.tapTime,this.side));
       drawCharm(g,s.charm,t,this.reduced);
       g.pop();
@@ -406,6 +493,11 @@ class Scene {
         g.tube(0,0,0,r+.043,r+.043,.058,'#fffaae',7);
         g.tri([-.135,.03,0],[.135,.03,0],[0,.03,-1.31],tint?.[0]||'#d892ff');
         g.tri([0,.136,0],[0,-.136,0],[0,0,-1.04],'#ffeaff');g.pop();
+      }else if(s.foeType==='ultron'){
+        g.push(u,.97,w,0,angle(s));
+        g.tube(0,0,0,r*.72,r*.72,.24,'#69cfe4',7);
+        g.ball(0,0,.18,r*.52,r*.52,r*.58,'#c9fbff',7,4);
+        g.pop();
       }else{
         g.ball(u,.97,w,r,r,r,s.friendly?'#53fff9':'#ff3439',6,4);
         g.tube(u,.97,w,r+.07,r+.07,.09,'#fff883');
@@ -438,6 +530,7 @@ class Scene {
       g.tube(0,.173,0,.164,.32,.54,'#865cca',7);g.pop();g.opacity=1;
     }
     for(const f of b.fields||[]){
+      if(globalThis.SkillVFX?.field(g,f,b,t,this.reduced))continue;
       if(f.star){
         g.push(f.x,1.28,f.z,.36,this.reduced?0:t*3.1,.27);
         g.tube(0,.118,0,.19,0,.316,'#fff277',5);g.tube(0,-.118,0,0,.19,.316,'#ffae4e',5);
@@ -549,7 +642,9 @@ class Scene {
         g.push(e.x,.63,e.z,0,e.yaw);
         for(const d of [-1,1])g.box(.41*d,0,0,.06,.08,2.9,'#92fff5');g.pop();
       }else{
-        if(e.type==='storm')stormSeal(g,e,k,this.reduced,b.effects);
+        if(e.skill&&globalThis.SkillVFX?.render(g,e,k,this.reduced)){}
+        else if(e.type==='storm'&&e.skill==='echo')talentEffect(g,e,k,this.reduced);
+        else if(e.type==='storm')stormSeal(g,e,k,this.reduced,b.effects);
         else if(e.type==='fire'||e.type==='ice')elemental(g,e,k,this.reduced);
         else if(newSkillColors[e.type])talentEffect(g,e,k,this.reduced,p.style?.family==='fan'?tint:null);
         else if(e.type==='block'){

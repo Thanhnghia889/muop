@@ -1,7 +1,7 @@
 {
-  "name": "Mèo Mướp 2.5D · Hộ Vệ Tam Giới",
-  "short_name": "Mèo Mướp",
-  "description": "Bốn đấu trường 2.5D của Mèo Mướp. Đón đêm hội, thắp đèn và đối đầu với Kỳ Lân Giấy.",
+  "name": "Mèo Chiến · Biên Niên Tam Giới",
+  "short_name": "Mèo Chiến",
+  "description": "Hộ vệ Tam Giới: Mướp khám phá bốn vùng, thu thập di vật và đối đầu linh thú bị lời nguyền điều khiển.",
   "lang": "vi",
   "start_url": "./index.html",
   "scope": "./",
@@ -11,21 +11,21 @@
   "background_color": "#a7dfe4",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "maskable"
     }
   ]

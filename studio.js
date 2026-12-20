@@ -59,7 +59,8 @@ const studio={
       g.push(0,flying?-.91:.02,0,0,this.angle-(side?.87:.32)+.13*Math.sin(t*1.2),0,flying?1.91:2.18);
       Actors.pet(g,model.pet,t,0,id);g.pop();v.end(g.count);return;
     }
-    const wide=model.weapon==='hammer'||['spear','saber','whip','brush','crystal'].includes(model.style?.family);
+    const family=globalThis.TamGioi?.weaponForm?.(equippedVisual(model,'weapon'),model.style)||model.style?.family||model.weapon;
+    const wide=['hammer','maul','axe','scythe','spear','bow','crossbow','staff','crystal','bamboo','whip','brush','umbrella','lute'].includes(family);
     v.camera(0,head?1.57:.87,0,head?2.26:wide?5.18:4.56,.15,2.37,0,0,'#92ebee');
     g.push(0,.03,0,0,head?-.21:this.angle-.29+.14*Math.sin(t*.78),0,head?.9:1);
     Actors.hero(g,model,t,0);g.pop();

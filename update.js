@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.11.0","notes":["Thế võ Tam Giới · 70 vũ khí, 24 dáng cầm. Vào Túi đồ → Chọn chiêu để xếp 3 nút vòng cung. Lên cấp chỉ nâng bộ đang dùng. Dùng Lướt thay Đỡ. Cầu rộng hơn, quái và trùm đuổi theo qua đảo.","Chạy tới chấm vàng để nhặt đồ. Hạ trùm xong có 30 giây gom 11 cụm. Tiệm có hai quầy quay. Rèn bằng vàng, ghép 2 bản dư để mở nội tại. Thêm giáp, xuyên giáp, hút máu, hút Ki, sát thương nổ và sát thương chí mạng. Giữ tiến độ cũ."]};
+  const build = {"version":"2.19.0","notes":["Mèo Chiến: vũ khí có thế cầm, chỉ số và nội tại riêng; lên cấp chỉ nâng những gì đã mang vào trận.","Làm lại hiệu ứng 50 kỹ năng theo hướng, tầm và mục tiêu thực. Có hiệu ứng đặt bẫy, kích nổ, tia nối mục tiêu và tùy chọn giảm chuyển động.","Bốn trùm gọi lính có kỹ năng riêng; thêm quái ba đầu, nhện, thây rêu, bộ xương, quái bay và lính vũ trang.","Quay thưởng lật thẻ hoặc mở ngay; xem xác suất từng món. Xoay Mướp ở sảnh, đọc cốt truyện bốn ải và nguồn trang bị trong Sổ tay.","Giữ tiến độ, trận lưu, vật phẩm và lựa chọn 60/120 FPS. Bản mới chỉ tải khi bấm Cập nhật ngay."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

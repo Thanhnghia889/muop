@@ -74,8 +74,10 @@ const families=[
 ];
 const legacyArms=['blade','hammer','staff','tideblade','emberhammer','cometstaff'];
 const titles=['Sương Mai','Bạch Hổ','Cá Chép','Hải Đăng','Trúc Xanh','Tàn Nguyệt','Thanh Vân','Hồng Liên','Dạ Vũ','Ngân Sa'];
+const classicWeaponOrder=[];
 techniques.forEach((a,i)=>{
  const id=legacyArms[i]||'arm'+i;
+ classicWeaponOrder.push(id);
  const familyIndex=i<6?i%3:(i-3)%6;
  const [family,name,model,reach,pace,mul]=families[familyIndex];
  const j=Math.floor((i-3)/6),tier=i%3+1;
@@ -222,13 +224,44 @@ for(const [id,row] of Object.entries(items)){
   for(const [k,v] of Object.entries(more))row[6][k]=(row[6][k]||0)+v;
   row[3]+=' · '+statText(more);
 }
+// Similar silhouettes keep stable IDs but receive distinct stats and a real, readable proc.
+const weaponStatVariants=[
+  {atk:1,crit:1},{atk:2,ki:5},{atk:1,hp:16},{atk:3,penetration:2},
+  {atk:2,speed:.12},{atk:1,lifeSteal:1,ki:4},{atk:3,crit:2,ki:-4},{atk:2,def:.012,hp:8},
+  {atk:4,crit:3,hp:-8}
+];
+const weaponProcTypes=[
+  {proc:'ki',name:'Mạch Linh Khí',every:3,cooldown:150,amount:4,description:'Mỗi 3 đòn thường trúng hồi 4 Ki.'},
+  {proc:'ward',name:'Vành Hộ Thân',every:4,cooldown:210,amount:12,duration:2.6,description:'Mỗi 4 đòn thường trúng tạo 12 khiên trong 2,6 giây.'},
+  {proc:'heal',name:'Giọt Linh Tuyền',every:5,cooldown:240,amount:.025,description:'Mỗi 5 đòn thường trúng hồi 2,5% HP tối đa.'},
+  {proc:'fracture',name:'Vết Nứt Giáp',every:4,cooldown:210,amount:2.4,description:'Mỗi 4 đòn thường trúng làm mục tiêu nứt giáp 2,4 giây.'},
+  {proc:'burst',name:'Tàn Lửa Nổ',every:5,cooldown:240,amount:.22,radius:1.45,description:'Mỗi 5 đòn thường trúng gây nổ lan 22% công trong 1,45 m.'},
+  {proc:'tempo',name:'Nhịp Khai Chiêu',every:4,cooldown:210,amount:.42,description:'Mỗi 4 đòn thường trúng rút 0,42 giây hồi chiêu các ấn.'},
+  {proc:'pet',name:'Dây Kết Đồng Hành',every:4,cooldown:210,amount:.55,description:'Mỗi 4 đòn thường trúng rút 0,55 giây hồi chiêu pet; nếu không có pet, hồi 3 Ki.'},
+  {proc:'echo',name:'Âm Vang Lưỡi Võ',every:4,cooldown:210,amount:.18,description:'Mỗi 4 đòn thường trúng dội thêm 18% công lên mục tiêu.'},
+  {proc:'slow',name:'Sương Hãm Mạch',every:3,cooldown:180,amount:1.1,description:'Mỗi 3 đòn thường trúng làm chậm lính 1,1 giây; trùm chậm 0,45 giây.'}
+];
+const weaponTraits=Object.create(null),weaponFamilyCounts=Object.create(null);
+// These three newer designs share the spear, bow, and fan silhouettes with
+// older weapons, so give each its own stat signature and real hit passive too.
+const weaponIdentityOrder=[...classicWeaponOrder,'fairSpear','fairBow','fairFan'];
+for(const id of weaponIdentityOrder){
+  const form=weaponForm(id),index=weaponFamilyCounts[form]||0;
+  weaponFamilyCounts[form]=index+1;
+  const stat=weaponStatVariants[index%weaponStatVariants.length],trait=weaponProcTypes[index%weaponProcTypes.length],row=items[id];
+  row[6]={...row[6]};
+  for(const [key,value] of Object.entries(stat))row[6][key]=(row[6][key]||0)+value;
+  row[3]+=' · '+statText(stat)+' · Nội tại '+trait.name+': '+trait.description;
+  weaponTraits[id]={id,form,variant:index,stats:{...stat},...trait};
+}
+TamGioi.weaponTraits=weaponTraits;
 // Slot 1 follows the equipped weapon. Slots 2 and 3 are fixed before the run.
 function equippedArts(profile,first){
   const list=[first],saved=Array.isArray(profile.mainArts)?profile.mainArts:[];
   const seal=profile.equip?.skill,magic=items[seal]?.[7]||seal;
-  for(const id of [...saved,magic,'moon','mirror','storm']){
+  for(const id of [...saved,magic,'moon','mirror','storm','ice','gale','fire',...Object.keys(arts)]){
     if(typeof id==='string'&&Object.hasOwn(arts,id)&&!list.includes(id))list.push(id);
-    if(list.length===3)break;
+    if(list.length===6)break;
   }
   return list;
 }
@@ -422,7 +455,7 @@ function switchPouch(){
     return true;
   }catch{return false}
 }
-let s={skin:'dawn',energy:20,energyAt:Date.now(),gold:380,gem:58,ruby:10,chest:1,chestStock:{dawn:0,eclipse:0},supplies:{shard:0,tea:0},wins:[0,0,0,0],role:0,map:0,fps:60,music:true,run:null,
+let s={skin:'dawn',energy:20,energyAt:Date.now(),gold:380,gem:58,ruby:10,chest:1,chestStock:{dawn:0,eclipse:0},supplies:{shard:0,tea:0},wins:[0,0,0,0],role:0,map:0,fps:60,music:true,skipRoll:false,run:null,
   bag:{blade:1,armor:1,storm:1,fox:1},equip:{weapon:'blade',armor:'armor',skill:'storm',pet:'fox'}};
 let writable=true;
 try{
@@ -452,12 +485,12 @@ function grant(id){
 // The immutable 2.11 draw tables are also the source of the in-shop odds.
 // Eligible equipment belongs to exactly one pool. Chest-exclusive pieces stay in chests.
 const rollPools={
-  gem:{label:'Kim cương',price:10,bands:[{tier:1,pct:70},{tier:2,pct:25},{tier:3,pct:5}]},
+  gem:{label:'Kim cương',price:10,bands:[{tier:0,pct:40},{tier:1,pct:35},{tier:2,pct:20},{tier:3,pct:5}]},
   ruby:{label:'Ruby đỏ',price:5,bands:[{tier:2,pct:60},{tier:3,pct:40}]}
 };
 const rollSource={};
 for(const [id,row] of Object.entries(items)){
-  if(!row[2]||row[4]===null)continue;
+  if(row[2]==null||row[4]===null)continue;
   const key=row[4]==='ruby'||row[2]>=2&&id in fairArt?'ruby':'gem';
   const band=rollPools[key].bands.find(b=>b.tier===row[2]);
   (band.ids??=[]).push(id);

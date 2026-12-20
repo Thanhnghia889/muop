@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="shield" x2="0" y2="1"><stop stop-color="#367f78"/><stop offset="1" stop-color="#193f43"/></linearGradient>
+    <linearGradient id="blade" x2="0" y2="1"><stop stop-color="#fff0b7"/><stop offset="1" stop-color="#e8af57"/></linearGradient>
+  </defs>
+  <path fill="#162d3b" d="M256 14 470 94v143c0 129-79 213-214 261C121 450 42 366 42 237V94z"/>
+  <path fill="url(#shield)" stroke="#f3c86c" stroke-width="13" d="m256 38 190 70v128c0 115-69 188-190 233C135 424 66 351 66 236V108z"/>
+  <path fill="#ffe9c3" stroke="#412f3b" stroke-width="14" stroke-linejoin="round" d="m112 222-10-112 111 55q43-32 86 0l111-55-10 112q41 53 6 110-38 67-150 82-112-15-150-82-35-57 6-110z"/>
+  <path fill="none" stroke="#df7252" stroke-width="19" stroke-linecap="round" d="m148 197 9-48 49 33m158 15-9-48-49 33"/>
+  <path fill="none" stroke="#24293a" stroke-width="21" stroke-linecap="round" d="M153 250q35-40 70 0m66 0q35-40 70 0"/>
+  <path fill="#9a4a45" d="m244 270 12-8 12 8-12 14z"/>
+  <path fill="none" stroke="#9a4a45" stroke-width="12" stroke-linecap="round" d="M256 281q-30 38-67 17m67-17q30 38 67 17"/>
+  <path fill="url(#blade)" stroke="#493345" stroke-width="10" stroke-linejoin="round" d="m358 344 78-93 34 33-78 79-39 14z"/>
+  <path fill="#f3c86c" d="m351 350 18 18-30 29-18-18z"/>
+  <path fill="none" stroke="#f3c86c" stroke-width="15" stroke-linecap="round" d="m132 364 65 25m184-25-65 25"/>
+</svg>

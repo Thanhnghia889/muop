@@ -1,6 +1,6 @@
 'use strict';
 
-const bindings={KeyQ:'petSkill',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',Space:'dash'};
+const bindings={KeyQ:'petSkill',KeyE:'light',KeyJ:'attack',KeyK:'skill',Space:'dash',...Object.fromEntries(Array.from({length:6},(_,i)=>['Digit'+(i+1),i?'cast'+i:'skill']))};
 const audioEvents={thread:'attack',inkPath:'dash',parasol:'guard',slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;
@@ -44,11 +44,23 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'])$('#hud').a
   if(k){fingers.delete(e.pointerId);$('#'+k)?.classList.remove('held')}
 });
 window.addEventListener('pointerdown',e=>{
-  if(mode==='home'&&!scene.reduced){
+  if(mode==='home'){
     scene.tapTime=lobbyTime;
     scene.side=Math.max(-1,Math.min(1,(e.clientX/innerWidth-.56)*3.8));
+    const target=e.target instanceof Element?e.target:null;
+    if(!target?.closest('button,input,select,[role=dialog]')&&e.clientX>=innerWidth*.36&&e.clientX<=innerWidth*.86&&e.clientY>=innerHeight*.12&&e.clientY<=innerHeight*.91){
+      lobbyDrag=e.pointerId;lobbyDragX=e.clientX;target?.setPointerCapture?.(e.pointerId);e.preventDefault();
+    }
   }
 });
+window.addEventListener('pointermove',e=>{
+  if(mode!=='home'||lobbyDrag!==e.pointerId)return;
+  const dx=e.clientX-lobbyDragX;lobbyDragX=e.clientX;
+  const turn=scene.previewYaw+dx*.012;
+  scene.previewYaw=((turn+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  scene.side=Math.max(-1,Math.min(1,dx*.055));
+});
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(lobbyDrag===e.pointerId)lobbyDrag=null});
 window.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('pagehide',()=>{if(mode==='fight')checkpoint()});
 window.addEventListener('blur',()=>{last=due=null;if(mode==='fight')pause()});
@@ -185,7 +197,7 @@ function hud(){
     hint.hidden=false;
   }
 }
-let hudBattle=null,hudDue=0,renderScale=1;
+let hudBattle=null,hudDue=0,renderScale=1,lobbyDrag=null,lobbyDragX=0;
 function draw(a,now){
   if(battle&&(!Number.isFinite(now)||hudBattle!==battle||now>=hudDue)){
     hud();

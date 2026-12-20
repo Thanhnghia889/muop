@@ -686,7 +686,9 @@ globalThis.Actors = (() => {
       case 'hammer':case 'maul':case 'axe':case 'scythe':{
         const wide=kind==='scythe'||kind==='axe',mass=kind==='maul'?1:kind==='hammer'?.83:.64;
         // Rest across the hip, lift into the backswing and let the head lead the drop.
-        a.x=.235+.056*load-.095*strike+.05*sign*backstroke;
+        // Let the head clear the cheek as the loaded guard rises; the hands
+        // remain locked to the same haft frame below.
+        a.x=.235+.106*load-.095*strike+.05*sign*backstroke;
         a.y=.17+raise+.226*load+.145*strike-.067*backstroke+.55*liftArm;
         a.z=.547-.033*load+.204*strike+.074*backstroke+.08*run+.09*cast-.021*stride+.126*dash;
         a.rx=.48+.13*run+(wide?.76:1.03)*strike+.39*backstroke-.49*load+.21*tilt-.22*dash;
@@ -825,7 +827,9 @@ globalThis.Actors = (() => {
         a.rx=(crystal?.349:.145)+(crystal?.801:.96)*strike-.38*load+.18*backstroke+sway+.57*tilt-.54*dash;
         a.ry=(crystal?.311*sign:.17)*work+.082*fan;
         a.rz=(crystal?-.505:-.294)-.155*run-.079*roll+(crystal?.16*sign:.08)*strike;
-        b.x+=.058*strike;b.y+=.118+.125*load;b.z+=.105+.148*strike;break;
+        b.x+=.058*strike;b.y+=.118+.125*load;b.z+=.105+.148*strike;
+        // Keep the support paw on the lower shaft instead of posing it nearby.
+        shaftGrip(a,b,crystal?.43:.39);break;
       }
       case 'twin':case 'duals':{
         const left=kind==='duals'?!!p.dualLeft:combo===2;
@@ -930,30 +934,30 @@ globalThis.Actors = (() => {
   // Width, lead foot (+right), chest turn, forward lean, crouch, hip shift,
   // time to extension and end of the follow-through. Distance units are metres.
   const stances={
-    sword:   [.214, .076,-.108,.018,.012,-.013,.115,.46],
-    twin:    [.234,-.081, .113,.087,.044,-.017,.102,.36],
-    hammer:  [.261,-.134, .203,.01, .054,-.022,.176,.62],
-    maul:    [.272,-.164, .309,.091,.080,-.046,.213,.74],
-    axe:     [.259, .154,-.168,.049,.047, .037,.147,.66],
-    scythe:  [.232, .145,-.276,.064,.049, .018,.163,.55],
-    spear:   [.231, .164,-.236,.052,.029, .027,.131,.37],
-    bow:     [.231, .149,-.405,.012,.023, .024,.151,.35],
-    crossbow:[.241,-.111, .227,.081,.045,-.022,.108,.39],
-    bamboo:  [.276,-.159, .321,.042,.068,-.047,.164,.68],
-    staff:   [.181,-.057, .151,-.035, 0,  .034,.104,.42],
-    crystal: [.206, .084,-.171,-.057,.008,-.029,.132,.52],
-    fan:     [.182, .121,-.196,-.035,.008, .037,.124,.43],
-    brush:   [.205,-.095, .233,.049,.019,-.025,.143,.49],
-    disc:    [.217,-.114, .28, .028,.023,-.044,.112,.48],
-    buckler: [.245, .155,-.251,.106,.061, .034,.162,.54],
-    whip:    [.238,-.142, .205,.014,.021,-.022,.179,.57],
-    lamp:    [.168, .042,-.086,-.064,0,   .033,.128,.34],
-    saber:   [.196, .156,-.277,.068,.027, .032,.091,.35],
-    duals:   [.249, .091,-.22, .124,.06,  .021,.088,.295],
-    claw:    [.26,  .158,-.337,.16, .091, .042,.074,.29],
-    book:    [.165,-.039, .068,-.029,.003,-.015,.136,.56],
-    umbrella:[.198,-.076, .178,-.026,.017,-.037,.131,.62],
-    lute:    [.188,-.081, .255,.008,.014, .021,.104,.396]
+    sword:   [.214, .076,-.108,.055,.028,-.013,.115,.46],
+    twin:    [.248,-.081, .18, .106,.062,-.017,.102,.36],
+    hammer:  [.268,-.134, .25, .052,.075,-.022,.176,.62],
+    maul:    [.284,-.164, .37, .14, .11, -.046,.213,.74],
+    axe:     [.269, .154,-.205,.075,.068, .037,.147,.66],
+    scythe:  [.248, .145,-.34, .095,.072, .018,.163,.55],
+    spear:   [.244, .164,-.29, .082,.042, .027,.131,.37],
+    bow:     [.242, .149,-.52, .045,.035, .024,.151,.35],
+    crossbow:[.255,-.111, .31, .12, .067,-.022,.108,.39],
+    bamboo:  [.29, -.159, .41, .105,.10, -.047,.164,.68],
+    staff:   [.185,-.057, .12, -.055,.008, .034,.104,.42],
+    crystal: [.214, .084,-.22, -.075,.015,-.029,.132,.52],
+    fan:     [.205, .121,-.25, -.055,.015, .037,.124,.43],
+    brush:   [.223,-.095, .28, .075,.03, -.025,.143,.49],
+    disc:    [.239,-.114, .34, .055,.03, -.044,.112,.48],
+    buckler: [.268, .155,-.32, .14, .085, .034,.162,.54],
+    whip:    [.252,-.142, .26, .05, .035,-.022,.179,.57],
+    lamp:    [.184, .042,-.13, -.09,.005, .033,.128,.34],
+    saber:   [.212, .156,-.34, .09, .04, .032,.091,.35],
+    duals:   [.267, .091,-.29, .16, .075, .021,.088,.295],
+    claw:    [.28, .158,-.43, .18, .11, .042,.074,.29],
+    book:    [.184,-.039, .12, -.05,.008,-.015,.136,.56],
+    umbrella:[.216,-.076, .22, -.045,.025,-.037,.131,.62],
+    lute:    [.205,-.081, .31, .034,.025, .021,.104,.396]
   };
   const stillFeet={leftRock:0,rightRock:0,dash:0,ltoe:0,rtoe:0,lx:-.189,rx:.189,
     lz:0,rz:0,ly:0,ry:0,extension:0,pelvis:0};
@@ -973,7 +977,9 @@ globalThis.Actors = (() => {
     const m=lounge||p.motion,quiet=!!m?.reduced,bank=quiet?0:m?.bank||0,lag=quiet?0:m?.lag||0;
     const phase=m?.phase??t*13.4,hit=m?.hurt??(p.hit||0)/.18,dash=m?.dash??+!!p.dashing;
     const combo=p.combo||1,cast=m?.cast??sin((p.cast||0)*PI),prep=m?.prep||0,brake=m?.brake||0;
-    const strike=m?.swing??(p.swing?1-p.swing:0),staff=p.weapon==='staff',heavy=p.weapon==='hammer';
+    const strike=m?.swing??(p.swing?1-p.swing:0);
+    const staff=['staff','crystal','brush'].includes(form);
+    const heavy=['hammer','maul','axe','bamboo'].includes(form);
     // A sharp extension, a weighted follow-through, then a smooth return.
     const contact=stance[6],sign=combo===2?-1:1;
     const extension=strike<=contact?poseEase(strike/contact):1-poseEase((strike-contact)/(1-contact));
@@ -1393,6 +1399,174 @@ globalThis.Actors = (() => {
     }
     if(map===3&&e.type==='boss'){paperLion(g,e,t,run);return}
     if(e.type==='slime'){blob(g,e,t,run);return}
+    const foeHit=e.motion?.hurt??min(1,(e.hit||0)/.18),swing=e.motion?.swing??(e.swing?1-e.swing:0);
+    if(e.type==='spider'){
+      const phase=t*8.8+(e.id||0),lift=.055*Math.max(0,Math.sin(phase*2));
+      g.push(0,.12+lift,0,0,0,0,1.03);
+      for(let i=0;i<4;i++)for(const side of [-1,1]){
+        const a=i*Math.PI/4,front=Math.cos(a),wide=side*(.34+.08*Math.sin(phase+i));
+        const kneeX=wide+side*(.31+.06*Math.sin(phase+i)),kneeZ=front*.38+(i-1.5)*.11;
+        const toeX=side*(.79+.08*Math.cos(phase+i)),toeZ=front*.77+(i-1.5)*.17;
+        link(g,side*.22,.34,front*.2,kneeX,.23,kneeZ,.045,foeHit>.6?'#f8e8ff':'#3b2945');
+        link(g,kneeX,.23,kneeZ,toeX,.035,toeZ,.035,'#b8a0bf');
+        g.ball(kneeX,.23,kneeZ,.062,.056,.062,'#68466d',6,3);
+      }
+      g.ball(0,.39,0,.38,.31,.43,foeHit>.6?'#ffd8eb':'#513b5d',8,5);
+      g.ball(0,.54,.28,.29,.23,.27,'#352942',8,5);
+      for(let i=-1;i<=1;i++){
+        g.ball(i*.105,.59,.492,.046,.054,.035,i===0?'#ffe682':'#ff764e',6,3);
+        if(!g.simple)g.ball(i*.105,.59,.515,.016,.021,.012,'#231e31',5,3);
+      }
+      g.pop();return;
+    }
+    if(e.type==='bat'){
+      const flap=Math.sin(t*12)*(.42+(e.wind||0)*.45),hover=.58+.12*Math.sin(t*5.5);
+      g.push(0,hover,0,0,0,0,.94);
+      g.ball(0,.39,0,.29,.39,.25,foeHit>.6?'#f2d4ff':'#514064',8,5);
+      g.ball(0,.66,.17,.25,.24,.23,'#302640',8,5);
+      for(const side of [-1,1]){
+        g.push(side*.13,.56,.04,0,side*(.22+flap));
+        g.tri([0,.02,0],[side*(.71+.08*Math.abs(flap)),.21,.02],[side*(.92+.18*flap),-.13,-.02],foeHit>.6?'#ffe1ee':'#7b527e');
+        g.tri([0,.02,0],[side*(.36+.08*flap),-.05,.06],[side*(.78+.11*flap),-.37,-.05],'#493853');
+        g.pop();
+      }
+      for(const side of [-1,1]){
+        g.ball(side*.086,.69,.35,.038,.043,.026,e.wind>.7?'#fff1a1':'#ffc557',5,3);
+        link(g,side*.11,.19,.04,side*.19,.035,.11,.025,'#bd8d8c');
+      }
+      g.pop();return;
+    }
+    if(e.type==='zombie'){
+      const phase=t*6.8+(e.id||0),stagger=Math.sin(phase)*run;
+      g.push(0,0,0,0,0,0,1.02);
+      for(const side of [-1,1]){
+        const step=stagger*side;
+        link(g,side*.16,.49,0,side*(.19+step*.09),.24,step*.08,.105,'#627253');
+        link(g,side*(.19+step*.09),.24,step*.08,side*(.23-step*.07),.045,step*.19,.08,'#8c9570');
+        g.push(side*.31,.54,0,side*(.27+.12*run),.16*side,.12*side);
+        g.tube(0,-.15,0,.102,.125,.37,side>0?'#858364':'#525444',6);
+        g.ball(0,-.35,.04,.14,.13,.14,'#68724e',6,4);g.pop();
+      }
+      g.push(0,.51,0,.18+.12*run,0,-.07);
+      g.tube(0,.13,0,.24,.29,.46,foeHit>.6?'#e4dbcf':'#646c4c',7);
+      g.tube(0,-.04,0,.25,.23,.09,'#79694f',7);
+      g.ball(0,.47,.035,.28,.28,.27,'#89906a',7,4);
+      g.ball(.105,.51,.276,.043,.047,.032,'#ee9a55',5,3);
+      g.ball(-.095,.51,.276,.032,.038,.028,'#394433',5,3);
+      if(!g.simple)for(let i=0;i<3;i++)g.box((i-1)*.18,-.24-i%2*.1,-.21,.14,.23,.035,'#454b3d');
+      g.pop();return;
+    }
+    if(e.type==='skeleton'){
+      const phase=t*10+(e.id||0),stride=Math.sin(phase)*run,brace=e.wind||0;
+      g.push(0,0,0,0,0,0,.99);
+      for(const side of [-1,1]){
+        const leg=side*stride;
+        link(g,side*.13,.47,0,side*(.16+leg*.08),.24,leg*.13,.054,'#d8d1bb');
+        link(g,side*(.16+leg*.08),.24,leg*.13,side*(.19-leg*.1),.042,leg*.28,.045,'#e6ddc8');
+        g.ball(side*.19,.041,leg*.28,.13,.065,.22,'#65534b',6,3);
+        link(g,side*.28,.42,0,side*.43,.29,.04,.038,'#d8d1bb');
+        link(g,side*.43,.29,.04,side*.47,.42,.13,.03,'#d8d1bb');
+        g.ball(side*.48,.43,.14,.068,.069,.07,'#e6ddc8',5,3);
+      }
+      g.tube(0,.37,0,.18,.2,.28,'#e5ddc9',7);
+      if(!g.simple)for(let i=0;i<4;i++){
+        const y=.26+i*.09,w=.22+.02*(i%2);
+        g.tube(0,y,.09,w,w,.042,'#c8bda7',8);
+        link(g,-w,y,.09,-.1,y-.04,.17,.018,'#c8bda7');link(g,w,y,.09,.1,y-.04,.17,.018,'#c8bda7');
+      }
+      g.ball(0,.78,.01,.24,.24,.23,'#ddd3bd',7,4);
+      for(const side of [-1,1]){
+        g.ball(side*.091,.8,.207,.044,.043,.029,brace>.65?'#fff3a5':'#fb7650',5,3);
+        g.tube(side*.16,.98,-.01,.032,0,.15,'#b5aa97',5);
+      }
+      // One-handed chipped blade plus a buckler make its silhouette readable.
+      g.push(.55,.36,.18,-.22-.82*swing,0,-.18-.72*brace);
+      g.tube(0,.34,0,.034,.052,.74,'#d7e1d8',6);g.tube(0,-.02,0,.047,.041,.11,'#916c47',5);
+      g.box(0,.12,0,.22,.045,.06,'#b28a50');g.pop();
+      g.push(-.52,.39,.18,.08,.12,.08);
+      g.tube(0,.08,0,.16,.19,.13,'#86929a',7);g.tube(0,.08,.08,.11,.13,.025,'#d5b869',6);g.pop();
+      g.pop();return;
+    }
+    if(e.type==='chitauri'){
+      const phase=t*8.4+(e.id||0),stride=Math.sin(phase)*run,thrust=e.wind||0;
+      g.push(0,0,0,0,0,0,1.04);
+      for(const side of [-1,1]){
+        const step=stride*side;
+        link(g,side*.14,.47,0,side*(.18+step*.08),.24,step*.13,.064,'#314550');
+        link(g,side*(.18+step*.08),.24,step*.13,side*(.21-step*.09),.045,step*.24,.048,'#788892');
+        g.box(side*.21,.04,step*.24+.04,.24,.095,.36,'#263846');
+        g.ball(side*.21,.07,step*.24+.17,.12,.043,.12,'#be7445',6,3);
+      }
+      g.push(.035*Math.sin(phase)*run,.52-.025*stride*stride-.07*thrust,.02*stride,.08*run-.2*thrust,0,-.06*stride);
+      g.tube(0,.12,0,.26,.22,.42,'#354e5a',8);
+      g.box(0,.17,.21,.34,.33,.14,'#b36c45');
+      g.ball(0,.18,.296,.11,.1,.026,'#82e7ed',6,3);
+      for(const side of [-1,1]){
+        g.ball(side*.29,.57,.04,.15,.14,.16,'#24343e',6,4);
+        g.box(side*.29,.59,.11,.22,.12,.16,'#a85842');
+        link(g,side*.3,.57,.04,side*.4,.38,.14,.052,'#70838a');
+      }
+      g.tube(0,.57,0,.19,.2,.24,'#74858a',7);
+      g.ball(0,.6,.204,.145,.14,.09,'#d1c7b4',7,4);
+      g.box(0,.59,.274,.16,.08,.035,'#273744');
+      for(const side of [-1,1]){
+        g.ball(side*.058,.615,.302,.028,.025,.014,thrust>.7?'#9ff9ff':'#ffb15e',5,3);
+        g.tube(side*.105,.75,.02,.024,.008,.19,'#bf784c',5);
+      }
+      // Distinct held spear: wrapped grip, long haft, split luminous point.
+      g.push(.48,.43,.14,-.27-.68*thrust,.11,-.16-.48*thrust);
+      g.tube(0,.26,0,.027,.035,.74,'#65515c',6);
+      g.tube(0,.24,.014,.044,.036,.34,'#b77b50',6);
+      g.tube(0,.66,0,.082,.013,.23,'#77eaff',5);
+      g.tri([0,.79,.005],[-.13,.58,.005],[0,.61,.005],'#b4faff');
+      g.tri([0,.79,.005],[.13,.58,.005],[0,.61,.005],'#5cd6eb');
+      g.pop();g.pop();return;
+    }
+    if(e.type==='ultron'){
+      const hover=.63+.09*Math.sin(t*4.5+(e.id||0)),pulse=.07*Math.sin(t*13),charge=e.wind||0;
+      g.push(0,hover,0,0,.08*Math.sin(t*1.7),0,1.02);
+      g.ball(0,.1,0,.38,.34,.32,'#77868a',8,5);
+      g.box(0,.13,.21,.42,.3,.18,'#b1ada1');
+      g.tube(0,.12,.311,.12,.1,.025,'#cb514c',6);
+      g.ball(0,.12,.34,.048+.018*charge,.049+.018*charge,.022,'#ff6a58',6,3);
+      g.ball(0,.48,.07,.25,.22,.23,'#8f9c9a',8,5);
+      g.box(0,.46,.248,.27,.13,.052,'#3b4048');
+      g.ball(0,.46,.283,.053,.042,.02,charge>.7?'#faffca':'#ee625a',6,3);
+      for(const side of [-1,1]){
+        g.tube(side*.26,.18,0,.12,.105,.21,'#c1b5a5',7);
+        g.push(side*.38,.17,.01,0,0,side*.11);
+        g.tri([0,.11,0],[side*.36,.29,-.04],[side*.31,-.11,-.03],'#65767b');
+        g.tube(side*.23,0,.03,.09,.08,.14,'#d4c9b5',6);
+        g.pop();
+      }
+      // A short forearm cannon makes the three-shot volley readable before launch.
+      g.push(.47,.16,.18,-.1-.24*charge,.03,-.06);
+      g.tube(0,0,.14,.11,.105,.31,'#485c65',7);
+      g.tube(0,0,.31,.075,.075,.035,charge>.7?'#c6fbff':'#f1a366',6);
+      g.pop();
+      g.tube(0,-.3,0,.19,.14,.11,'#66777c',7);
+      g.tube(0,-.4,.02,.11,.1,.12,'#e67c57',6);
+      g.pop();return;
+    }
+    if(e.type==='hydra'){
+      const phase=t*5.3+(e.id||0),sway=run*.12;
+      g.push(0,0,0,0,0,0,1.08);
+      g.tube(0,.31,0,.38,.32,.38,foeHit>.6?'#f6c7a1':'#80505a',8);
+      for(let side=-1;side<=1;side++){
+        const rise=.08*Math.sin(phase+side*1.8),x=side*.34;
+        g.push(x,.39+rise,0,.03*Math.sin(phase+side),side*sway,-side*.14);
+        g.tube(0,.28,0,.14,.13,.32,'#9c5b56',7);
+        g.tube(0,.57,0,.105,.095,.31,'#b37561',7);
+        g.ball(0,.76,.13,.16,.15,.19,'#bd7b69',7,4);
+        g.ball(-.055,.79,.29,.026,.032,.024,'#ffdf79',5,3);
+        g.ball(.055,.79,.29,.026,.032,.024,'#ffdf79',5,3);
+        g.tube(0,.68,.29,.085,.055,.085,'#433243',5);
+        if(!g.simple)for(const h of [-1,1])g.tube(h*.13,.86,.05,.044,0,.19,'#e3c97b',5);
+        g.pop();
+      }
+      for(const side of [-1,1])link(g,side*.2,.22,0,side*.29,.045,.08,.075,'#71505a');
+      g.pop();return;
+    }
     const boss=e.type==='boss',brute=e.type==='brute',archer=e.type==='archer';
     const colors=boss?shoguns[map]:brute?ogre:archer?ranger:oni;
     const m=e.motion,bank=m?.reduced?0:m?.bank||0,lag=m?.reduced?0:m?.lag||0;
