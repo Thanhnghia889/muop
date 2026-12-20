@@ -259,9 +259,9 @@ TamGioi.weaponTraits=weaponTraits;
 function equippedArts(profile,first){
   const list=[first],saved=Array.isArray(profile.mainArts)?profile.mainArts:[];
   const seal=profile.equip?.skill,magic=items[seal]?.[7]||seal;
-  for(const id of [...saved,magic,'moon','mirror','storm','ice','gale','fire',...Object.keys(arts)]){
+  for(const id of [...saved,magic,'moon','mirror','storm']){
     if(typeof id==='string'&&Object.hasOwn(arts,id)&&!list.includes(id))list.push(id);
-    if(list.length===6)break;
+    if(list.length===3)break;
   }
   return list;
 }

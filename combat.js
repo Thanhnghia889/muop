@@ -195,20 +195,28 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
   };
   Object.assign(TamGioi,{limits,kitBonuses});
   class Battle {
-    static slots=6;
-    static unlockAt(level){return Math.min(this.slots,1+Math.floor(Math.max(1,level)/2))}
-    static unlockLevel(slot){return slot<=1?1:(slot-1)*2}
-    // Migration is performed on the restored copy. Never trim the saved deck in the lobby.
+    static slots=3;
+    // Only migrate a deep copy of a saved run. Retain full ranks and cooldowns
+    // for skills not chosen when resuming a 2.19 run with more than three.
     static fitDeck(run,keep){
-      const p=run.p, old=p.deck;
+      const p=run.p,old=p.deck;
       if(!Array.isArray(old))return;
-      if(old.length<Battle.slots)return;
       if(old.length>Battle.slots){
-      const ix=keep||Array.from({length:Battle.slots},(_,i)=>i);
-      if(ix.length!==Battle.slots||new Set(ix).size!==ix.length||ix.some(i=>!Number.isInteger(i)||!old[i]))throw Error('Chọn 6 chiêu khác nhau');
-      p.deck=ix.map(i=>old[i]);
-      run.queued=0;run.skillBuffer=0;
+        const ix=keep||[0,1,2];
+        if(ix.length!==Battle.slots||new Set(ix).size!==ix.length||ix.some(i=>!Number.isInteger(i)||!old[i]))throw Error('Chọn 3 chiêu khác nhau');
+        p.reserveArts=old.filter((_,i)=>!ix.includes(i));
+        p.deck=ix.map(i=>old[i]);
+        run.queued=0;run.skillBuffer=0;
+      }else if(Array.isArray(p.skillPlan)){
+        // 2.19 may have unlocked only the first button. Use the original
+        // plan, never the lobby loadout a player might have changed since.
+        for(const id of p.skillPlan){
+          if(p.deck.length>=Battle.slots)break;
+          if(Object.hasOwn(arts,id)&&!p.deck.some(q=>q.id===id))p.deck.push({id,rank:1,cd:0});
+        }
       }
+      if(p.skillPlan)p.skillPlan=p.deck.map(q=>q.id);
+      if(p.openSlots!=null)p.openSlots=p.deck.length;
     }
     static skillName(key){return arts[key]?.name||skillNames.get(key)||''}
     constructor(map,loadout,seed=Date.now()) {
@@ -266,8 +274,6 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
       }
       // Dữ liệu cũ có thể chỉ ghi loài gốc trong petId. Giữ nguyên bản lưu đầu vào.
       const p=restored.p;
-      if(!Array.isArray(p.skillPlan))p.skillPlan=(p.deck||[]).map(q=>q.id);
-      p.openSlots=Math.max(p.deck?.length||1,p.openSlots||0);
       // A held button from an older client is never an input on resume.
       if(p.guarding||p.guardTime){p.guarding=false;p.guardTime=0}
       p.petId=p.kitIds?.pet||p.gearIds?.pet||p.petId||p.pet||null;
@@ -1510,20 +1516,10 @@ ward(n,t=5){
       while(this.xp>=this.xpNext){
         this.xp-=this.xpNext;
         this.level++;
-        this.unlockPlannedSkill();
         this.xpNext+=65;
         this.pending++;
       }
       if(this.pending&&this.state==='fight')this.draft();
-    }
-    unlockPlannedSkill(){
-      const p=this.p,target=Math.max(p.deck.length,Battle.unlockAt(this.level));
-      while(p.deck.length<target&&p.deck.length<Battle.slots){
-        const id=p.skillPlan?.[p.deck.length];
-        if(!arts[id]||p.deck.some(q=>q.id===id))break;
-        p.deck.push({id,rank:1,cd:0});
-      }
-      p.openSlots=Math.max(p.openSlots||0,p.deck.length);
     }
 initVariant(id){
       this.report={skill:{},petDamage:0,petUses:0,counters:0,total:0};
@@ -1669,13 +1665,10 @@ prepare(loadout={}){
       if(loadout.crit){p.crit=Math.min(55,loadout.crit);p.critSeed=((this.seed^0xa8743eb9)>>>0)||1}
       for(const k of Object.keys(limits))p[k]=clamp(loadout[k]??p[k]??(k==='critDamage'?150:0),0,limits[k]);
       const key=loadout.opening||p.skill;
-      const plan=[],first=arts[key]?key:'storm';
-      for(const id of [first,...(loadout.mainArts||[]),'moon','mirror','storm','ice','gale','fire',...Object.keys(arts)]){
-        if(Object.hasOwn(arts,id)&&!plan.includes(id))plan.push(id);
-        if(plan.length===Battle.slots)break;
+      p.deck=[{id:arts[key]?key:'storm',rank:1,cd:p.skillCd||0}];
+      for(const id of loadout.mainArts||[]){
+        if(p.deck.length<Battle.slots&&Object.hasOwn(arts,id)&&!p.deck.some(q=>q.id===id))p.deck.push({id,rank:1,cd:0});
       }
-      p.skillPlan=plan;p.openSlots=1;
-      p.deck=[{id:plan[0],rank:1,cd:p.skillCd||0}];
       p.skill=p.deck[0].id;
       p.petId=loadout.petId||p.pet;
     }

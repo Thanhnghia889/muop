@@ -270,11 +270,21 @@ const skillMarks={
  comet:['Sao','M44 4L35 34Q29 50 13 41Q-2 29 14 17Z','M18 21L36 10M29 27L39 17M14 31L19 25L25 31L19 37Z']
 };
 const skillColors={storm:['#be82ff','#f6e6ff'],ice:['#45bafa','#ddffff'],fire:['#fa6335','#ffe17b'],meteor:['#ff9b32','#fff4b1'],mirror:['#ffc24a','#fffbd0'],bloom:['#38cca0','#e1ffc1'],gale:['#25cfcd','#e5fffd']};
+// The atlas follows the authored rows, independently of shop or combat order.
+// Use the original glyph as an offline/loading fallback under the painting.
+const skillTiles=Object.fromEntries(Object.keys(skillMarks).map((id,i)=>{
+  const col=i%5,row=Math.floor(i%25/5),sheet=i<25?1:2;
+  const edges=sheet===1?[0,250,485,721,967,1254]:[0,250,501,752,1002,1254];
+  const h=edges[row+1]-edges[row],w=1254/5;
+  const side=Math.min(h,w)-6, scale=48/side;
+  const x=24-(col+.5)*w*scale,y=24-(edges[row]+h/2)*scale;
+  return [id,'<image href="skills-'+sheet+'.webp" x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+(1254*scale).toFixed(2)+'" height="'+(1254*scale).toFixed(2)+'"/>'];
+}));
 function skillGlyph(a){
   const [,shape,detail]=skillMarks[a.key];
   if(!shape)return icon(a.pose);
   const [body,shine]=skillColors[a.pose];
-  return '<svg viewBox="0 0 48 48" data-art="'+a.key+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
+  return '<svg class="skillImage" viewBox="0 0 48 48" data-art="'+a.key+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
     '<path d="'+shape+'" fill="'+body+'" fill-rule="evenodd" stroke="#1c203c" stroke-width="2.2"/>'+
-    '<path d="'+detail+'" fill="none" stroke="#39233e" stroke-width="5.3"/><path d="'+detail+'" fill="none" stroke="'+shine+'" stroke-width="2.8"/></svg>';
+    '<path d="'+detail+'" fill="none" stroke="#39233e" stroke-width="5.3"/><path d="'+detail+'" fill="none" stroke="'+shine+'" stroke-width="2.8"/>'+skillTiles[a.key]+'</svg>';
 }

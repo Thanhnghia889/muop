@@ -89,7 +89,6 @@ function training(count=1,selected){
  const deck=selected||kit.mainArts;
  battle=new Battle(s.map,kit);battle.practice(count);
  battle.p.deck=deck.slice(0,Battle.slots).map(id=>({id,rank:1,cd:0}));
-  battle.p.skillPlan=[...battle.p.deck.map(q=>q.id)];battle.p.openSlots=battle.p.deck.length;
  scene.setup(s.map,false,battle.p);resumeFight();draw(1);
 }
 function classRoom(){
@@ -141,6 +140,7 @@ function cue(text){
   $('#combatCue').textContent=text;cueUntil=battle.time+1.8;
 }
 function setMode(m){
+  rewardShow.reset();
   if(pickupMenu.parentElement!==$('#gameUi'))$('#gameUi').append(pickupMenu);
   if(m==='home'||m==='won'||(m==='fight'&&battle.training))resetDrops();
   else pickupMenu.replaceChildren();
@@ -670,7 +670,7 @@ function fitAction(id){
   return true;
 }
 document.addEventListener('change',e=>{
-  if(mode==='artPlanner'&&/^artPlan[1-5]$/.test(e.target.id)){
+  if(mode==='artPlanner'&&/^artPlan[12]$/.test(e.target.id)){
     const i=Number(e.target.id.at(-1)),j=artPlan.indexOf(e.target.value),k=e.target.value;
     if(!Object.hasOwn(arts,k)||k===artPlan[0])return previewArts();
     if(j>0&&j!==i)artPlan[j]=artPlan[i];
@@ -795,18 +795,7 @@ function doRoll(key,count){
   if(mode!=='rollShop')return;
   const draw=rollGear(key,count);
   if(!draw){tell('Quay chưa thành công. Bạn vẫn giữ nguyên số dư.');return}
-  bar();sound.play('pickup');
-  const cells=draw.picks.map(({id,duplicate},i)=>{
-    const [name,,rank]=items[id];
-    const opened=s.skipRoll===true;
-    return '<article class="rollPrize rank'+rank+(opened?' revealed':' faceDown')+'" data-result="'+id+'" data-reveal="'+(opened?'':'1')+'" tabindex="'+(opened?'-1':'0')+'" role="'+(opened?'group':'button')+'" aria-label="'+(opened?name+' · '+ranks[rank]:'Lật thẻ nhận vật phẩm')+'" aria-expanded="'+opened+'" style="--i:'+i+'">'+
-      '<div class="rollCard"><div class="rollBack" aria-hidden="'+opened+'">'+icon('chest-star')+'<b>?</b><small>Chạm để lật</small></div><div class="rollFront" aria-hidden="'+(!opened)+'">'+seal(emblem(id),rank)+'<div><b>'+name+'</b><small>'+ranks[rank]+'</small><strong>'+(duplicate?'Bản dư · +160 vàng':'Mới · Đã vào túi')+'</strong></div></div></div></article>';
-  }).join('');
-  const fresh=count-draw.bonus/160;
-  panel('rollResult',rollPools[key].label+' · Kết quả ×'+count,header()+
-  '<div class="rollResults'+(count===1?' single':'')+(s.skipRoll?' instant':'')+'">'+cells+'</div>'+
-    '<div class="rollFooter"><small>'+fresh+' món mới · +'+num(draw.bonus)+' vàng · Đã dùng '+money(key,draw.cost)+'</small>'+
-    btn('gear','Túi đồ')+btn('returnRoll','Quay tiếp','gold')+'</div>');
+  bar();rewardShow.showDraw(draw);
 }
 function inventory(shop=false,shown){
   const cards=Object.keys(items).filter(id=>(shop||s.bag[id])&&(tab==='all'||items[id][1]===tab||tab==='new'&&fairMatch(id))).map(id=>catalogItem(id,shop)).join('');
@@ -873,7 +862,8 @@ function openChest(key='star'){
   const prize=loot.id?item(loot.id,'')+'<p>'+loot.msg+'</p>':'<div class="lootPrize">'+
     gearIcon((supply?'supply-':'')+loot.resource)+'<strong>+'+loot.amount+' '+(supply?supply.name:labels[loot.resource])+'</strong></div>'+
     (supply?'<p>'+supply.desc+'</p>':'<p>Đã cộng vào ví.</p>');
-  panel('loot',chestKinds[key].name,prize+
+  if(loot.id&&items[loot.id][2]>=1)rewardShow.chest(loot);
+  else panel('loot',chestKinds[key].name,prize+
     (loot.energy?'<p>Hồi '+loot.energy+' thể lực.</p>':'')+
     '<div class="row">'+btn('chests','Quay lại kho')+(supply?btn('supplies','Vật phẩm','gold'):btn('gear','Trang bị','gold'))+'</div>');
   receipt(loot.id?(loot.duplicate?{[loot.id]:1,gold:160}:{[loot.id]:1}):{[loot.resource]:loot.amount},true);
@@ -922,7 +912,7 @@ function shopAction(op,id){
   }
   previewGear(id);scroller.scrollTop=scroll;
   $('#preview-'+id)?.focus({preventScroll:true});
-  if(op==='buy')$('#notice').hidden=true;
+  if(op==='buy'){$('#notice').hidden=true;rewardShow.purchased(id)}
 }
 function cost(i){return '<span class="cost">'+gearIcon('energy')+fee[i]+'</span>'}
 function paintEnergy(){
@@ -946,7 +936,7 @@ function showLegacyDeck(){
   const old=s.run.p.deck;
   keepOld=Array.from({length:Battle.slots},(_,i)=>i);
   const rows=old.map((q,i)=>'<button id="keepOld'+i+'" aria-pressed="'+(i<Battle.slots)+'">'+skillGlyph(arts[q.id])+'<span>'+arts[q.id].name+'<small>Cấp '+q.rank+'</small></span></button>').join('');
-  panel('legacyDeck','Giữ 6 chiêu trong trận cũ','<p>Bỏ chọn để đổi. Cấp chiêu, hồi chiêu và thời gian trận được giữ nguyên.</p><div class="oldSkills">'+rows+'</div>'+btn('continueOld','Tiếp tục với 6 chiêu','gold'));
+  panel('legacyDeck','Giữ 3 chiêu trong trận cũ','<p>Bỏ chọn để đổi. Cấp chiêu, hồi chiêu và thời gian trận được giữ nguyên.</p><div class="oldSkills">'+rows+'</div>'+btn('continueOld','Tiếp tục với 3 chiêu','gold'));
 }
 function toggleLegacy(i){
   if(mode!=='legacyDeck'||!s.run.p.deck[i])return;
@@ -956,7 +946,7 @@ function toggleLegacy(i){
   $('#keepOld'+i).setAttribute('aria-pressed',keepOld.includes(i));
   const b=$('#continueOld');
   b.disabled=keepOld.length!==Battle.slots;
-  b.textContent=b.disabled?'Chọn thêm '+(Battle.slots-keepOld.length)+' chiêu':'Tiếp tục với 6 chiêu';
+  b.textContent=b.disabled?'Chọn thêm '+(Battle.slots-keepOld.length)+' chiêu':'Tiếp tục với 3 chiêu';
 }
 function start(map=s.map,restart=false,keep){
   if(restart?!['lost','won'].includes(mode):mode!==(keep?'legacyDeck':'home'))return;
@@ -989,26 +979,25 @@ function drawDeck(){
  const p=battle.p;
  const button=(id,iconId,name,key,kind,desc)=>'<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'" title="'+desc+'">'+(kind==='artKey'?skillGlyph(iconId):gearIcon(iconId))+'<small>'+name+'</small><i></i></button>';
  let html='';
- for(let i=0;i<p.deck.length;i++){
+ for(let i=0;i<Battle.slots;i++){
   const slot=p.deck[i],a=slot&&arts[slot.id];
-  if(!a)continue;
-  html+=button(i?'cast'+i:'skill',a,(i+1)+' '+(skillMarks[a.key]?.[0]||a.name),i+1,'artKey',a.name+' cấp '+slot.rank+' · '+describeArt(slot.id,slot.rank));
+  html+=slot?button(i?'cast'+i:'skill',a,(i+1)+' '+skillMarks[a.key][0],i+1,'artKey',a.name+' cấp '+slot.rank+' · '+describeArt(slot.id,slot.rank)):'<span class="vacant">'+(i+1)+'</span>';
  }
  const pet=equippedVisual(p,'pet'),move=battle.pet&&petSkills[pet];
- $('#actions').classList.toggle('threeOnly',!move);$('#actions').dataset.slots=p.deck.length;
- $('#actions').setAttribute('aria-label',p.deck.length+' trên 6 ô kỹ năng đã mở'+(p.deck.length<Battle.slots?' · ô tiếp theo mở ở cấp '+Battle.unlockLevel(p.deck.length+1):''));
+ $('#actions').classList.toggle('threeOnly',!move);
+ $('#actions').setAttribute('aria-label','Kỹ năng đang dùng · '+p.deck.map(q=>arts[q.id].name).join(', '));
  if(move)html+=button('petSkill',pet,'Pet','Q','petKey',items[pet][0]+' · '+move[0]+' · Q · '+move[1]+' giây');
  html+=button('dash','dash','Lướt','Space','','Lướt · Space')+button('attack',equippedVisual(p,'weapon'),'Đánh','J','','Đánh · J');
  $('#actions').innerHTML=html;
 }
 let artPlan=null;
 function planArts(){
-  artPlan=kit.mainArts.slice(0,Battle.slots);
+  artPlan=kit.mainArts.slice();
   const rows=artPlan.map((id,i)=>{
     const options=i?'<select id="artPlan'+i+'" aria-label="Kỹ năng '+(i+1)+'">'+techniques.filter(a=>a.key!==artPlan[0]).map(a=>'<option value="'+a.key+'"'+(a.key===id?' selected':'')+'>'+a.name+'</option>').join('')+'</select>':'<b id="openingName">'+arts[id].name+'</b>';
-    return '<article class="artPlan"><div id="planPic'+i+'"></div><small>'+(i?'Ô '+(i+1)+' · Cấp '+Battle.unlockLevel(i+1):'1 · Theo vũ khí')+'</small>'+options+'<p id="planInfo'+i+'"></p></article>';
+    return '<article class="artPlan"><div id="planPic'+i+'"></div><small>'+(i?'Chiêu '+(i+1):'1 · Theo vũ khí')+'</small>'+options+'<p id="planInfo'+i+'"></p></article>';
   }).join('');
-  panel('artPlanner','Bộ chiêu vào trận','<p class="planIntro">Bắt đầu với một chiêu. Mở ô tiếp theo ở cấp 2, 4, 6, 8 và 10.</p><div class="planList">'+rows+'</div><div class="planBar"><span>'+(s.run?'Áp dụng cho trận mới.':'Chọn đủ 6 chiêu cho trận.')+'</span>'+btn('planReset','Mặc định')+btn('planSave','Lưu bộ chiêu','gold')+'</div>');
+  panel('artPlanner','Chọn chiêu','<div class="planList">'+rows+'</div><div class="planBar"><span>'+(s.run?'Áp dụng cho trận mới.':'Ba chiêu dùng ngay khi vào trận.')+'</span>'+btn('planReset','Mặc định')+btn('planSave','Lưu bộ chiêu','gold')+'</div>');
   previewArts();
 }
 function previewArts(){
@@ -1019,7 +1008,7 @@ function previewArts(){
   });
 }
 function savePlan(){
-  if(mode!=='artPlanner'||!artPlan||artPlan.length!==Battle.slots||artPlan[0]!==kit.opening||new Set(artPlan).size!==Battle.slots)return;
+  if(mode!=='artPlanner'||!artPlan||artPlan[0]!==kit.opening||new Set(artPlan).size!==3)return;
   s.mainArts=artPlan.slice(1);kit=stats(s);save();inventory();tell(s.run?'Đã lưu cho trận mới.':'Đã lưu bộ chiêu.');
 }
 function cardIcon(a){
@@ -1157,6 +1146,7 @@ function finishVictory(received){
   if(battle.map===3)festivalWin();
   else panel('won',finale?'Biên Niên Tam Giới · Hồi kết':'Chiến thắng!', '<div class="winsign">'+icon('lotus')+'</div><h3>'+islands[s.map].name+' · '+clock(battle.time)+' · '+battle.kills+' quái · '+battle.xpTotal+' XP</h3><div class="wallet">'+bossSummary()+'</div><p>'+ resultText+'</p>'+storyBeat+pickupLog()+resultStats()+(battle.bossLoot?item(id,'')+'<p>'+battle.bossLootMessage+'</p>':'')+'<p>Hồi 2 thể lực (tối đa '+energyMax+')</p><div class="row">'+btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map))+btn('advance','Ải kế '+cost((s.map+1)%islands.length),'gold')+'</div>',false);
   if(received)receipt(received,true);
+  rewardShow.victory(id);
 }
 function bossSummary(){
   const b=battle;
@@ -1168,6 +1158,7 @@ function lost(){
     (battle.usedRevive?'':btn('revive','Hồi sinh miễn phí ×1','gold'))+'<div class="row">'+btn('retry','Chơi lại '+cost(s.map))+btn('exit','Về sảnh')+'</div>',false);
 }
 function back(){
+  if(rewardShow.dismiss())return true;
   if(mode==='leaveLoot'){resumeFight();return true}
   if(mode==='forgeConfirm'){forgeRoom(forging.id);return true}
   if(mode==='forgeRoom'){
@@ -1242,14 +1233,7 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();if(!e.repeat)e.target.click();
 });
 document.addEventListener('click',e=>{
- const reveal=e.target.closest('[data-reveal="1"]');
-  if(reveal){
-    reveal.dataset.reveal='';reveal.classList.remove('faceDown');reveal.classList.add('revealed');
-  const [name,,rank]=items[reveal.dataset.result];
-  reveal.removeAttribute('aria-expanded');reveal.setAttribute('aria-label',name+' · '+ranks[rank]);reveal.setAttribute('role','group');reveal.tabIndex=-1;
-    reveal.querySelector('.rollBack')?.setAttribute('aria-hidden','true');reveal.querySelector('.rollFront')?.setAttribute('aria-hidden','false');
-    sound.play('pickup');return;
-  }
+  if(rewardShow.handle(e))return;
   if(e.target.matches('#skipRoll')){s.skipRoll=e.target.checked;save();return}
   const b=e.target.closest('button');
   if(!b){const row=e.target.closest('.cards article');if(row){previewGear(row.dataset.item);sound.play('click')}return}

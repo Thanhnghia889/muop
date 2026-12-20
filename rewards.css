@@ -1,0 +1,230 @@
+/* A hand of sealed cat charms. Card faces and the stage share the same enamel. */
+:is(.rollPrize,.rewardArt).rank0{--gemDeep:#0d3d3d;--gemBase:#127164;--gemLight:#6eddb4;--gold:#cdfadc;--ink:#c0ffdb}
+:is(.rollPrize,.rewardArt).rank1{--gemDeep:#0a2558;--gemBase:#115aab;--gemLight:#32ceff;--gold:#a9f4ff;--ink:#9cefff}
+:is(.rollPrize,.rewardArt).rank2{--gemDeep:#2c1256;--gemBase:#7235ac;--gemLight:#e185ff;--gold:#f6c4ff;--ink:#efbaff}
+:is(.rollPrize,.rewardArt).rank3{--gemDeep:#5c180e;--gemBase:#bd4a0b;--gemLight:#ffc23e;--gold:#fff196;--ink:#ffe879}
+:is(.rollPrize,.rewardArt).rank4{--gemDeep:#5d0b36;--gemBase:#be1749;--gemLight:#ff8da2;--gold:#ffebb7;--ink:#ffc2be}
+#gameUi #shade.showtime{
+  padding:max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+  background:#0d122d;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+}
+#gameUi #shade #modal:is(.rollResult,.celebrating,.grandChest){
+  position:relative;width:min(100%,1280px);height:min(100%,810px);max-height:100%;max-width:100%;margin:0;
+  padding:5px clamp(8px,1.8vw,26px) clamp(6px,1.7vh,16px);gap:clamp(3px,1.1vh,10px);
+  display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:flex-start;overflow:hidden;isolation:isolate;
+  border:1px solid #ebc383;border-radius:clamp(10px,3vh,22px);color:#ffeeba;
+  background:linear-gradient(#101332a8,transparent 22%,#090e2440 74%,#100f29ed),#142249 url(lantern-sky.svg) center/cover;
+  box-shadow:inset 0 0 0 2px #141630,inset 0 0 0 3px #ffd38a4a,0 0 1px #100e29;
+  scrollbar-color:#ffd783 #18264a
+}
+#gameUi #shade #modal.rollResult .heading{align-items:center;min-height:clamp(36px,11vh,46px);margin:0;padding:0 46px 0 4px;flex:none}
+#gameUi #shade #modal.rollResult .heading h2{font-size:clamp(15px,4.9vh,25px);color:#ffedb1;line-height:1.22;max-width:49%;margin:0;text-shadow:0 2px #36182d}
+#gameUi #shade #modal.rollResult .heading h2 svg{color:#ffbc4e;display:inline-block;width:1.2em;height:1.2em}
+#gameUi #shade #modal:is(.rollResult,.grandChest) #close{
+  right:-3px;top:0;width:clamp(36px,11vh,44px);height:clamp(36px,11vh,44px);min-height:0;min-width:0;
+  background:#712537;border-color:#ffcf83;color:#ffedbf;box-shadow:inset 0 -3px #3d1632;border-radius:50%
+}
+.dealInfo{position:absolute;right:clamp(54px,9vw,84px);top:5px;height:clamp(36px,11vh,46px);display:flex;gap:clamp(6px,1.5vw,18px);align-items:center;font-size:clamp(11px,3.6vh,16px);font-variant-numeric:tabular-nums;color:#fdf0d7}
+#gameUi #shade #modal .dealInfo .coin{display:flex;align-items:center;gap:3px;font-weight:700;color:#fff4cd;background:none;box-shadow:none;padding:0;border:0}
+.dealInfo .coin svg{width:1.65em;height:1.65em}
+.rollResults{
+  position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(128px,1fr);
+  flex:1 1 0%;min-height:0;padding:4px 5px;gap:clamp(8px,1.4vh,16px) clamp(8px,1.4vw,19px);
+  scrollbar-width:thin;scrollbar-color:#eab66d #191739;scroll-padding-block:6px
+}
+.rollResults.single{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);justify-items:center}
+.rollPrize{position:relative;min-width:0;perspective:800px;touch-action:pan-y;outline-offset:2px;border-radius:12px}
+.rollPrize.faceDown{cursor:pointer}
+.rollPrize:focus-visible{outline:2px solid #fff6bf}
+.single .rollPrize{width:min(100%,max(200px,42vh),382px)}
+.rollCard{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .445s cubic-bezier(.35,.05,.14,1) var(--turnDelay,0ms)}
+.rollPrize.revealed .rollCard{transform:rotateY(180deg)}
+.rollPrize :is(.rollBack,.rollFront){
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+  padding:clamp(6px,1.7vh,14px);gap:clamp(2px,.7vh,8px);text-align:center;border:1.5px solid var(--gold);
+  color:var(--gold);border-radius:clamp(9px,2.7vh,19px);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  background-color:var(--gemDeep);background-image:radial-gradient(ellipse at 50% 24%,var(--gemBase),var(--gemDeep) 88%);
+  box-shadow:inset 0 0 0 2px var(--gemDeep),inset 0 0 0 3px var(--gemLight),inset 0 -7px 15px #06162655,0 3px 4px #0307249c
+}
+.rollPrize .rollBack{
+  background-image:linear-gradient(45deg,transparent 48%,#ffffff0e 48% 52%,transparent 52%),linear-gradient(-45deg,transparent 48%,#ffffff0e 48% 52%,transparent 52%),radial-gradient(ellipse at 50% 34%,var(--gemBase) 15%,var(--gemDeep));
+  background-size:19px 19px,19px 19px,100% 100%
+}
+.rollPrize :is(.rollFront,.rollBack)::before{
+  content:"";pointer-events:none;position:absolute;inset:5px;border-radius:8px;
+  background:linear-gradient(135deg,var(--gold) 5px,transparent 6px),linear-gradient(-135deg,var(--gold) 5px,transparent 6px),
+    linear-gradient(45deg,var(--gold) 5px,transparent 6px),linear-gradient(-45deg,var(--gold) 5px,transparent 6px)
+}
+.rollPrize :is(.rollBack,.rollFront)::after{content:"";position:absolute;inset:0;pointer-events:none;transform:translateX(-115%);background:linear-gradient(112deg,transparent 28%,#fff7b318 35%,#fffcee70 49%,#fffae624 56%,transparent 66%)}
+.rollBack .guardianSeal{display:block;width:100%;height:0;min-height:0;flex:1 1 auto;color:var(--gold);filter:drop-shadow(0 2px 2px #0b0e2733)}
+#gameUi #shade #modal.rollResult .rollPrize .rollBack small{font-weight:700;font-size:clamp(12px,3.55vh,18px);color:#fff5cd;line-height:1.25;text-shadow:0 1px 1px #0d153a}
+.starTrain{display:inline-flex;align-items:center;justify-content:center;gap:.13em;flex:none;color:var(--gold)}
+#gameUi #shade #modal.rollResult .rollPrize .starTrain{color:var(--gold)}
+.starTrain i{display:block;width:.84em;aspect-ratio:1;background:currentColor;clip-path:polygon(50% 0,62% 34%,100% 38%,70% 62%,79% 100%,50% 79%,21% 100%,30% 62%,0 38%,38% 34%)}
+.rollBack .starTrain{font-size:clamp(11px,3.4vh,17px);margin-bottom:2px}
+.rollPrize .rollFront{transform:rotateY(180deg);background-image:radial-gradient(ellipse at 50% 4%,var(--gemBase) 9%,var(--gemDeep) 83%)}
+.rollPrize .prizeArt{position:relative;flex:1 1 0;display:grid;place-items:center;min-height:0;min-width:0;width:100%;isolation:isolate}
+.prizeArt::before{content:"";position:absolute;z-index:-1;inset:0 1%;opacity:.7;background:radial-gradient(closest-side,var(--gemLight),transparent)}
+.prizeArt svg{display:block;position:absolute;width:auto;height:100%;aspect-ratio:1;inset:0;margin:auto;filter:drop-shadow(0 2px 2px #0c123d69)}
+.prizeWords{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:clamp(1px,.35vh,4px);text-align:center;line-height:1.16;font-size:clamp(12px,min(1.74vw,3.5vh),20px);padding:0 1px}
+#gameUi #shade #modal.rollResult .rollPrize .rollFront .prizeWords .prizeName{display:block;font-weight:700;color:#fff9e4;overflow-wrap:anywhere;line-height:1.18;text-wrap:balance}
+#gameUi #shade #modal.rollResult .rollPrize .rollFront .prizeWords small{display:inline-flex;align-items:center;justify-content:center;gap:.38em;color:var(--ink);font-size:max(11px,.89em);font-weight:700}
+#gameUi #shade #modal .prizeWords strong{display:block;color:#fff8e9;font-size:max(10.5px,.83em);font-weight:400;line-height:1.24}
+.single .prizeWords{font-size:clamp(15px,4.6vh,26px);padding-bottom:1vh}
+.single .rollBack .guardianSeal{max-width:90%}
+#gameUi #shade #modal.rollResult .rollFooter{display:flex;justify-content:center;flex-wrap:nowrap;flex:none;align-items:center;gap:clamp(5px,1vw,12px);padding-inline:4px}
+.prizeTotal{display:flex;gap:.6em;align-items:center;justify-content:center;text-align:left;color:#fff0bd;font-size:clamp(12px,3.5vh,18px);font-variant-numeric:tabular-nums;margin-right:auto;line-height:1.19}
+.prizeTotal span{color:#ffcf63;font-weight:700}
+#gameUi #shade #modal.rollResult .rollFooter button,#gameUi #shade #modal #rewardScene button{
+  height:auto;min-height:clamp(40px,11.6vh,52px);padding:.35em clamp(10px,2vw,24px);margin:0;border:1px solid #ecb96f;
+  background:linear-gradient(#29456a,#122345);color:#ffeed7;border-radius:10px;box-shadow:0 2px 0 #070e27,inset 0 1px #aac0da3b;
+  font-weight:700;font-size:clamp(13px,3.9vh,19px);line-height:1.24;white-space:normal
+}
+#gameUi #shade #modal.rollResult .rollFooter :is(#flipAll,#returnRoll),#gameUi #shade #modal #rewardScene button.gold{
+  color:#58210c;border:1px solid #fff5ac;background:linear-gradient(#ffed94,#ffb338 85%,#ed8020);
+  box-shadow:inset 0 1px #fffacf,0 2px 0 #923a1a,0 3px 6px #1011288a
+}
+#gameUi #shade #modal.rollResult .rollFooter #highlights,#gameUi #shade #modal.rollResult.canFlipAll .rollFooter #returnRoll{
+  background:linear-gradient(#7a334e,#491931);color:#fff3c3;border-color:#fab06e;box-shadow:0 2px 0 #0e1230
+}
+#gameUi #shade #modal .rollFooter [hidden]{display:none}
+#gameUi #shade #modal.rollResult :focus-visible,#gameUi #shade #modal #rewardScene :focus-visible{outline:2px solid #fffbc2;outline-offset:2px}
+@media(max-height:364px),(max-width:710px){
+  #gameUi #shade #modal.rollResult{padding:3px 6px 6px;gap:2px}
+  #gameUi #shade #modal.rollResult .heading h2 svg{display:none}
+  .dealInfo{top:3px;right:50px}
+  .prizeTotal{align-items:flex-start;flex-direction:column;gap:1px;font-size:11.5px}
+  #gameUi #shade #modal.rollResult .rollFooter button{font-size:12px;padding:4px 9px;min-height:39px}
+  #gameUi #shade #modal.rollResult .rollFooter #highlights{max-width:30%}
+  .rollResults:not(.single){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(clamp(80px,29vh,110px),1fr);gap:6px;padding:3px 4px 5px}
+  .rollResults:not(.single) .rollBack{display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr 1fr;gap:4px}
+  .rollResults:not(.single) .guardianSeal{grid-row:1/3;height:100%}
+  .rollResults:not(.single) .rollBack small{align-self:end}
+  .rollResults:not(.single) .rollBack .starTrain{align-self:start}
+  .rollResults:not(.single) .rollFront{flex-direction:row;gap:2px;padding-inline:6px}
+  .rollResults:not(.single) .prizeArt{flex:0 0 30%;height:100%}
+  .rollResults:not(.single) .prizeWords{align-items:flex-start;min-width:0;text-align:left;font-size:clamp(12px,2.5vw,15px)}
+  .rollResults:not(.single) .prizeWords .starTrain{font-size:9px}
+  .single .rollPrize{width:min(86%,380px)}
+  .single .rollFront{flex-direction:row}
+  .single .prizeArt{flex:0 0 38%;height:98%}
+  .single .prizeWords{min-width:0}
+}
+@media(max-width:535px){#gameUi #shade #modal.rollResult:is(.hasHighlights,.canFlipAll) .rollFooter #sub-gear{display:none}}
+
+
+/* The ceremony occupies the existing game surface; the previous screen stays in memory. */
+#gameUi #shade #modal:is(.celebrating,.grandChest){padding:0;gap:0;background:#0c1645 url(gala.webp) center/100% 100% no-repeat;border-color:#ffca61}
+#gameUi #shade #modal.celebrating > :not(#rewardScene){display:none!important}
+#gameUi #shade #modal.grandChest .heading{position:absolute;inset:5px 8px auto auto;z-index:3;min-height:0;width:clamp(36px,11vh,44px);height:clamp(36px,11vh,44px);margin:0}
+#gameUi #shade #modal.grandChest .heading h2{display:none}
+#gameUi #shade #modal.grandChest .heading #pickupMenu{position:absolute;top:0;right:46px;left:auto;transform:none;width:auto;min-width:95px}
+#gameUi #shade #modal #rewardScene{
+  position:absolute;inset:0;isolation:isolate;display:flex;flex-direction:column;
+  padding:clamp(4px,1.55vh,16px) 0 clamp(8px,2.4vh,24px);
+  background:radial-gradient(ellipse 33% 31% at 50% 77%,#080d32c7 0%,#0b113798 42%,transparent 95%);
+  --heroH:clamp(21px,6.4vh,54px);--bloom:clamp(65px,min(35.5vh,22vw),295px)
+}
+#rewardScene .galaSlide{position:relative;flex:1 1 auto;min-height:0}
+#rewardScene .rewardArt{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;justify-items:center;isolation:isolate}
+.galaTitle,.galaText{position:relative;z-index:2;pointer-events:none;text-align:center}
+.galaTitle{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.6vw,22px);color:#ffda6c;line-height:1.1}
+.galaTitle>svg{width:calc(.64 * var(--heroH));height:calc(.64 * var(--heroH));filter:drop-shadow(0 2px 5px #fb7f30aa)}
+.galaTitle::before,.galaTitle::after{content:"";display:block;height:2px;width:clamp(24px,8vw,110px);background:linear-gradient(90deg,transparent,#ffbf56 60%,#fff4bf)}
+.galaTitle::after{transform:scaleX(-1)}
+#gameUi #shade #modal #rewardScene h2{
+  margin:0;font-size:var(--heroH);font-weight:700;line-height:1.23;text-align:center;
+  text-shadow:0 2px #a03e19,0 3px #3a1540,0 0 13px #f5994266;color:#ffe286;
+  font-family:Georgia,"Times New Roman",serif;font-style:italic
+}
+.relicStage{align-self:center;position:relative;width:var(--bloom);aspect-ratio:1;display:grid;place-items:center;isolation:isolate;pointer-events:none}
+.relicStage>div{position:absolute;pointer-events:none}
+.moonRays{
+  inset:-70%;border-radius:50%;opacity:.32;
+  background:repeating-conic-gradient(from 0deg,transparent 0deg 7deg,var(--gemLight) 9deg 11deg,transparent 13deg 20deg);
+  mask-image:radial-gradient(circle,transparent 13%,#000 22%,transparent 66%)
+}
+.moonDisc{
+  inset:-18%;border-radius:50%;opacity:.96;
+  background:radial-gradient(circle,#fffbe1 8%,var(--gold) 24%,var(--gemLight) 34%,var(--gemBase) 46%,transparent 70%)
+}
+.orbitRing{inset:-1%;border-radius:50%;border:1px solid var(--gold);box-shadow:0 0 10px var(--gemLight),inset 0 0 9px var(--gemLight)}
+.orbitRing::before,.orbitRing::after{content:"";position:absolute;inset:-5%;border-radius:50%;border:1px dashed var(--gold);opacity:.84}
+.orbitRing::after{inset:-11%;border:0;background:repeating-conic-gradient(var(--gold) 0deg 1.8deg,transparent 2deg 15deg);mask-image:radial-gradient(closest-side,transparent 89%,#000 90% 99%,transparent)}
+.orbitRing.innerRing{inset:8%;border-width:2px}
+.innerRing::before{inset:6%;border:2px dotted var(--gold)}
+.innerRing::after{inset:-12%;background:repeating-conic-gradient(var(--gold) 0deg 6deg,transparent 6deg 45deg)}
+.ribbonOrbit{inset:35% -37%;border:2px solid var(--gold);border-left-color:transparent;border-right-color:transparent;border-radius:50%;transform:rotate(-14deg);opacity:.8;box-shadow:0 2px 8px var(--gemLight)}
+.relicImage{inset:6%;filter:drop-shadow(0 4px 3px #120e3c80) drop-shadow(0 0 4px var(--gold));display:grid;place-items:center}
+#gameUi #shade #modal #rewardScene .relicImage svg{display:block;width:100%;height:100%;max-height:none;max-width:none}
+.glints,.petalBurst{inset:0;color:#fff8c7}
+.glints svg{position:absolute;width:12%;height:12%;filter:drop-shadow(0 0 6px var(--gold))}
+.glints svg:nth-child(1){left:3%;top:13%}
+.glints svg:nth-child(2){right:-8%;top:48%;animation-delay:-.45s}
+.glints svg:nth-child(3){left:12%;bottom:6%;width:9%;animation-delay:-.94s}
+.glints svg:nth-child(4){right:16%;top:0;width:7%;animation-delay:-.23s}
+.glints svg:nth-child(5){left:-15%;bottom:39%;width:6%;animation-delay:-.77s}
+.petalBurst i{position:absolute;top:50%;left:50%;width:3.1%;height:6%;background:var(--gold);opacity:0;border-radius:80% 0 80% 0}
+.petalBurst i:nth-child(3n){background:#ff6e57;border-radius:2px}
+.petalBurst i:nth-child(4n){background:#ffcf59;border-radius:50%;height:3.1%}
+.galaText{max-width:57%;padding-bottom:clamp(4px,1.46vh,14px);text-shadow:0 1px 3px #070b29,0 2px 4px #070b29}
+.tierName{display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:clamp(13px,4.15vh,27px);font-weight:700;gap:.55em;line-height:1.2}
+.tierName .starTrain{font-size:.77em}
+#gameUi #shade #modal #rewardScene .galaText h3{margin:.075em 0 .12em;color:#fff6d6;line-height:1.18;font-size:clamp(17px,min(5.35vh,3.7vw),42px);font-weight:700;text-shadow:0 2px 2px #100a31,0 0 7px #051044;overflow-wrap:anywhere;text-wrap:balance}
+.prizeStatus{font-size:clamp(12px,3.55vh,20px);line-height:1.18;color:#fff2da;font-weight:400}
+.galaActions{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.3vw,24px);flex:none}
+#gameUi #shade #modal #rewardScene .galaActions button{min-width:clamp(110px,19vw,240px);font-size:clamp(14px,4.15vh,22px);padding-inline:clamp(15px,3vw,36px)}
+.galaCount{position:absolute;right:calc(50% + clamp(80px,12vw,166px));font-size:clamp(12px,3.6vh,20px);color:#fff4c8;background:#0e173ce6;border:1px solid #fcd68d;border-radius:9px;padding:5px 9px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+#gameUi #shade #modal #rewardScene :is(#prevPrize,#nextPrize){
+  position:absolute;top:40%;transform:translateY(-50%);width:clamp(42px,10vh,64px);height:clamp(42px,10vh,64px);
+  min-height:42px;min-width:42px;border-radius:50%;padding:0 0 .1em;font-size:clamp(28px,7vh,46px);line-height:1;
+  font-family:Georgia,serif;color:#ffecb4;background:#10193ea8;border:1.5px solid #fad687;box-shadow:inset 0 0 0 3px #ffcb6630,0 2px 4px #0b174250
+}
+#prevPrize{left:26%}#nextPrize{right:26%}
+#gameUi #shade #modal #bossPrize{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:42px;padding:5px 12px}
+#bossPrize svg{width:2.15em;height:2.15em}
+@media(max-height:325px),(max-width:580px){
+  #gameUi #shade #modal #rewardScene{--heroH:clamp(19px,7vh,24px);--bloom:min(33.6vh,20vw);padding-block:4px 8px}
+  .galaText{max-width:61%}
+  .prizeStatus{font-size:11.5px}
+  #prevPrize{left:25%}#nextPrize{right:25%}
+  .galaCount{right:calc(50% + 76px);padding:4px 6px}
+  #gameUi #shade #modal #rewardScene .galaActions button{min-height:38px;padding:5px 13px;font-size:13px}
+  #gameUi #shade #modal.grandChest .heading #pickupMenu{top:37px;right:0}
+}
+@keyframes dealCard{from{opacity:.04;transform:translateY(-45%) scale(.57) rotate(var(--tilt))}70%{opacity:1;transform:translateY(2%) scale(1.012)}to{opacity:1;transform:none}}
+@keyframes turnGleam{from{transform:translateX(-115%)}to{transform:translateX(115%)}}
+@keyframes prizeLift{from{opacity:.2;transform:translateY(12%) scale(.5) rotate(-13deg)}70%{transform:translateY(-4%) scale(1.06) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes crownRise{from{opacity:.2;transform:translateY(-9%) scale(.74)}70%{transform:scale(1.04)}to{opacity:1;transform:none}}
+@keyframes medalBorn{from{opacity:.1;transform:rotate(-23deg) scale(.36)}65%{opacity:1;transform:rotate(2deg) scale(1.055)}to{transform:none}}
+@keyframes moonTurn{to{transform:rotate(360deg)}}
+@keyframes breathOfGold{0%,100%{transform:translateY(1%) rotate(-1deg)}50%{transform:translateY(-3%) rotate(1deg)}}
+@keyframes glint{0%,100%{transform:scale(.24) rotate(0);opacity:.35}48%{transform:scale(1) rotate(54deg);opacity:1}}
+@keyframes blossom{0%{opacity:0;transform:translate(0,0) rotate(0)}13%{opacity:1}60%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--a))}100%{opacity:0;transform:translate(calc(var(--x) * 1.2),calc(var(--y) + 9vh)) rotate(calc(var(--a) + 160deg))}}
+@keyframes riseType{from{opacity:0;transform:translateY(.65em)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  #modal:not(.stillDraw) .rollResults:not(.instant,.dealt) .rollPrize{animation:dealCard .36s cubic-bezier(.21,.6,.26,1) calc(32ms * var(--i)) backwards}
+  .rollResults:not(.dealt) .rollPrize.faceDown .rollBack::after{animation:turnGleam .65s ease-in-out calc(.2s + 55ms * var(--i)) 1}
+  .rollPrize.justTurned .rollFront::after{animation:turnGleam .56s ease-out calc(.18s + var(--turnDelay)) 1}
+  .rollPrize.justTurned .prizeArt{animation:prizeLift .36s ease-out calc(.15s + var(--turnDelay)) backwards}
+  .rewardArt:not(.still) .galaTitle{animation:crownRise .4s ease-out backwards}
+  .rewardArt:not(.still) .relicStage{animation:medalBorn .48s cubic-bezier(.17,.65,.15,1) backwards}
+  .rewardArt:not(.still) .orbitRing{animation:moonTurn 24s linear infinite}
+  .rewardArt:not(.still) .innerRing{animation-direction:reverse;animation-duration:18s}
+  .rewardArt:not(.still) .moonRays{animation:moonTurn 65s linear infinite}
+  .rewardArt:not(.still) .relicImage{animation:breathOfGold 3.7s ease-in-out .5s infinite}
+  .rewardArt:not(.still) .glints svg{animation-name:glint;animation-duration:1.62s;animation-iteration-count:infinite}
+  .rewardArt:not(.still) .petalBurst i{animation:blossom 1.38s cubic-bezier(.22,.82,.39,1) var(--t) both}
+  .rewardArt:not(.still) .galaText{animation:riseType .26s ease-out .2s backwards}
+}
+#gameUi #shade #modal:is(.instantDraw,.stillDraw),#gameUi #shade #modal:is(.instantDraw,.stillDraw) :is(.rollPrize,.rollCard,.prizeArt),
+#gameUi #shade #modal.stillDraw .rollPrize :is(.rollBack,.rollFront)::after{animation:none;transition:none}
+@media(prefers-reduced-motion:reduce){
+  #gameUi #shade #modal:is(.rollResult,.celebrating,.grandChest),#gameUi #shade #modal .rollCard{animation:none;transition:none}
+}
+
+
+@supports (width:1cqw) {
+ .rollPrize .prizeArt{container-type:size}
+ .prizeArt svg{width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
+}

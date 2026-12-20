@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.19.0","notes":["Mèo Chiến: vũ khí có thế cầm, chỉ số và nội tại riêng; lên cấp chỉ nâng những gì đã mang vào trận.","Làm lại hiệu ứng 50 kỹ năng theo hướng, tầm và mục tiêu thực. Có hiệu ứng đặt bẫy, kích nổ, tia nối mục tiêu và tùy chọn giảm chuyển động.","Bốn trùm gọi lính có kỹ năng riêng; thêm quái ba đầu, nhện, thây rêu, bộ xương, quái bay và lính vũ trang.","Quay thưởng lật thẻ hoặc mở ngay; xem xác suất từng món. Xoay Mướp ở sảnh, đọc cốt truyện bốn ải và nguồn trang bị trong Sổ tay.","Giữ tiến độ, trận lưu, vật phẩm và lựa chọn 60/120 FPS. Bản mới chỉ tải khi bấm Cập nhật ngay."]};
+  const build = {"version":"2.20.0","notes":["Khôi phục ba chiêu dùng ngay theo bố cục vòng cung, giữ vị trí Đánh, Lướt và Pet. Đã vẽ lại hình cho cả 50 chiêu.","Sửa lỗi Mướp quay vòng hoặc biến mất khi zombie và lính cầm thương xuất hiện.","Quay đồ có thẻ đổi màu theo độ hiếm, lật tất cả và màn chúc mừng cho món từ Hiếm trở lên. Giữ tùy chọn mở ngay và giảm chuyển động.","Giữ tiến độ và trận lưu. Nếu trận cũ có hơn ba chiêu, chọn ba chiêu muốn giữ khi tiếp tục."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

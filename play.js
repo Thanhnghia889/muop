@@ -1,6 +1,6 @@
 'use strict';
 
-const bindings={KeyQ:'petSkill',KeyE:'light',KeyJ:'attack',KeyK:'skill',Space:'dash',...Object.fromEntries(Array.from({length:6},(_,i)=>['Digit'+(i+1),i?'cast'+i:'skill']))};
+const bindings={KeyQ:'petSkill',Digit1:'skill',Digit2:'cast1',Digit3:'cast2',KeyE:'light',KeyJ:'attack',KeyK:'skill',Space:'dash'};
 const audioEvents={thread:'attack',inkPath:'dash',parasol:'guard',slash:'attack',hit:'hit',block:'guard',dash:'dash',fire:'skill',storm:'skill',ice:'skill',gale:'dash',bloom:'relight',meteor:'skill',mirror:'guard'};
 function down(action){
   if(action==='skill'||action==='dash'||action==='attack')command[action]=true;

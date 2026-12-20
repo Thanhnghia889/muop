@@ -1454,7 +1454,7 @@ globalThis.Actors = (() => {
       g.ball(.105,.51,.276,.043,.047,.032,'#ee9a55',5,3);
       g.ball(-.095,.51,.276,.032,.038,.028,'#394433',5,3);
       if(!g.simple)for(let i=0;i<3;i++)g.box((i-1)*.18,-.24-i%2*.1,-.21,.14,.23,.035,'#454b3d');
-      g.pop();return;
+      g.pop();g.pop();return; // torso, then actor scale
     }
     if(e.type==='skeleton'){
       const phase=t*10+(e.id||0),stride=Math.sin(phase)*run,brace=e.wind||0;
@@ -1520,7 +1520,7 @@ globalThis.Actors = (() => {
       g.tube(0,.66,0,.082,.013,.23,'#77eaff',5);
       g.tri([0,.79,.005],[-.13,.58,.005],[0,.61,.005],'#b4faff');
       g.tri([0,.79,.005],[.13,.58,.005],[0,.61,.005],'#5cd6eb');
-      g.pop();g.pop();return;
+      g.pop();g.pop();g.pop();return; // spear, torso, then actor scale
     }
     if(e.type==='ultron'){
       const hover=.63+.09*Math.sin(t*4.5+(e.id||0)),pulse=.07*Math.sin(t*13),charge=e.wind||0;

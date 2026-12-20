@@ -1063,22 +1063,10 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
 .poolItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .poolItems>div{display:flex;align-items:center;gap:6px;padding:5px 8px;text-align:left;background:#fff9e7;border:1px solid #dabb8d;border-radius:9px;line-height:1.25}
 .poolItems span{display:flex;flex-direction:column;min-width:0}
-#gameUi #shade #modal .poolItems b,#gameUi #shade #modal .rollPrize b{color:#422839}
-#gameUi #shade #modal .poolItems small,#gameUi #shade #modal .rollPrize small{color:#73412f}
+#gameUi #shade #modal .poolItems b{color:#422839}
+#gameUi #shade #modal .poolItems small{color:#73412f}
 .poolItems svg{width:36px;height:36px;flex:none}
 .poolItems strong{margin-left:auto;white-space:nowrap;color:#156768;font-variant-numeric:tabular-nums}
-.rollResults{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.rollResults.single{grid-template-columns:1fr;justify-items:center}
-#gameUi #shade #modal .rollPrize{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:11px;border:2px solid #50969a;background:#fffbea;text-align:center;gap:4px;line-height:1.22}
-#gameUi #shade #modal .rollPrize.rank2{background:#f5edff;border-color:#9971bd}
-#gameUi #shade #modal .rollPrize.rank3{background:#fff1bf;border-color:#b7782a}
-#gameUi #shade #modal .rollPrize .seal{font-size:clamp(10px,3.4vh,16px);margin:0}
-#gameUi #shade #modal .rollPrize :is(b,small,strong){display:block}
-#gameUi #shade #modal .rollPrize strong{color:#14665c;font-size:.88em}
-#gameUi #shade #modal .rollResults.single .rollPrize{padding:12px 22px;flex-direction:row;gap:18px;text-align:left;font-size:1.15em}
-#gameUi #shade #modal .rollResults.single .seal{width:min(19vh,89px);height:min(19vh,89px)}
-@keyframes rollShow{from{opacity:.3;transform:translateY(7px) scale(.94)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:no-preference){html:not(.quiet) .rollResults:not(.instant) .rollPrize{animation:rollShow .19s ease-out backwards;animation-delay:calc(var(--i) * 38ms)}}
 @media(max-height:355px),(max-width:640px){
  #gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult){padding:5px 8px;gap:4px}
  #gameUi #shade #modal:is(.rollShop,.rollInfo,.rollResult) .heading{min-height:37px}
@@ -1098,9 +1086,6 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
  #gameUi #shade #modal .rollFooter button,#gameUi #shade #modal #returnRoll{min-height:39px;padding-inline:9px}
  .poolItems{grid-template-columns:1fr}
  #gameUi #shade #modal.rollInfo>p{font-size:11.5px;line-height:1.24}
- .rollResults{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- #gameUi #shade #modal .rollPrize{flex-direction:row;gap:6px;padding:4px;text-align:left;line-height:1.15}
- #gameUi #shade #modal .rollPrize .seal{width:37px;height:37px;min-width:37px}
 }
 @media(max-height:295px){.rollSample{display:none}}
 
@@ -1176,47 +1161,6 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
 
 #gameUi #shade #modal.choice #draft .pairHint{display:block;color:#12605e;font-size:.96em;font-style:normal;font-weight:700;line-height:1.2}
 
-/* Six combat skills stay reachable without changing the attack or dodge input. */
-#gameUi #hud #actions{--u:clamp(42px,min(13vh,9.3vw),48px);width:calc(5.42 * var(--u));height:calc(2.66 * var(--u))}
-#gameUi #hud #actions.threeOnly{width:calc(5.42 * var(--u));height:calc(2.66 * var(--u))}
-#gameUi #hud #actions>:is(button,.vacant){width:var(--u);height:var(--u);right:calc(var(--r) * var(--u));bottom:calc(var(--h) * var(--u))}
-#gameUi #hud #actions #skill{--r:4.32;--h:.04}
-#gameUi #hud #actions #cast1{--r:3.28;--h:.04}
-#gameUi #hud #actions #cast2{--r:2.24;--h:.04}
-#gameUi #hud #actions #cast3{--r:4.32;--h:1.08}
-#gameUi #hud #actions #cast4{--r:3.28;--h:1.08}
-#gameUi #hud #actions #cast5{--r:2.24;--h:1.08}
-#gameUi #hud #actions #dash{--r:.03;--h:1.57;width:var(--u);height:var(--u)}
-#gameUi #hud #actions #petSkill{--r:1.06;--h:1.57;width:var(--u);height:var(--u)}
-#gameUi #hud #actions #attack{--r:.03;--h:.04;width:calc(1.36 * var(--u));height:calc(1.36 * var(--u))}
-#gameUi #hud #actions .artKey{border-radius:24%;background:#243455}
-#gameUi #hud #actions button small{max-width:96%;overflow:hidden;text-overflow:ellipsis;font-size:clamp(9px,2.1vh,12px)}
-#gameUi #shade #modal.artPlanner .planIntro{margin:0 auto 2px;flex:none;color:#4e3a2f;text-align:center;font-size:clamp(12px,2.5vh,15px)}
-#gameUi #shade #modal.artPlanner .planList{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(orientation:landscape) and (max-width:435px){#gameUi #hud #actions{--u:42px}}
-
-#gameUi #hud .pickupBurst.goldStack>b{position:absolute;left:0;top:1px;transform:translateX(-50%);line-height:1.15;padding:1px 3px;color:#fff3b7;background:#633413f5;border-radius:4px;font-size:clamp(10px,2.85vh,14px);font-variant-numeric:tabular-nums}
-#gameUi #hud .pickupBurst.goldStack svg{filter:drop-shadow(3px 2px 0 #e8a035) drop-shadow(-3px 1px 0 #ba6608)}
-
-/* Roll card turns are an input affordance, not a timed reveal or loot reroll. */
-#gameUi #shade #modal .rollPrize{perspective:700px;min-height:104px;padding:0;overflow:hidden}
-#gameUi #shade #modal .rollCard{position:relative;display:grid;place-items:center;width:100%;min-height:100px;transform-style:preserve-3d;transition:transform .46s cubic-bezier(.2,.74,.22,1)}
-#gameUi #shade #modal .rollPrize.faceDown{cursor:pointer;background:#254d54;border-color:#e7c779;outline-offset:2px}
-#gameUi #shade #modal .rollPrize.faceDown:focus-visible{outline:3px solid #fff3ba}
-#gameUi #shade #modal .rollPrize.revealed .rollCard{transform:rotateY(180deg)}
-#gameUi #shade #modal .rollBack,#gameUi #shade #modal .rollFront{grid-area:1/1;place-self:stretch;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-#gameUi #shade #modal .rollResults:not(.single) .rollPrize .seal{width:36px;height:36px;min-width:36px}
-#gameUi #shade #modal .rollBack{color:#fff0c1;background:repeating-linear-gradient(45deg,#285e61 0 8px,#214b52 8px 16px)}
-#gameUi #shade #modal .rollBack svg{width:32px;height:32px;color:#f2cf80}
-#gameUi #shade #modal .rollBack>b{position:absolute;font-size:clamp(20px,6vh,38px);text-shadow:0 2px #482c45}
-#gameUi #shade #modal .rollBack small{font-size:11px}
-#gameUi #shade #modal .rollPrize .rollCard .rollBack :is(b,small){color:#fff5cd}
-#gameUi #shade #modal .rollResults.instant .rollCard{transition:none}
-#gameUi #shade #modal .rollFront{transform:rotateY(180deg)}
-#gameUi #shade #modal .rollFront>div:last-child{min-width:0}
-#gameUi #shade #modal .rollFront b{overflow-wrap:anywhere}
-#gameUi #shade #modal .rollResults.single .rollPrize{width:min(100%,480px);min-width:0;box-sizing:border-box;justify-self:center}
-#gameUi #shade #modal .rollResults.single .rollFront{flex-direction:row;justify-content:flex-start;text-align:left;gap:12px}
 #gameUi #shade #modal .skipRoll{display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 8px;border:1px solid #956842;border-radius:7px;background:#fff4d8;color:#392d3c;font-weight:750}
 #gameUi #shade #modal .skipRoll input{width:20px;height:20px;accent-color:#316e65}
 #gameUi #shade #modal .skipRoll:focus-within{outline:2px solid #267f83;outline-offset:2px}
@@ -1224,8 +1168,6 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
 #gameUi #shade #modal .chapterBeat>b{color:#7d3f47}
 #gameUi #shade #modal .chapterBeat p{margin:.25em 0}
 #gameUi #shade #modal .chapterBeat small{color:#5c5b57}
-@media(prefers-reduced-motion:reduce){#gameUi #shade #modal .rollCard{transition:none}}
-html.quiet #gameUi #shade #modal .rollCard{transition:none}
 #gameUi #shade #modal .chapterGear{border-top:1px solid #c29557;margin-top:.45em}
 #gameUi #shade #modal .journalGrid{align-items:start}
 #gameUi #shade #modal.journal summary{min-height:40px;padding:.6em .2em;cursor:pointer;font-weight:700;color:#683523;text-align:left}
@@ -1243,3 +1185,9 @@ html.quiet #gameUi #shade #modal .rollCard{transition:none}
  #gameUi #home #brand h1{font-size:clamp(16px,3.95vw,22px)}
  #gameUi #home #brand .brandEmblem{width:1.55em;height:1.55em}
 }
+
+/* Preserve the three original thumb positions and their labels. */
+svg.skillImage{overflow:hidden;border-radius:20%;flex:none}
+#gameUi #hud #actions .artKey .skillImage{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:inherit;pointer-events:none}
+#gameUi #hud #actions .artKey small{z-index:1}
+#gameUi #hud #actions .artKey i:not(:empty){z-index:2}

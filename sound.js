@@ -62,6 +62,7 @@ globalThis.sound = (() => {
   const accents={
     wind:[.43,.27],attack:[.68,.095],hit:[.61,.105],hurt:[.47,.21],
     anvil:[.5,.26],lantern:[.5,.24],
+    deal:[.64,.24],rare:[.52,.42],epic:[.46,.6],legend:[.4,.85],
     guard:[.64,.105],dash:[.60,.14],skill:[.44,.22],
     relight:[.43,.3],moon:[.47,.21],crystal:[.47,.21],
     upgrade:[.55,.21],loot:[.53,.27],choice:[.48,.3],win:[.38,.76],lose:[.44,.66]
@@ -278,6 +279,25 @@ globalThis.sound = (() => {
         const flight=battle?.pet?.type==='owl',root=flight?624:392;
         tone(out,t,root*.88,root,.144,.096,'triangle');
         tone(out,t+.072,root*1.32,root*1.5,.21,.082,'triangle');
+        break;
+      }
+      case 'deal':
+        for(let i=0;i<3;i++)wash(out,t+.074*i,1100,3600,.14,.115);
+        tone(out,t+.12,650,830,.2,.066,'triangle');break;
+      case 'flip':
+        wash(out,t,3150,680,.17,.18);
+        tone(out,t+.11,915,987,.21,.086);break;
+      case 'rare':case 'epic':case 'legend':{
+        const notes=name==='legend'?[50,57,62,66,69,74,81,86]:name==='epic'?[57,64,69,73,76,81]:[62,69,74,78];
+        const span=name==='legend'?.088:.076;
+        wash(out,t,450,2680,.39,.1);
+        notes.forEach((n,i)=>{
+          const start=t+i*span,f=hz(n);
+          tone(out,start,f*1.008,f,.47,.108,'triangle');
+          tone(out,start+.012,f*2.015,f*2,.34,.031);
+        });
+        const finish=t+span*(notes.length-1);
+        tone(out,finish,147,146.83,.65,.117);tone(out,finish,1761,1760,.76,.037);
         break;
       }
       case 'pickup':
