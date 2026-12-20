@@ -15,7 +15,8 @@
 .festPrize span{font-size:.88em;color:#fff5c0}
 .suit.festival{background:linear-gradient(90deg,#922947,#3d1949)}
 .suit.festival i:not(:empty){background:#5e1533;color:#ffda84}
-#stage.lightsOut{filter:brightness(.67) saturate(.93)}
+/* The route mesh darkens in the vertex shader. Keep the hero and warning colours clear. */
+#stage.lightsOut:not(.litTerrain){filter:brightness(.67) saturate(.93)}
 #light{position:absolute;right:calc(var(--pad) + 10px);bottom:calc(var(--bottom) + clamp(164px,36vmin,330px));width:100px;height:54px;font-size:13px;border-radius:24px;border:2px solid #ffd988;color:#fff8c4;display:flex;gap:3px;background:linear-gradient(110deg,#79314a,#271a48);box-shadow:0 3px 1px #190d30,0 0 20px #ffc96b55;padding:.26em;z-index:1}
 #light.near{background:linear-gradient(to right,#09716a var(--lit),#ae412d var(--lit));border-color:#fff4ce;box-shadow:0 2px 1px #190d30,0 0 0 3px #ec9f3c}
 #light svg{width:2.4em;height:2.4em}

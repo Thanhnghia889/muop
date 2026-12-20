@@ -31,6 +31,10 @@ globalThis.Actors = (() => {
     g.tri(d,c,b,color);g.tri(a,c,d,color);g.tri(a,d,b,color);
     g.tri([-.145,.014,.058],[.145,.014,.058],[0,.295,.062],inside);
     g.tri([-.10,.035,.065],[.10,.035,.065],[0,.13,.069],cream);
+    if(g.closeup){
+      g.tri([s*.188,-.01,.051],[s*.016,.366,.055],[s*.108,.054,.063],'#ffe4a7');
+      g.tri([s*.068,.046,.072],[s*.141,.189,.068],[s*.103,.026,.068],cream);
+    }
     g.pop();
   }
   // Dải lông ôm theo mặt cong trên đầu, giữ nguyên khi nhân vật quay.
@@ -75,6 +79,11 @@ globalThis.Actors = (() => {
     for(let s=-1;s<=1;s+=2){
       const flick=earLag+attention*.29*poseEase((sin(t*1.47+s*1.71)-.9)*10);
       ear(g,s,color,pink,flick);
+      // A rim around the ear and two tufts follow the skull, not the camera.
+      g.tri([s*.46,-.10,.279],[s*.646,-.154,.125],[s*.52,-.227,.19],cream);
+      g.tri([s*.52,-.227,.19],[s*.646,-.154,.125],[s*.503,-.144,-.154],coat===jade?'#d5dbc7':'#ffdda1');
+      g.tri([s*.457,-.178,.257],[s*.598,-.263,.104],[s*.387,-.28,.26],cream);
+      if(close)g.tri([s*.492,-.111,.26],[s*.626,-.138,.153],[s*.528,-.168,.24],white);
       g.push(.255*s,.016,.417,0,.345*s,s*.11);
       if(blink>.96 || hit>.46){
         g.box(0,0,.058,.167,.03,.027,ink);
@@ -251,6 +260,129 @@ globalThis.Actors = (() => {
     for(let side=-1;side<=1;side+=2)g.tri([.095-draw,0,0],[.037-draw,.06*side,0],[-.055-draw,.06*side,0],cream);
     g.tri([1.042-draw,0,0],[.854-draw,.079,0],[.854-draw,-.079,0],col);
   }
+  // Small immutable strips. The ridgeline, bevels and back are shared by
+  // the wardrobe and battle meshes. Only the grip transform changes per frame.
+  // Split each material once. The indexed renderer transforms shared corners
+  // once per draw, while the triangle-list renderer still sees the same faces.
+  function facets(points,groups,colors){
+    const sections=groups.map(indices=>{
+      const vertices=[],lookup=[];
+      const faces=indices.map(i=>lookup[i]??(lookup[i]=vertices.push(points[i])-1));
+      return {vertices,faces};
+    });
+    return g=>{
+      for(let i=0;i<sections.length;i++){
+        const part=sections[i];g.shape(part.vertices,part.faces,colors[i]);
+      }
+    };
+  }
+  function forgedStrip(path,edge,face,ridge,back){
+    const vertices=[],groups=[[],[],[],[]],colors=[edge,face,ridge,back];
+    for(const [x,y,w,thick] of path){
+      const n=vertices.length;
+      vertices.push([x-w,y,0],[x-w*.56,y,thick*.65],[x+w*.3,y,thick],[x+w,y,0],
+        [x+w*.3,y,-thick],[x-w*.56,y,-thick*.65]);
+      if(!n)continue;
+      for(let i=0;i<6;i++){
+        const a=n+i,b=n+(i+1)%6,k=i===0||i===5?0:i===1?1:i===4?3:2;
+        groups[k].push(a-6,b-6,a,b-6,b,a);
+      }
+    }
+    return facets(vertices,groups,colors);
+  }
+  const cherryLimb=forgedStrip([[0,0,.041,.036],[.054,.093,.055,.043],[.093,.203,.066,.052],
+    [.084,.292,.056,.042],[.014,.382,.048,.038],[-.092,.474,.039,.032],
+    [-.134,.55,.028,.025],[-.097,.618,.005,.009]],'#ffd171','#b44435','#ffe9a2','#793026');
+  const fireEdge=forgedStrip([[0,.198,.064,.045],[-.018,.312,.119,.049],[-.051,.417,.116,.057],
+    [-.026,.518,.154,.053],[.048,.648,.163,.049],[.151,.78,.121,.04],
+    [.186,.886,.078,.027],[.137,.991,.034,.013],[.058,1.094,0,0]],
+    '#ffca3e','#da2d1c','#fff195','#fa5010');
+  const flowerMesh=(()=>{
+    const pts=[[0,0,.038]],pinkFace=[],rim=[];
+    for(let i=0;i<5;i++){
+      const a=i*2*PI/5,n=pts.length;
+      for(const [off,r,d] of [[-.59,.039,.008],[-.36,.098,.006],[0,.114,.025],[.36,.098,.006],[.59,.039,.008]]){
+        pts.push([cos(a+off)*r,sin(a+off)*r,d]);
+      }
+      pinkFace.push(0,n,n+1,0,n+3,n+4);rim.push(0,n+1,n+2,0,n+2,n+3);
+    }
+    return facets(pts,[pinkFace,rim],['#fb5981','#ffbfd0']);
+  })();
+  function blossom(g,x,y,z,scale){
+    g.push(x,y,z,0,z<0?PI:0,.34,scale);
+    flowerMesh(g);g.push(0,0,.045,PI/2);g.tube(0,0,0,.035,.019,.045,light,5);g.pop();
+    g.pop();
+  }
+  function cherryBow(g,h){
+    // The recurve tips and the ends of both string segments use the same
+    // local rotation. No separation at maximum draw or during the loose.
+    const flex=(h.draw-.355)*.36,cs=cos(flex),sn=sin(flex);
+    for(let i=-1;i<=1;i+=2){
+      g.push(0,.127*i,0,i<0?PI:0,0,flex);
+      cherryLimb(g);
+      g.tube(0,.008,0,.069,.063,.055,gold,7);
+      g.tri([.081,.219,.014],[.239,.306,.029],[.157,.192,.019],'#47bba1');
+      blossom(g,.105,.245,.048,1.13);
+      blossom(g,.105,.245,-.048,1.04);
+      if(g.closeup){
+        blossom(g,.004,.382,.049,.72);blossom(g,.004,.382,-.049,.67);
+        g.tri([.041,.34,-.01],[-.048,.39,.026],[.064,.474,.027],'#69c997');
+        g.tube(-.13,.546,0,.037,.034,.039,gold,6);
+      }
+      g.pop();
+    }
+    // Gold arrow shelf with a ruby inset, matching the painted inventory tile.
+    for(let side=-1;side<=1;side+=2){
+      g.push(.071,.066,.079*side,0,side<0?PI:0);
+      jewel(g,0,0,0,.078,.19,gold);
+      jewel(g,.005,0,.043,.052,.116,'#bd1638');
+      g.pop();
+    }
+    arrowOnString(g,h,-.134*cs-.55*sn,.127+.55*cs-.134*sn,'#68f0bb');
+    if(h.loaded){
+      const tip=1.042-h.draw;
+      g.tri([tip,.001,.002],[tip-.185,.002,.059],[tip-.128,.051,.004],'#deffe5');
+      g.tri([tip,.001,.002],[tip-.185,.002,-.059],[tip-.128,-.051,.004],'#158e70');
+    }
+  }
+  function summerMaul(g){
+    g.tube(0,.313,0,.054,.058,1.385,'#74363b',7);
+    for(let j=0;j<3;j++)g.tube(0,.351+j*.131,0,.065,.062,.047,j===2?gold:'#d8873a',7);
+    g.push(0,.91,0,0,0,PI/2);
+    g.tube(0,0,0,.273,.273,.645,'#364264',8);
+    for(let i=-1;i<=1;i+=2){
+      g.push(0,.228*i,0,i<0?PI:0);
+      g.tube(0,.029,0,.265,.319,.068,'#c87523',8);
+      g.tube(0,.081,0,.321,.321,.049,'#ffcd54',8);
+      g.tube(0,.135,0,.292,.293,.092,'#222f4c',8);
+      g.tube(0,.205,0,.293,.231,.058,'#8593a5',8);
+      g.tube(0,.24,0,.189,.169,.026,'#344364',8);
+      if(g.closeup)g.tube(0,.255,0,.086,.078,.015,gold,8);
+      g.pop();
+      g.push(0,0,.252*i,i*PI/2);
+      g.tube(0,.018,0,.259,.222,.069,'#ffae29',4);
+      g.tube(0,.057,0,.206,.172,.027,'#9d3827',4);
+      g.pop();
+      g.push(0,0,.325*i,0,i<0?PI:0);
+      star(g,0,0,0,.202,'#ff9820');
+      g.pop();
+    }
+    g.pop();
+  }
+  function fireBlade(g,off){
+    // Mirrored hooks and different lengths keep the leading blade readable.
+    g.push(0,0,0,0,off?PI:0,0,off?.904:1);
+    fireEdge(g);
+    g.tube(0,.204,0,.08,.153,.087,gold,6);
+    for(let i=-1;i<=1;i+=2){
+      g.tri([.028,.214,0],[.195*i,.17,0],[.243*i,.309,.023],gold);
+      g.tri([-.085,.357,.028*i],[-.126,.579,.03*i],[.103,.821,.027*i],'#ff8914');
+      g.tri([-.105,.342,.039*i],[-.155,.545,.034*i],[-.038,.429,.057*i],'#fff28e');
+      g.tri([.001,.337,.056*i],[.014,.59,.061*i],[.095,.697,.045*i],'#ff8b10');
+      if(g.closeup)jewel(g,0,.234,.097*i,.065,.16,ruby);
+    }
+    g.pop();
+  }
   function fairRelic(g,f,t,col,h){
     const edge='#def7ff',wine='#7f2334',night='#26395c';
     switch(f){
@@ -281,29 +413,21 @@ globalThis.Actors = (() => {
         g.tube(0,.53,0,.28,.28,.45,'#fff098',6);
         for(const i of [-1,1])g.tube(0,.53+i*.238,0,.32,.27,.084,col,6);
         star(g,0,.55,.298,.162,gold);jewel(g,0,.929,0,.083,.19,ruby);return;
-      case 'saber':case 'duals':{
-        const long=f==='saber',h=long?1.39:1.01;
+      case 'duals':fireBlade(g,h===handL);return;
+      case 'saber':{
+        const h=1.39;
         g.box(0,.228,0,.364,.092,.086,gold);
         g.tri([-.08,.24,.018],[.106,.24,.018],[.131,h*.76,.018],col);
-        g.tri([.106,.24,.018],[.131,h*.76,.018],[.288,h,.018],long?aqua:light);
+        g.tri([.106,.24,.018],[.131,h*.76,.018],[.288,h,.018],aqua);
         link(g,-.08,.24,0,.115,h*.76,0,.034,gold);link(g,.115,h*.76,0,.288,h,0,.021,edge);
         jewel(g,0,.23,.075,.082,.14,ruby);return;
       }
-      case 'maul':
-        g.tube(0,.32,0,.055,.052,1.39,wine,7);g.box(0,.91,0,.91,.537,.397,night);
-        for(const i of [-1,1])g.box(i*.354,.91,0,.113,.567,.416,gold);
-        star(g,0,.91,.218,.281,'#ff8427');return;
+      case 'maul':summerMaul(g);return;
       case 'spear':
         g.tube(0,.34,0,.042,.042,1.81,col,7);jewel(g,0,1.302,0,.149,.661,edge);
         jewel(g,0,1.215,.095,.073,.316,col);
         g.tube(0,1.008,0,.161,.093,.14,gold,7);g.tri([0,1,0],[.31,.61,0],[.11,.73,0],red);return;
-      case 'bow':
-        for(const i of [-1,1]){
-          link(g,0,0,0,.163,.41*i,0,.057,col);
-          link(g,.163,.41*i,0,-.068,.684*i,0,.039,gold);
-          star(g,.16,.412*i,.033,.136,'#ff8198');
-        }
-        arrowOnString(g,h,-.068,.684,edge);return;
+      case 'bow':cherryBow(g,h);return;
       case 'crossbow':{
         // Two spring arms, one trigger, a bolt channel and a stock at the shoulder.
         const snap=h.draw,span=.583+.042*snap,catchZ=.093+.472*snap;
@@ -653,6 +777,11 @@ globalThis.Actors = (() => {
     // Keep the contact fixed even at full extension, with the knee taking the slack.
     link(g,kx,ky,kz,ax,ay,az,.105,armor);
     g.push(ax,ay,az,pitch,yaw,0);
+    if(g.contacts){
+      const i=s<0?0:3,a=g.m;
+      g.contacts[i]=a[9]+.057*a[6];g.contacts[i+1]=s<0?m.ly:m.ry;
+      g.contacts[i+2]=a[11]+.057*a[8];
+    }
     g.tube(0,.094,-.027,.125,.127,.055,trim,7);
     g.ball(0,0,.074,.132,.108,.205,armor,7,4);
     g.tube(0,-.016,.19,.101,.095,.079,trim,6);
@@ -696,7 +825,16 @@ globalThis.Actors = (() => {
         a.rz=-1.04+.27*load+(wide?.64:1.04)*strike+.37*backstroke-.095*mass-.10*run;
         a.offY=kind==='scythe'?-.14:-.155;
         if(kind==='scythe')a.rz+=.143;
-        a.scale=kind==='maul'?.96:1;
+        if(kind==='maul'){
+          // The forearm stops before the heavy head. Fall through the impact
+          // and rebound on the lower hand without moving the planted boots.
+          const hit=(m?.reduced?.45:1)*(.79*strike+.31*backstroke);
+          a.y+=.054*load-.135*hit;
+          a.z+=.067*hit+.043*load;
+          a.rx+=.237*hit-.128*load;
+          a.rz+=.107*backstroke;
+          a.scale=.96;
+        }
         levelWrist(a,frame,wide?1.38:1.37,.605);
         shaftGrip(a,b,kind==='scythe'?.425:.354);break;
       }
@@ -843,6 +981,13 @@ globalThis.Actors = (() => {
           h.ry=side*(.218-.85*swing+.15*backstroke);
           h.rz=side*(-.79+.47*swing-.19*dash);
           h.scale=kind==='twin'?.82:.94;
+          if(kind==='duals'){
+            const trail=(m?.reduced?.52:1)*(use?-load*.45:backstroke*.62-strike*.18);
+            h.rx+=.33*trail-(i?.11:.23);h.ry+=side*(.18+.27*trail);
+            h.rz+=side*(.11*trail-.052);
+            h.z+=.13*trail+(use?.068:-.041);
+            h.y+=(i?.06:-.024)+.06*trail;
+          }
         }
         b.has=true;break;
       }
@@ -1141,6 +1286,7 @@ globalThis.Actors = (() => {
     }
     g.tube(0,.451,0,.344,.377,.153,red,10);
     g.tube(0,.492,0,.38,.351,.072,ruby,10);
+    g.tube(0,.398,0,.353,.358,.019,'#ffb557',10);
     g.ball(-.289,.44,-.177,.142,.116,.133,ruby,7,4);
     for(let s=0;s<2;s++){
       g.push(-.281,.46,-.194,-1.371+.267*s+.25*travel,1.391-.348*s-.62*travel-.39*cloth,0);
@@ -1148,6 +1294,15 @@ globalThis.Actors = (() => {
         g.push(0,j ? .19 : 0,0,(quiet?0:.065*sin(4*t-.7*j+s))+.05*run*sin(phase-.8*j),
           j?.052-.039*cloth:0,(quiet?0:.062*cos(4*t-.6*j+s)));
         g.box(0,.096,0,.049,.207,.178-.011*j,capeTone?.[s]||(s?red:ruby));
+        if(g.closeup){
+          const selvedge=.083-.0055*j;
+          g.box(0,.096,selvedge,.052,.205,.012,'#ffab5b');
+          g.box(0,.096,-selvedge,.052,.205,.012,'#bc273b');
+        }
+        if(j===4){
+          g.box(0,.187,0,.051,.023,.136,'#ffc470');
+          g.tri([-.025,.176,-.065],[-.025,.186,.066],[-.024,.242,.048],s?red:ruby);
+        }
         if(coat===lunar && j===4)star(g,0,.171,.077,.069,gold);
         if(j===3)g.box(0,.14,0,.054,.032,.149,gold);
       }
@@ -1284,13 +1439,32 @@ globalThis.Actors = (() => {
     }
   }
   // Kỳ lân múa trên bốn chân. Hai chân trước nhấc lên khi lấy đà, đầu cúi khi đáp.
-  function paperLion(g,e,t,run){
-    const m=e.motion,phase=m?.phase??t*7.6,quiet=m?.reduced;
+  // Creases stay solid from behind. Each strip has a lit fold and a darker
+  // return, so the counter cue still reads when particles are switched off.
+  function lionRibbon(g,s,furl,fall,flutter){
+    g.push(s*(.81+.136*fall),.326,-.164,-1.74+.214*flutter+.31*furl-1.19*fall,s*.25,-s*(.77-.46*fall));
+    for(let j=0;j<4;j++){
+      g.push(0,j?.319:0,0,.181-.079*fall+.068*flutter,0,s*(.092*flutter+.069*fall));
+      const a=j===3?.035:.124;
+      g.tri([-.125,0,0],[0,0,.037],[-a,.335,0],fall>.42?'#47f5c3':'#e73c32');
+      g.tri([0,0,.037],[-a,.335,0],[0,.335,.038],fall>.42?'#47f5c3':'#e73c32');
+      g.tri([0,0,.037],[.125,0,0],[0,.335,.038],fall>.42?'#137b83':'#9c2042');
+      g.tri([.125,0,0],[a,.335,0],[0,.335,.038],fall>.42?'#137b83':'#9c2042');
+      g.tri([-.124,.02,.006],[.124,.019,.006],[0,.087,.054],light);
+    }
+    for(let n=0;n<5;n++)g.pop();
+  }
+  function paperLion(g,e,t,run,counter=0,reduce=false){
+    const m=e.motion,phase=m?.phase??t*7.6,quiet=reduce||m?.reduced;
+    const blow=e.plan?.name==='blackout'||e.plan?.name==='dim';
+    const puff=m?.breath??(blow?poseEase((e.wind-.08)/.77):0);
+    const fall=m?.bowed??(counter>0?1:0);
+    if(quiet)t=0;
     const stride=sin(phase)*run,step=Math.abs(stride),bank=m?.bank||0,lag=m?.lag||0;
     const hit=m?.hurt??(e.hit||0)/.18,wind=e.wind||0;
     const swing=m?.swing??(e.swing?1-e.swing:0),snap=sin(PI*Math.pow(swing,.59));
     const spring=quiet?0:.071*cos(2*phase)*run+.047*sin(3.34*t);
-    const lift=wind*.47-snap*.23,bodyY=1.03+spring+.073*step+.39*lift;
+    const lift=wind*.47-snap*.23-.073*fall,bodyY=1.03+spring+.073*step+.39*lift;
     const coat=e.slow?'#427cd9':'#d71639',flare=e.slow?'#9ae4ff':'#ff5631';
     const pine='#10616a',jade='#4bffdc',dark='#3c1536',paper='#fff3ce';
     if(e.variant==='lantern'){
@@ -1317,6 +1491,7 @@ globalThis.Actors = (() => {
     }
     g.push(0,bodyY+.188,0,-lift*.53-.14*hit,.13*stride,-bank*.11);
     g.ball(0,0,-.101,.862,.683,1.178,coat,10,6);
+    for(let s=-1;s<=1;s+=2)lionRibbon(g,s,puff,fall,quiet?0:sin(t*4.6+s)*.49+step*.46);
     // Tấm lưng xếp vảy và chùm giấy đuôi cong.
     for(let j=-1;j<=1;j++){
       for(const s of [-1,1]){
@@ -1332,8 +1507,8 @@ globalThis.Actors = (() => {
       fold(g,i===0?1.12:.864,.223,i%2?flare:gold,i%2?coat:paper);g.pop();
     }
     g.pop();g.pop();
-    g.push(0,.792+.184*wind-.161*snap,.542+.206*snap-.076*hit,
-      -.34-.24*wind+.46*snap+.069*step,-.211*stride,-.072*sin(t*3)-.16*hit);
+    g.push(0,.792+.184*wind-.161*snap-.253*fall,.542+.206*snap-.076*hit-.116*puff,
+      -.34-.24*wind+.46*snap+.069*step+.37*fall,-.211*stride,-.072*sin(t*3)-.16*hit+.139*fall);
     // Bờm giấy đỏ, trắng, vàng viền quanh mặt nạ.
     for(let i=0;i<18;i++){
       g.push(0,0,-.216,-.221+.08*stride,0,i*PI/9);
@@ -1346,7 +1521,17 @@ globalThis.Actors = (() => {
     g.tube(0,.13,0,.27,.218,.265,pine,8);
     g.tube(0,.36,0,.212,.152,.286,gold,8);
     g.tube(0,.523,0,.171,.161,.09,paper,8);
-    g.tube(0,.867,0,.159,0,.647,wind>.64?jade:light,8);
+    // A folded horn instead of a smooth cone. The ridge shifts towards the
+    // brow before the inhalation ends. It remains visible from every azimuth.
+    const peak=[0,1.225,-.127-.096*puff];
+    for(let j=0;j<8;j++){
+      const u=j*PI/4,v=u+PI/4;
+      const a=[.17*sin(u),.555,.17*cos(u)],b=[.17*sin(v),.555,.17*cos(v)];
+      const ridge=[.113*sin(u+.39),.833,-.036+.113*cos(u+.39)];
+      g.tri(a,b,ridge,j%2?gold:paper);
+      g.tri(a,ridge,peak,j%2?paper:'#e4902d');
+      g.tri(b,ridge,peak,wind>.64?jade:light);
+    }
     g.pop();
     jewel(g,0,.525,.813,.223,.546,gold);
     jewel(g,0,.528,.922,.142,.339,wind>.64?white:jade);
@@ -1368,7 +1553,7 @@ globalThis.Actors = (() => {
       g.pop();
     }
     // Hàm mở ra khi lấy đà, khép lại sau cú vồ.
-    g.push(0,-.469,.449,.059+.41*wind+.28*snap);
+    g.push(0,-.469,.449,.059+.41*wind+.28*snap-.296*puff+.092*fall);
     g.ball(0,-.169,.348,.693,.242,.404,coat,9,5);
     g.ball(0,-.052,.378,.607,.176,.372,dark,9,5);
     g.ball(0,-.101,.623,.327,.094,.16,ruby,8,4);
@@ -1378,16 +1563,21 @@ globalThis.Actors = (() => {
     }
     g.pop();
     for(const s of [-1,1]){
-      g.ball(.279*s,-.268,.885,.409,.246,.29,paper,9,5);
+      g.ball((.279+.107*puff)*s,-.268,.885+.065*puff,.409+.136*puff,.246+.144*puff,.29+.067*puff,paper,9,5);
+      if(puff>.03){
+        const x=(.526+.19*puff)*s;
+        g.tri([x,-.19,1.137],[x+.154*s*puff,-.315,1.082],[x,-.42,1.139],gold);
+        g.tri([x,-.19,1.137],[x,-.42,1.139],[x-.114*s,-.314,1.29],light);
+      }
       g.tube(s*.363,-.514,.997,0,.114,.28,light,5);
-      g.push(.409*s,-.316,1.03,.082,-s*.422,-s*1.41);
+      g.push((.409+.157*puff)*s,-.316,1.03+.146*puff,.082,-s*.422,-s*(1.41-.305*puff));
       fold(g,.811,.112,gold,light);g.pop();
     }
     g.ball(0,-.168,1.089,.269,.164,.189,pine,9,5);
     g.ball(-.066,-.103,1.217,.086,.043,.041,jade,6,3);
     g.pop();g.pop();
   }
-  function foe(g,e,t,run=0,map=0){
+  function foe(g,e,t,run=0,map=0,counter=0,reduced=false){
     t+=(e.id||0)*.733;
     run=e.motion?.run??run;
     if(e.dummy){
@@ -1397,7 +1587,7 @@ globalThis.Actors = (() => {
       for(let i=0;i<5;i++)g.tube(0,i*.034,0,.72-i*.14,.72-i*.14,.08,i%2?'#ffefd0':i===4?'#e34325':'#a73426',16);
       g.pop();return;
     }
-    if(map===3&&e.type==='boss'){paperLion(g,e,t,run);return}
+    if(map===3&&e.type==='boss'){paperLion(g,e,t,run,counter,reduced);return}
     if(e.type==='slime'){blob(g,e,t,run);return}
     const foeHit=e.motion?.hurt??min(1,(e.hit||0)/.18),swing=e.motion?.swing??(e.swing?1-e.swing:0);
     if(e.type==='spider'){
@@ -1795,8 +1985,58 @@ globalThis.Actors = (() => {
       if(g.closeup)g.ball(x*s-r*.22,y+r*.31,z+r*.56,r*.27,r*.28,r*.2,white,5,3);
     }
   }
+  function fireFox(g,t,run,main,pose){
+    const phase=pose?.phase??t*15,bend=pose?.bend||0,tail=pose?.tail||0;
+    const load=pose?.load||0,hit=pose?.hit||0,fold=pose?.fold||0;
+    const step=sin(phase)*run,bank=min(1,Math.abs(bend)*3.6);
+    const body=.282+.045*Math.abs(step)+.012*sin(3.1*t)-.057*bank-.051*load+.091*hit;
+    const reach=.49*(pose?.push||0),sole=g.closeup?-.019:-.032;
+    const stride=poseEase(run*2.1)*.23;
+    // The paws are outside the chest transform. A weight shift / bank
+    // therefore never lifts the supporting diagonal pair through the floor.
+    for(let s=-1;s<=1;s+=2)for(let j=-1;j<=1;j+=2){
+      const u=(phase/PI+(s*j>0?0:1))%2,free=max(0,u-1);
+      const plant=u<=1?1-2*u:2*poseEase(free)-1;
+      const x=s*.133,z=j*.176-.079,ankle=z+stride*plant;
+      const y=sole+.055+.134*sin(free*PI)*run+.031*hit;
+      const knee=z+.42*(ankle-z)+.048*j-.043*bank;
+      const mid=(body+y)*.5-.022+.034*run*sin(free*PI);
+      link(g,x,body-.026,z+reach,x,mid,knee,.069,main);
+      link(g,x,mid,knee,x,y,ankle,.054,'#943521');
+      g.ball(x,y,ankle+.029,.066,.055,.096,cream,6,3);
+    }
+    g.push(0,body,reach,.058*run-.21*load+.23*hit-.091*fold,.11*bend,-.28*bend);
+    g.ball(0,0,-.078,.237,.202,.344,main,8,5);
+    g.ball(0,-.07,.017,.218,.151,.225,'#ffd592',7,4);
+    // The white flame is on a delayed second joint, so the tail trails a turn.
+    g.push(0,.014,-.339,-1.18+.145*step, .71+.13*sin(t*2.5)-tail*1.49);
+    g.tube(0,.164,0,.07,.182,.388,'#e94b16',7);
+    g.push(0,.328,0,.41+.132*sin(phase-.81)*run+.103*sin(t*3.1),-.83*tail);
+    g.tube(0,.097,0,.182,.155,.229,main,7);
+    g.tube(0,.32,0,.157,.012,.244,'#ffdc76',7);
+    for(let j=-1;j<=1;j+=2){
+      g.tri([j*.106,.109,.137],[j*.22,.282,.024],[j*.016,.311,.103],cream);
+      g.tri([j*.106,.109,-.137],[j*.22,.282,.024],[j*.016,.311,-.103],'#ffae39');
+    }
+    g.pop();g.pop();
+    g.tube(0,.114,.07,.229,.195,.118,red,8);
+    g.ball(0,.057,.298,.068,.074,.064,gold,6,3);
+    g.push(0,.244,.162,-.143-.11*load-.028*step,.33*bend,.134*bend);
+    g.ball(0,0,0,.318,.262,.283,main,g.closeup?13:9,6);
+    for(let s=-1;s<=1;s+=2){
+      g.push(0,0,0,0,0,0,.582);
+      ear(g,s,main,'#bd3740',.28*tail-.16*bend+.078*run*sin(phase-.3*s));g.pop();
+      g.ball(s*.116,-.061,.201,.151,.117,.099,cream,7,4);
+      g.tri([s*.179,-.14,.206],[s*.369,-.059,.049],[s*.258,-.021,.163],cream);
+      g.tri([s*.079,.072,.267],[s*.214,.116,.206],[s*.131,.122,.241],'#ffde8b');
+    }
+    buddyEyes(g,.128,.009,.263,.062);
+    g.tube(0,-.062,.302,.013,.055,.089,ink,5);
+    g.pop();g.pop();
+  }
   function pet(g,type,t,run=0,variant,pose=null){
     const id=variant||type,palette=gearTone[id],owl=type==='owl',main=palette?.[1]||(owl?'#645cdd':fur);
+    if(id==='fox'){fireFox(g,t,run,main,pose);return}
     const wind=pose?.load||0,pounce=pose?.hit||0,fold=pose?.fold||0,drum=pose?.drum||0;
     const rim=palette?.[0]||cream,fly=sin(11*t+.9*fold)+.62*wind-.54*pounce,pace=sin(pose?.phase??15*t)*run;
     const y=owl?.956+.113*sin(t*4):.271+.086*Math.abs(pace);

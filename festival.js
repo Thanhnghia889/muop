@@ -69,7 +69,10 @@ function festivalLights(g,b,t,reduced){
 }
 function markGlyph(c,v,e,x,z,boss){
   const [u,w]=v.project(x,boss?4.25:e.type==='brute'?3.14:2.85,z);
-  c.save();c.translate(u,w);
+  // Keep the four-second mark beside the shoulder when a boss callout or
+  // a damage number occupies the space directly above the mask.
+  const side=u<innerWidth*.5?-1:1;
+  c.save();c.translate(boss?u+side*innerHeight*.111:u,boss?w+Math.max(20,innerHeight*.065):w);
   const frost=e.mark==='frost';
   c.fillStyle='#221938';c.strokeStyle=frost?'#beedff':'#64fff6';c.lineWidth=2.3;
   c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();
@@ -77,7 +80,11 @@ function markGlyph(c,v,e,x,z,boss){
   if(frost){
     for(let i=0;i<3;i++){c.beginPath();c.moveTo(-5,0);c.lineTo(5,0);c.stroke();c.rotate(Math.PI/3)}
   }else{
-    c.fillStyle='#fff8bd';c.beginPath();c.arc(0,0,6,.7,5.25);c.quadraticCurveTo(-4,2,5,4);c.fill();
+    c.fillStyle='#fff8bd';c.beginPath();
+    c.moveTo(2.5,-6.2);c.bezierCurveTo(-8.9,-5.3,-7.8,7.8,4.8,5.2);
+    c.bezierCurveTo(-2.2,4.1,-2.6,-2.7,2.5,-6.2);c.fill();
+    c.fillStyle='#67ffdc';c.beginPath();c.moveTo(3.8,-4);c.lineTo(5.8,-1.4);
+    c.lineTo(3.8,1.3);c.lineTo(2,-1.4);c.closePath();c.fill();
   }
   c.restore();
 }

@@ -4,6 +4,7 @@
 const poses=new WeakMap();
 const motionFields=['run','phase','yaw','bank','lag','dash','hurt','prep','swing','cast','brake',
   'lx','ly','lz','rx','ry','rz'];
+const lionFields=motionFields.concat('breath','bowed');
 const heroFields=motionFields.concat('ltoe','rtoe','weight','stepLift','stride','arms','hipDrop','extension','lead','cloth','follow','spring','ear','load','release','aim','steer','heading','drawArm','reachArm','fan','raise','pitch','twist','drag','lookAt','strikeTurn','drive','counter','hipRoll','leftRock','rightRock','cushion','pelvis','chest','elbow','wrist','nod','tip','snapCast','returnCast','releaseLag','gunSeat','gunKick','gunFlash','bore','shotFrame');
 const motionTau=Math.PI*2;
 const cin=n=>Math.max(0,Math.min(1,n));
@@ -12,7 +13,7 @@ const blend=(a,b,k)=>a+(b-a)*k;
 const turnDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 function motionPose(e,hero){
   const previous={}, viewMotion={reduced:false}, view=Object.create(e);
-  const m={previous,viewMotion,view,reduced:false,fields:hero?heroFields:motionFields,
+  const m={previous,viewMotion,view,reduced:false,fields:hero?heroFields:e.type==='boss'?lionFields:motionFields,
     freeFoot:-1,nextFoot:1,idle:0,lastLead:0,steerHold:0,steerYaw:e.yaw,strokeDuration:.33,started:false,turnSpeed:0,leadSpeed:0,aimSpeed:0,gazeSpeed:0,wasDashing:false,
     feet:hero?[{plant:false},{plant:false}]:null,
     trail:hero?[]:null,free:hero?Array.from({length:7},()=>({x:0,z:0,yaw:0,t:0})):null};
@@ -202,6 +203,39 @@ function gesture(m,e,layered,manual){
     m.gunSeat=ease(age/(4/60))*(1-ease((age-.107)/.123));
     m.gunKick=ease((age-(cannon?.067:.043))/.044)*(1-ease((age-.096)/.119))*(m.reduced?.25:1);
     m.gunFlash=!cannon||m.reduced?0:ease((age-.051)/.016)*(1-ease((age-.084)/.031));
+    // The touch reticle tells the arms where to aim. Only Battle can loose
+    // the arrow. A cancelled drag merely lowers the bow, without a dry fire.
+    if(bow){
+      const sight=globalThis.skillTouch?.active;
+      const focus=sight?.b?.p===e&&sight.art?.key==='rail'&&!e.dashing;
+      const release=e.skill==='rail'&&e.cast===1;
+      if(release)m.looseTick=1;
+      else if(m.looseTick)m.looseTick=m.looseTick<11?m.looseTick+1:0;
+      if(e.swing===1||e.dashing)m.looseTick=0;
+      if(m.looseTick||focus&&e.swing<=.42){
+        const yaw=m.looseTick?m.target:sight.aim.yaw;
+        // Interpolate the shortest arc even when dragging across the rear seam.
+        const target=m.yaw+turnDelta(yaw+bias,m.yaw)-bias;
+        if(!m.aiming&&!m.looseTick||release&&!m.aiming)m.previous.bore=target;
+        const arc=turnDelta(target,m.previous.bore);
+        m.previous.bore=target-arc;
+        m.bore=m.looseTick?target:m.previous.bore+arc*.6;
+        if(m.looseTick){
+          const j=m.looseTick;
+          m.gunSeat=1-ease((j-3)/8);m.shotFrame=4+j;
+          if(j===1)m.previous.shotFrame=4;
+          m.gunKick=(m.reduced?.14:.76)*ease(j/2)*(1-ease((j-2)/6));
+        }else{
+          m.gunSeat=Math.min(1,m.previous.gunSeat+.099);
+          m.previous.shotFrame=m.shotFrame=4;
+          m.gunKick=0;
+        }
+      }else if(m.aiming&&!e.swing){
+        m.gunSeat=Math.max(0,m.previous.gunSeat-.14);
+        m.previous.shotFrame=m.shotFrame=60;
+      }
+      m.aiming=!!(focus||!m.looseTick&&m.aiming&&m.gunSeat>0&&!e.swing);
+    }
   }
   let reach=0;
   if(manual&&m.cutArc&&e.swing>0&&!directional){
@@ -283,7 +317,18 @@ function motionStep(b,attacking,reduced,moveX=0,moveZ=0,stickDown=false){
     m.cast=blend(m.cast,e.cast>0?Math.sin(Math.PI*e.cast):0,.56);
     const anticipation=e.weapon==='hammer'?.195:e.weapon==='staff'?.145:.16;
     m.prep=hero&&attacking&&e.attackCd>0&&e.attackCd<anticipation?ease(1-e.attackCd/anticipation):0;
-    if(!hero)return;
+    if(!hero){
+      if(boss){
+        const lantern=e.plan?.name==='blackout'||e.plan?.name==='dim';
+        const pressure=lantern?ease((e.wind-.08)/.77):0;
+        // Keep the final puff through the loose, then deflate. The opening
+        // belongs to the battle timer, even after loading mid-counter.
+        m.breath=lantern?pressure:reduced?0:m.breath*.63;
+        const counter=b.map===3&&b.counter>0;
+        m.bowed=counter?(reduced?1:Math.min(1,m.bowed+.116)):Math.max(0,m.bowed-.089);
+      }
+      return;
+    }
     // Body leads the pivot. Cloth, ears and the free arm settle on different beats.
     m.steer=blend(m.steer,steering?1:0,steering?.62:.32);
     const residual=turnDelta(baseYaw,m.yaw);

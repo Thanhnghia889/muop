@@ -58,20 +58,67 @@
       segment(g,x+Math.sin(a)*d,.22+.3*Math.sin(Math.PI*u),z+Math.cos(a)*d,x+Math.sin(a)*(d+.1),.3+.3*Math.sin(Math.PI*u),z+Math.cos(a)*(d+.1),.025,c);
     }
   }
-  function render(g,e,k,quiet,palette){
+  function piercingArrow(g,e,u,r,quiet,rest){
+    const a=g.opacity,unit=clamp(u/.68),flight=1-(1-unit)**2;
+    const tip=quiet?r*.78:1.46+(r-1.46)*flight;
+    const tail=Math.max(.04,tip-1.74),start=Math.max(0,tail-2.12);
+    const y=quiet?.86:1.04-.37*flight;
+    // Damage resolves immediately. Two faint rails show the real 2 m lane
+    // from that tick; only the illustrated shaft travels along the centre.
+    const far=Math.sqrt(Math.max(0,r*r-1));
+    g.opacity=a*(quiet?.45:.47*(1-.62*u));
+    for(let i=-1;i<=1;i+=2)segment(g,i*.974,.071,0,i*.974,.071,far,.042,'#ffcf76');
+    g.opacity=a*.69;
+    segment(g,0,.102,0,0,.102,r,.064,'#f79732');
+    let side=0,height=y;
+    if(rest&&u<.18&&!quiet){
+      const dx=rest.x-e.x,dz=rest.z-e.z,k=1-u/.18;
+      side=Math.max(-.59,Math.min(.59,dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw)))*k;
+      height+=k*(rest.y-.05-y);
+    }
+    g.opacity=a;
+    segment(g,side,height,tail,0,y,tip-.27,.105,'#b65522');
+    segment(g,side,height+.042,tail,0,y+.042,tip-.27,.062,'#ffe986');
+    for(let i=-1;i<=1;i+=2){
+      g.tri([0,y,tip],[i*.284,y-.028,tip-.691],[0,y+.132,tip-.481],i<0?'#71f2c7':'#edfff3');
+      g.tri([0,y,tip],[i*.284,y-.028,tip-.691],[0,y-.083,tip-.47],'#1b9c8b');
+      g.tri([side,height,tail+.44],[side+i*.17,height+.029,tail+.11],[side,height,tail],'#fff3bc');
+      if(!quiet)g.tri([side,height,start],[side+i*.123,height,tail+.21],[side,height,tail+.34],'#ffb545');
+    }
+  }
+  function fault(g,r,ease,quiet){
+    const branches=quiet?4:7,d=r*(quiet?.91:.33+.61*ease);
+    rim(g,r,'#ffb65c',.43);
+    for(let j=0;j<branches;j++){
+      const s=j%2?1:-1,len=d*(1-(j%3)*.066);
+      g.push(0,0,0,0,j*tau/branches+.102*(j%3));
+      const z1=.37*len,z2=.63*len;
+      // Each jagged seam grows out of the impact. All tips stay inside r.
+      g.tri([-.14,.065,0],[.145,.065,0],[.216*s,.065,z1],'#371d37');
+      g.tri([.239*s,.064,z1-.22],[.082*s,.064,z1],[-.18*s,.064,z2],'#381832');
+      g.tri([-.237*s,.063,z2],[.003,.063,z2-.23],[.13*s,.063,len],'#36182f');
+      segment(g,0,.08,.06,.164*s,.08,z1,.071,'#ffdd7b');
+      segment(g,.164*s,.081,z1,-.117*s,.081,z2,.056,'#ff9b2f');
+      segment(g,-.117*s,.08,z2,.13*s,.08,len,.04,'#fff3b9');
+      if(!quiet){
+        g.tri([.105*s,.091,z1],[.205*s,.091,z1-.048],[.537*s,.091,len*.55],'#ffc44e');
+        g.tri([-.09*s,.085,z2],[.021*s,.085,z2+.056],[-.53*s,.085,len*.75],'#fff2a9');
+      }
+      g.pop();
+    }
+  }
+  function render(g,e,k,quiet,palette,rest){
     const key=e?.skill;if(!styles[key])return false;
     const [c,l]=palette||colors[globalThis.TamGioi?.arts?.[key]?.pose||e.type]||colors.gale;
     const u=quiet?.42:clamp(k),ease=1-(1-u)**3,swell=Math.sin(Math.PI*u),r=Math.max(.1,e.r||1);
     const yaw=key==='cross'&&!e.aimed?0:(e.yaw||0),hits=e.hits||[],n=quiet?4:7,alpha=g.opacity;
     g.push(e.x,.05,e.z,0,yaw);
-    if(lines.has(key)){
-      // Origin, width and range are the actual cast strip, not the first target.
-      const w=key==='rail'?.1:key==='lance'?.085:key==='frost'?.038:.18,tip=r*(quiet?.82:.22+.78*ease);
+    if(key==='rail'){
+      piercingArrow(g,e,u,r,quiet,rest);
+    }else if(lines.has(key)){
+      const w=key==='lance'?.085:key==='frost'?.038:.18,tip=r*(quiet?.82:.22+.78*ease);
       segment(g,0,.25,0,0,.25,r,w,c);segment(g,0,.27,.05,0,.27,r,.026,l);
-      if(key==='rail'){
-        g.tri([-.36,.25,tip-.8],[0,.34,tip],[.36,.25,tip-.8],l);
-        for(let j=0;j<3;j++)segment(g,(j-1)*.48,.18,.1,(j-1)*.48,.18,r*(.25+.16*j),.026,c);
-      }else if(key==='lance'){
+      if(key==='lance'){
         g.tri([-.28,.24,tip-.9],[0,.42,tip],[.28,.24,tip-.9],c);
         g.tri([0,.26,tip-.9],[0,.42,tip],[.28,.24,tip-.9],l);g.box(0,.24,tip-.9,.75,.07,.06,l);
       }else if(key==='frost')for(let j=0;j<(quiet?2:5);j++){
@@ -208,9 +255,11 @@
         if(key==='lotus')petals(g,size*.6,.45+.65*swell,4,l,c,Math.PI/4);
         if(e.phase!=='place')g.ring(0,.08,0,r*(.22+.78*ease),.045,l,0,tau,28);
       }
-    }else if(key==='fracture'||key==='crush'){
+    }else if(key==='fracture'){
+      fault(g,r,ease,quiet);
+    }else if(key==='crush'){
       rim(g,r,c,.25);
-      for(let j=0;j<(quiet?4:7);j++){const a=j*tau/(quiet?4:7),d=r*(key==='crush'?.88-.56*ease:.25+.6*ease);g.push(0,0,0,0,a);g.box(0,.07+.2*swell,d,.2,.14+.2*swell,.4,c);segment(g,0,.08,.1,.13,.08,r*.4,.04,l);segment(g,.13,.08,r*.4,-.12,.08,r*.83,.04,l);g.pop();}
+      for(let j=0;j<(quiet?4:7);j++){const a=j*tau/(quiet?4:7),d=r*(.88-.56*ease);g.push(0,0,0,0,a);g.box(0,.07+.2*swell,d,.2,.14+.2*swell,.4,c);segment(g,0,.08,.1,.13,.08,r*.4,.04,l);segment(g,.13,.08,r*.4,-.12,.08,r*.83,.04,l);g.pop();}
     }else if(key==='orbit'){
       const spin=quiet?0:(e.spin??u*2.2);
       rim(g,r,c,.25);for(let j=0;j<(quiet?2:4);j++){const a=j*Math.PI/2+spin,d=r*.68;diamond(g,Math.sin(a)*d,.6+.13*Math.sin(a*2),Math.cos(a)*d,.18,c,l);}

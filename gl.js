@@ -143,13 +143,39 @@ class Geometry {
     this.expand(mesh,col);
   }
 
+  // One soft contact patch is a fan with interpolated vertex alpha.
+  // Cache unit circles and submit with the existing mesh.
+  static discs=new Map();
+  static disc(n){
+    let unit=Geometry.discs.get(n);
+    if(!unit){
+      unit=new Float32Array(2*(n+1));
+      for(let i=0;i<=n;i++){
+        unit[i*2]=Math.cos(i*2*Math.PI/n);unit[i*2+1]=Math.sin(i*2*Math.PI/n);
+      }
+      Geometry.discs.set(n,unit);
+    }
+    return unit;
+  }
+  pool(x,y,z,rx,rz,col,alpha,n=12){
+    const unit=Geometry.disc(n);
+    const old=this.opacity,c=this.color(col);
+    for(let i=0;i<2*n;i+=2){
+      this.opacity=alpha;this.point(x,y,z,c);
+      this.opacity=0;this.point(x+unit[i]*rx,y,z+unit[i+1]*rz,c);
+      this.point(x+unit[i+2]*rx,y,z+unit[i+3]*rz,c);
+    }
+    this.opacity=old;
+  }
   ring(x,y,z,r,thick,col,start=0,end=Math.PI*2,n=48){
     const c=this.color(col),d=(end-start)/n,q=r-thick;
     let a=Math.sin(start),b=Math.cos(start);
     for(let i=1;i<=n;i++){
       const s=Math.sin(start+d*i),t=Math.cos(start+d*i);
       this.point(x+r*a,y,z+r*b,c);this.point(x+r*s,y,z+r*t,c);this.point(x+q*a,y,z+q*b,c);
-      this.point(x+q*a,y,z+q*b,c);this.point(x+q*s,y,z+q*t,c);this.point(x+r*s,y,z+r*t,c);
+      // On a solid disc the inner edge collapses to a single point.
+      // Match the indexed fan and omit its zero-area second triangle.
+      if(q){this.point(x+q*a,y,z+q*b,c);this.point(x+q*s,y,z+q*t,c);this.point(x+r*s,y,z+r*t,c)}
       a=s;b=t;
     }
   }
@@ -188,6 +214,27 @@ class DrawMesh extends Geometry{
     this.vert(a,c,f,rgb);this.vert(a,c,k,rgb);this.vert(a,e,k,rgb);this.vert(a,e,f,rgb);
     this.vert(b,c,f,rgb);this.vert(b,c,k,rgb);this.vert(b,e,k,rgb);this.vert(b,e,f,rgb);
     this.addFaces(start,DrawMesh.cube);
+  }
+  shape(vertices,indices,col){
+    const start=this.n>>2,rgb=this.tint(this.color(col));
+    for(let i=0;i<vertices.length;i++){
+      const p=vertices[i];this.vert(p[0],p[1],p[2],rgb);
+    }
+    this.addFaces(start,indices);
+  }
+  pool(x,y,z,rx,rz,col,alpha,n=12){
+    const unit=Geometry.disc(n),old=this.opacity,center=this.n>>2,ix=this.ix;
+    this.opacity=alpha;
+    const tint=this.tint(this.color(col)),edge=tint&0xffffff;
+    this.opacity=old;
+    this.vert(x,y,z,tint);
+    let k=this.ni;
+    for(let i=0;i<=n;i++){
+      this.vert(x+unit[2*i]*rx,y,z+unit[2*i+1]*rz,edge);
+      if(!i)continue;
+      ix[k++]=center;ix[k++]=center+i;ix[k++]=center+i+1;
+    }
+    this.ni=k;
   }
   static cube=new Uint8Array([0,1,2,0,2,3,4,5,6,4,6,7,0,3,4,3,4,7,1,2,5,2,5,6,0,1,4,1,4,5,2,3,6,3,6,7]);
   addFaces(start,indices){
@@ -249,6 +296,18 @@ class Stage3D{
         if(turn.z>0.)gl_Position=vec4(xy/camera.x+screenPos.xy,(depth-camera.x)*.012,1.);
         else gl_Position=vec4(xy+screenPos.xy*depth,depth*1.0016-0.2,depth);
         pos=vertex;tint=color;${this.indexed?'tint.rgb*=2.;':''}fog=turn.z>0.?smoothstep(11.,45.,depth-camera.x):.46*smoothstep(1.,14.,depth-camera.x)+.54*smoothstep(11.,52.,depth-camera.x);
+        // Only ground geometry receives depth haze and lamp attenuation.
+        // Characters, aiming guides and red warnings keep their contrast.
+        if(turn.z>1.5){
+          fog=.19*smoothstep(1.,12.,depth-camera.x)+.81*fog;
+          if(turn.z>2.5){
+            if(tint.r>tint.b){
+              tint.rgb*=vec3(.68,.71,.82);
+              if(tint.a<.99)tint.a=0.;
+            }
+            tint.rgb*=vec3(.56,.61,.72);fog*=.32;
+          }
+        }
       }`);
     shader(gl.FRAGMENT_SHADER,(ext?'#extension GL_OES_standard_derivatives : enable\n':'')+`
       precision ${precision} float;
@@ -315,7 +374,8 @@ class Stage3D{
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const s=Math.sin(angle),c=Math.cos(angle);
     const ca=ortho?Math.cos(ISO):1,sa=ortho?Math.sin(ISO):0;
-    gl.uniform3f(l.turn,ca,sa,Number(ortho));
+    const light=ortho&&this.landscape;
+    gl.uniform3f(l.turn,ca,sa,light?(this.blackout?3:2):Number(ortho));
     gl.uniform3f(l.target,x,y,z);
     gl.uniform4f(l.camera,dist,s,c,focal);
     gl.uniform3f(l.screenPos,sx,sy,gl.canvas.height/gl.canvas.width);
@@ -326,7 +386,9 @@ class Stage3D{
     };
     if(!this.count)return;
     this.bind(this.base);
-    if(!ortho||!this.groups){this.submit(0,this.count);return}
+    if(!ortho||!this.groups){
+      this.submit(0,this.count);if(light)gl.uniform3f(l.turn,ca,sa,1);return;
+    }
     // Conservative orthographic extents. A bridge remains visible from either shore.
     const halfH=dist/focal,halfW=halfH*gl.canvas.width/gl.canvas.height;
     let first=0,last=0;
@@ -341,6 +403,7 @@ class Stage3D{
       last=end;
     }
     this.submit(first,last-first);
+    if(light)gl.uniform3f(l.turn,ca,sa,1);
   }
   end(solid){
     const gl=this.gl,total=this.upload(this.moving,gl.STREAM_DRAW);

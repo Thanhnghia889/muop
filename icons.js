@@ -270,6 +270,13 @@ const skillMarks={
  comet:['Sao','M44 4L35 34Q29 50 13 41Q-2 29 14 17Z','M18 21L36 10M29 27L39 17M14 31L19 25L25 31L19 37Z']
 };
 const skillColors={storm:['#be82ff','#f6e6ff'],ice:['#45bafa','#ddffff'],fire:['#fa6335','#ffe17b'],meteor:['#ff9b32','#fff4b1'],mirror:['#ffc24a','#fffbd0'],bloom:['#38cca0','#e1ffc1'],gale:['#25cfcd','#e5fffd']};
+// Facet highlights in the same 48-unit space as the atlas. Inventory,
+// shop, roll cards, pickup ribbons and the attack key all use gearIcon().
+const relicInlay={
+  fairBow:'<path fill="#ffce57" d="M9.2 25L13 22.2 16.7 25 13 27.7Z"/><path fill="#ce1c45" d="M10.8 25L13 23.3 15.2 25 13 26.5Z"/><path fill="#d0ffca" d="M33 21.8L40.2 21.6 35.4 22.9Z"/><path fill="#fff1ca" d="M18.6 7.6L20 6.9 21.7 7.8 20.1 8.6Z"/>',
+  fairMaul:'<path fill="#ffb730" d="M27.9 10L32.2 11.8 36.7 9.9 34.8 14.4 36.7 19 32.2 17 27.8 18.9 29.7 14.4Z"/><path fill="#ff761c" d="M32.2 11.7L34.9 14.4 32.2 17.1 29.5 14.4Z"/><path fill="#fff7bb" d="M28 10L32.2 11.8 36.2 10.5 32.2 14.3Z"/>',
+  fairDuals:'<path fill="#ffda52" d="M8.1 18.7Q6.4 12.5 12.8 6Q8.8 12.5 8.1 18.7M39.9 18.7Q41.6 12.5 35.2 6Q39.2 12.5 39.9 18.7"/><path fill="#be1531" d="M17.6 32L19 30.2 20.9 31.4 19.1 33.4ZM27.3 31.4L29.1 30.2 30.6 32 29 33.4Z"/>'
+};
 // The atlas follows the authored rows, independently of shop or combat order.
 // Use the original glyph as an offline/loading fallback under the painting.
 const skillTiles=Object.fromEntries(Object.keys(skillMarks).map((id,i)=>{

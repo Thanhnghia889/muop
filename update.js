@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.21.0","notes":["Kéo để ngắm 24 chiêu, kéo về tâm để hủy. Chạm rồi thả để tự ngắm. Giữ yên nút chiêu hoặc pet 5 giây để đọc mô tả.","Chỉ nhóm có tỷ lệ quay tối đa 5% mới mở sảnh chúc mừng. Hai mèo giấy chạy vào giữa đón món đồ rơi xuống.","Sửa phá giáp của Sao Chổi, giảm công khi trùm ra đòn và giá Ki khi có giảm phí. Giữ nguyên giá quay, tỷ lệ, trang bị và trận đang chơi."]};
+  const build = {"version":"2.22.0","notes":["Lễ Hội Đèn Mèo có cầu đèn và tín hiệu phản công mới. Cả bốn đảo có bóng tiếp đất, ánh sáng và mặt cầu riêng.","Mướp có chi tiết lông, khăn cùng động tác riêng của Cung Anh Đào, Búa Nắng Hạ và Song Đao Hỏa Vũ. Cáo lửa và Kỳ Lân Giấy chuyển động theo từng nhịp.","Tên Xuyên, Chùy Nứt và dấu Móng Trăng rõ hơn. Giữ tiến độ, cách ngắm chiêu, thể lực và thời gian ra đòn."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);

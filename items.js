@@ -301,7 +301,7 @@ function gearIcon(id){
   if(i==null)return icon(pic[id]||id);
   const cols=isFair?10:12, src=isFair?'linh-khi.webp':'co-vat.webp';
   // Cùng hệ tọa độ 48×48 để huy hiệu cấp chiêu nằm đúng góc mọi thẻ.
-  return '<svg class="fairIcon" data-relic="'+id+'" viewBox="0 0 48 48" aria-hidden="true" style="overflow:hidden"><image href="'+src+'" x="'+(-48*(i%cols))+'" y="'+(-48*Math.floor(i/cols))+'" width="'+(cols*48)+'" height="'+(isFair?384:576)+'"/></svg>';
+  return '<svg class="fairIcon" data-relic="'+id+'" viewBox="0 0 48 48" aria-hidden="true" style="overflow:hidden"><image href="'+src+'" x="'+(-48*(i%cols))+'" y="'+(-48*Math.floor(i/cols))+'" width="'+(cols*48)+'" height="'+(isFair?384:576)+'"/>'+(relicInlay[id]||'')+'</svg>';
 }
 function emblem(id){return id in classicArt||id in fairArt||art[id]?id:pic[id]||'up'}
 // Các trận trước bản 2.7 chỉ có gearIds cho biến thể, còn petId có thể là loài gốc.

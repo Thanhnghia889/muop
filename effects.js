@@ -257,7 +257,7 @@ const RelicFX=(()=>{
     let q=history.get(b);
     if(!q){
       const yaw=b.pet?.yaw||0;
-      q={cut:-100,guard:-100,dash:-100,cast:-100,yaw,oldYaw:yaw,pace:0,oldPace:0,run:0,oldRun:0,face:0,turn:0,view:{}};
+      q={cut:-100,guard:-100,dash:-100,cast:-100,yaw,oldYaw:yaw,pace:0,oldPace:0,run:0,oldRun:0,face:0,turn:0,tail:0,oldTail:0,bend:0,oldBend:0,view:{}};
       history.set(b,q);
     }
     return q;
@@ -280,8 +280,16 @@ const RelicFX=(()=>{
     q.turn+=.53*(max(-.5,min(.5,delta*.45))-q.turn);
     q.yaw+=abs(q.turn)>abs(delta)?delta:q.turn;
     q.run+=(min(1,d*10)-q.run)*.28;
-    q.pace+=min(.48,d*4.22);
-    if(snap){q.oldYaw=q.yaw=aim;q.oldPace=q.pace;q.oldRun=q.run=0;q.turn=0}
+    if(p.petId==='fox'){
+      // A diagonal pair supports the body for 46 cm. Stride comes from
+      // travelled distance; the hindquarters respond after the shoulders.
+      q.pace+=min(.87,d*6.83);q.oldBend=q.bend;q.oldTail=q.tail;
+      q.bend+=.39*(q.turn-q.bend);q.tail+=.21*(q.bend-q.tail);
+    }else q.pace+=min(.48,d*4.22);
+    if(snap){
+      q.oldYaw=q.yaw=aim;q.oldPace=q.pace;q.oldRun=q.run=0;q.turn=0;
+      q.bend=q.oldBend=q.tail=q.oldTail=0;
+    }
   }
   function petPose(b,id,a,quiet){
     const q=tracks(b),h=b.pet,v=q.view,signal=h.signal;
@@ -295,6 +303,8 @@ const RelicFX=(()=>{
     v.yaw=q.oldYaw+a*(q.yaw-q.oldYaw);
     v.run=quiet?0:q.oldRun+a*(q.run-q.oldRun);
     v.phase=q.oldPace+a*(q.pace-q.oldPace);
+    v.bend=quiet?0:q.oldBend+a*(q.bend-q.oldBend);
+    v.tail=quiet?0:q.oldTail+a*(q.tail-q.oldTail);
     v.load=quiet?0:wind;
     v.hit=quiet?0:hit;
     v.fold=quiet?0:(ease((u-.16)/.28)-ease((u-.48)/.51));

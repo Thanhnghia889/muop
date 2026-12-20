@@ -419,6 +419,9 @@ class Scene {
     if(i===this.index&&lobby===this.lobby&&explore===this.explore)return;
     this.index=i;this.lobby=lobby;this.explore=explore;
     this.view.geo.closeup=lobby;
+    this.view.landscape=!lobby&&explore;
+    this.canvas.classList.toggle('litTerrain',!!this.view.landscape);
+    this.view.geo.contacts=this.view.landscape?(this.contacts||=new Float32Array(6)):null;
     const root=document.documentElement.style;
     root.setProperty('--sky',islands[i].sky);root.setProperty('--haze',islands[i].mist);
     const harbour=document.getElementById('harbour');
@@ -483,6 +486,7 @@ class Scene {
     const tint=p.style?.fair?null:gearTone[tintId],petId=equippedVisual(p,'pet'),lean=this.lite||this.renderScale<.9;
     const impact=player.motion?player.motion.hurt*.18:p.hit;
     const shake=this.reduced?0:Math.sin(115*t)*impact*.48;
+    v.blackout=!!b.dark;
     v.camera(lerp(this.ox,this.cx,a)+shake,.6,lerp(this.oz,this.cz,a),dist,GROUND_PITCH,2.08,0,portrait?.06:-.025,theme.mist,true);
     const pos=e=>[lerp(e.px,e.x,a),lerp(e.pz,e.z,a)];
     const angle=e=>e.pyaw+Math.atan2(Math.sin(e.yaw-e.pyaw),Math.cos(e.yaw-e.pyaw))*a;
@@ -495,7 +499,7 @@ class Scene {
       g.push(x,.044,z,0,motionFacing(e,a,this.reduced),0,e.elite&&e.type!=='boss'?1.19:1);
       g.flash=this.reduced?0:e.hit*1.95;
       g.simple=e.type!=='boss'&&!e.elite&&(this.lite||this.renderScale<.76||b.enemies.length>=9||innerHeight<335);
-      Actors.foe(g,animated(e,a,undefined,this.reduced),t,e.speed,map);g.pop();
+      Actors.foe(g,animated(e,a,undefined,this.reduced),t,e.speed,map,b.counter,this.reduced);g.pop();
       g.simple=false;
       g.flash=0;
     }
@@ -621,10 +625,40 @@ class Scene {
     }
     if(map===3&&(!b.variant||b.wave===10))festivalLights(g,b,t,this.reduced);
     const count=g.count;
+    if(v.landscape){
+      if(!this.reduced&&!lean&&b.enemies.length<9&&!b.dark){
+        // Reflections stay next to their own bridge. Skip distant sites and
+        // drop all ripples on the first lower-resolution quality tier.
+        for(const site of g.shores){
+          if(Math.abs(site.x-x)>19||Math.abs(site.z-z)>18)continue;
+          const phase=t*2.18+site.x*.55+site.z;
+          g.opacity=.68;
+          for(let j=0;j<4;j++){
+            const u=.08*Math.sin(phase+j*1.29),drift=(j-1.5)*.42+u;
+            const dx=site.dx*drift,dz=site.dz*drift;
+            g.push(site.x+dx,site.y,site.z+dz,0,ISO);
+            const len=.41+.12*j+u;
+            const hue=map===1?(j===1?'#fff3b5':'#ffad49'):map===2?'#bdffff':j===1?'#ffcf79':'#9dede4';
+            g.tri([-len,0,0],[.13,.002,.095],[len,0,0],hue);g.pop();
+          }
+        }
+        g.opacity=1;
+      }
+      if(!b.dark&&map===3&&(!b.variant||b.wave===10)){
+        for(const l of b.lamps)if(l.lit)g.pool(l.x,.033,l.z,2.95,2.87,'#ffa744',.47,18);
+      }
+      if(b.pet){
+        const [px,pz]=pos(b.pet);
+        g.pool(px,.04,pz,.57,.54,'#130e27',.57,10);
+      }
+    }
     for(const e of visible){
       const [u,w]=pos(e),boss=e.type==='boss';
       const r=boss?1.53:e.type==='brute'?.91:.63;
-      shadow(u,.045,w,r);
+      if(v.landscape&&boss){
+        g.pool(u,.043,w,r*1.23,r*1.13,'#19102c',.75,18);
+        g.pool(u,.044,w,r*.65,r*.81,'#140e24',.57,12);
+      }else shadow(u,.045,w,r);
       if(e.elite)g.ring(u,.09,w,r+.04,.08,'#ffc34a');
       if(e.slow>0)g.ring(u,.11,w,r,.07,'#bafcff');
       if(e.markTime>0)markGlyph(c,v,e,u,w,boss);
@@ -635,7 +669,14 @@ class Scene {
         c.fillStyle=e.wind>0?'#ffdf57':e.elite?'#ff952d':'#fd464e';c.fillRect(xx-len/2,yy,len*clip(e.hp/e.maxHp),4);
       }
     }
-    shadow(x,.055,z,.76);
+    if(g.contacts){
+      g.pool(x,.052,z,.94,.87,'#100e2c',.57,14);
+      for(let i=0;i<=3;i+=3){
+        const height=g.contacts[i+1];
+        g.pool(g.contacts[i],.054,g.contacts[i+2],.286+height*.34,.319+height*.39,
+          '#0f0a21',.78*(1-clip(height*4.6)),9);
+      }
+    }else shadow(x,.055,z,.76);
     const sight=globalThis.skillTouch?.active;
     if(sight&&sight.b===b)paintSkillSight(g,b,sight,x,z);
     g.ring(x,.061,z,.93,.15,'#0e6e71',0,tau,20);
@@ -703,7 +744,7 @@ class Scene {
         g.push(e.x,.63,e.z,0,e.yaw);
         for(const d of [-1,1])g.box(.41*d,0,0,.06,.08,2.9,'#92fff5');g.pop();
       }else{
-        if(e.skill&&globalThis.SkillVFX?.render(g,e,k,this.reduced)){}
+        if(e.skill&&globalThis.SkillVFX?.render(g,e,k,this.reduced,undefined,p.style?.family==='bow'?g.arrowRest:null)){}
         else if(e.type==='storm'&&e.skill==='echo')talentEffect(g,e,k,this.reduced);
         else if(e.type==='storm')stormSeal(g,e,k,this.reduced,b.effects);
         else if(e.type==='fire'||e.type==='ice')elemental(g,e,k,this.reduced);
