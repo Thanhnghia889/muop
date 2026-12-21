@@ -4,7 +4,9 @@ const skins={
   dawn:['Mướp Bình Minh','Giáp lam, khăn điều','Trang phục của người canh cổng đầu tiên.'],
   lunar:['Nguyệt Bạch','Vương miện trăng khuyết','Mèo tuyết khoác dải lụa tím của đêm trăng.'],
   festival:['Mướp Rước Đèn','Mở khi thắng Lễ Hội Đèn Mèo','Theo ánh đèn son, Mướp dẫn đoàn rước về nhà.'],
-  jade:['Trúc Ảnh','Áo choàng lá ngọc','Bước chân lặng lẽ giữa rừng trúc.']
+  jade:['Trúc Ảnh','Áo choàng lá ngọc','Bước chân lặng lẽ giữa rừng trúc.'],
+  courier:['Sứ Giả Bánh Bay','Đủ 8 dấu trong Sổ tay','Mũ cánh thư, áo choàng xanh và phong thư niêm sáp.'],
+  pilot:['Phi Công Bánh Bay','Trang phục trong Tiệm','Kính đồng, mũ da và khăn gió màu ngọc.']
 };
 const sigils={armor:'ward',dash:'dash',storm:'storm'};
 function seal(pic,tier=0,glyph=gearIcon(pic)){
@@ -23,8 +25,8 @@ function chooseLook(k){
   studio.showSkin(k,false);
 }
 function applyLook(){
-  if(studio.selection==='festival'&&!s.wins[3])return;
-  s.skin=studio.selection;
+  if(!canWear(studio.selection))return;
+  if(!storeGear({skin:studio.selection}))return tell('Chưa lưu được trang phục.');
   bar();sound.play('upgrade');skinPanel();
   tell('Đã mặc '+skins[s.skin][0]);
 }
@@ -84,7 +86,9 @@ const studio={
       const name=b.dataset.skin;
       b.setAttribute('aria-pressed',String(k===name));
       const festival=name==='festival';
-      b.querySelector('i').textContent=name===s.skin?'Đang mặc':festival&&!s.wins[3]?'Khóa':'';
+      b.querySelector('i').textContent=name===s.skin?'Đang mặc':!canWear(name)?'Khóa':'';
+      if(name==='courier')b.querySelector('small').textContent=canWear(name)?'Mũ cánh thư':journalMarks()+'/8 dấu trong Sổ tay';
+      if(name==='pilot'&&canWear(name))b.querySelector('small').textContent='Kính đồng, khăn ngọc';
       if(festival&&s.wins[3])b.querySelector('small').textContent='Đèn son và lụa vàng';
       if(thumbs){
         this.paint({...kit,skin:name},.3,true);
@@ -92,10 +96,11 @@ const studio={
         c.drawImage(this.canvas,0,0,128,128);
       }
     }
-    const locked=k==='festival'&&!s.wins[3];
+    const locked=!canWear(k);
     $('#applySkin').disabled=locked||k===s.skin;
-    $('#applySkin').textContent=locked?'Thắng ải 04 để mở':k===s.skin?'Đang mặc':'Mặc ngay';
+    $('#applySkin').textContent=locked?(k==='pilot'?'Chưa sở hữu':k==='courier'?'Cần đủ 8 dấu':'Thắng ải 04 để mở'):k===s.skin?'Đang mặc':'Mặc ngay';
     this.mount({...kit,skin:k},'',skins[k][2]);
+    if(!thumbs||k!=='dawn')$('#skin-'+k)?.scrollIntoView({block:'nearest',inline:'nearest'});
   },
   preview(id){
     if(!id||!items[id])return;

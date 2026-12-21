@@ -379,7 +379,7 @@ function sparePrice(id){
 function buySpares(id,amount){
   const offer=sparePrice(id);
   if(!offer||amount!==offer.n||chestNumber(s[offer.key])<offer.cost)return false;
-  return storeGear({[offer.key]:s[offer.key]-offer.cost,spares:{...s.spares,[id]:2}});
+  return storeGear({...directCharge(offer.key,offer.cost),spares:{...s.spares,[id]:2}});
 }
 function stats(s){
   const out={skin:s.skin,hp:240,atk:30,ki:100,def:0,crit:0,speed:6,pet:null,lifeSteal:0,kiSteal:0,penetration:0,armorPoints:0,critDamage:150,blast:0};
@@ -471,6 +471,23 @@ try{
     if(s.skin==='festival'&&!s.wins[3])s.skin='dawn';
   }
 }catch{writable=false}
+// Only the earned balance can fund random rewards. Paid gems are spent
+// first on deterministic purchases. Existing saves have an earned-only wallet.
+function paidGems(){return Math.min(chestNumber(s.gem),chestNumber(s.gemDirect))}
+function drawBalance(key){return key==='gem'?chestNumber(s.gem)-paidGems():chestNumber(s[key])}
+function directCharge(key,amount){
+  const changes={[key]:s[key]-amount};
+  if(key==='gem'&&paidGems())changes.gemDirect=Math.max(0,paidGems()-amount);
+  return changes;
+}
+function journalMarks(profile=s){
+  return [0,1,2,3].reduce((n,i)=>n+Number(profile.explorationTrails?.[i]===true)+Number(Number(profile.wins?.[i])>0),0);
+}
+function canWear(id,profile=s){
+  return ['dawn','lunar','jade'].includes(id)||id==='festival'&&Number(profile.wins?.[3])>0||
+    id==='courier'&&journalMarks(profile)===8||id==='pilot'&&profile.pilotOwned===true;
+}
+if(!canWear(s.skin))s.skin='dawn';
 function save(){
   if(!writable)return;
   try{localStorage.setItem(storageKey,JSON.stringify(s))}
@@ -502,7 +519,7 @@ function galaBand(band){return band?.pct>0&&band.pct<=galaLimit}
 function rollGear(key,n,rng=Math.random){
   if(!Object.hasOwn(rollPools,key)||(n!==1&&n!==10)||!writable)return null;
   const pool=rollPools[key],cost=pool.price*n;
-  if(!Number.isSafeInteger(s[key])||s[key]<cost)return null;
+  if(!Number.isSafeInteger(s[key])||drawBalance(key)<cost)return null;
   const bag={...s.bag},spares={...s.spares},picks=[];
   let bonus=0;
   for(let i=0;i<n;i++){
@@ -536,7 +553,7 @@ function treasure(key='star',rng=Math.random){
   if(!Object.hasOwn(chestKinds,key))return null;
   if(key==='star'){
     if(s.chest>0)s.chest--;
-    else if(s.gem>=25)s.gem-=25;
+    else if(drawBalance('gem')>=25)s.gem-=25;
     else return null;
   }else{
     if(!chestCount(key))return null;

@@ -367,8 +367,8 @@ Object.assign(globalThis,{TamGioi:{arts,techniques,petSkills,pets,armory,describ
           moveId:0,slow:0,stun:0,plan:null};
          if(type==='skeleton')e.weapon='Kiếm Xương';
          if(type==='hydra')e.heads=3;
-         if(type==='chitauri')e.weapon='Thương Chitauri';
-         if(type==='ultron')e.weapon='Pháo xung Ultron';
+         if(type==='chitauri')e.weapon='Thương mặt đồng';
+         if(type==='ultron')e.weapon='Pháo Mắt bay';
         if(this.map===3){e.mark=null;e.markTime=0}
         this.enemies.push(e);
         if(this.left>0)this.left--;
@@ -1454,8 +1454,27 @@ ward(n,t=5){
       let scale=d>ideal?1:d<ideal-.45?-.48:0;
       if((e.type==='archer'||e.type==='bat'||e.type==='ultron') && d<3.2)scale=-.24;
       if(board||goal!==target)scale=1;
+      // A waiting melee unit can be pinned behind another attacker. Slide
+      // around that ally on a stable side, never off the deck or mid-swing.
+      if(goal===target&&scale>0&&e.type!=='boss'&&e.reach<5&&e.cd< -1.5&&
+         d>e.reach&&d<e.reach+2.6&&e.swing<=0&&!e.root&&
+         (this.routeVersion!==1||W.nearZone(this.map,e.x,e.z)>=0)){
+        const ux=(target.x-e.x)/d,uz=(target.z-e.z)/d;
+        for(const ally of this.enemies){
+          if(ally===e||ally.hp<=0)continue;
+          const x=ally.x-e.x,z=ally.z-e.z,forward=x*ux+z*uz;
+          if(forward>.15&&forward<1.6&&Math.abs(x*uz-z*ux)<1.02){
+            e.yaw+=(e.id%2?1:-1)*1.10;
+            break;
+          }
+        }
+      }
       if(e.swing>.28)scale=0;
-      const pace=e.root>0?0:e.pace*(e.slow ? .44 : 1);
+      // Slow walkers rejoin a distant fight a little sooner. Fade out the
+      // march bonus well before attack range. No change to control effects.
+      const march=this.routeVersion===1&&e.type!=='boss'&&!e.slow&&d>18&&e.pace<1.4
+        ? Math.min(.23,1.4-e.pace)*Math.min(1,(d-18)/6) : 0;
+      const pace=e.root>0?0:(e.pace+march)*(e.slow ? .44 : 1);
       e.x+=Math.sin(e.yaw)*dt*pace*scale;
       e.z+=Math.cos(e.yaw)*dt*pace*scale;
       e.speed=e.root>0?0:Math.abs(scale)*(e.slow ? .44 : 1);

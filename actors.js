@@ -14,6 +14,10 @@ globalThis.Actors = (() => {
   const festival={fur:'#ffd684',stripe:'#d75622',cream:'#fff7de',teal:'#651739',sea:'#da203f',
     red:'#c60c32',ruby:'#ff573e',gem:'#ffed66',iris:'#008f94',brow:'#832732',cheek:'#ff6e64'};
 
+  const pilot={fur:'#f7ad50',stripe:'#a54626',cream:'#fff3cd',teal:'#3b2430',sea:'#955331',
+    red:'#0d6271',ruby:'#33c8bb',gem:'#94fbdf',iris:'#167e93',brow:'#672029',cheek:'#ff8e64'};
+  const courier={fur:'#feefe0',stripe:'#ca623c',cream:'#fffbef',teal:'#173f70',sea:'#2676ac',
+    red:'#b62e35',ruby:'#ff6453',gem:'#ffd06a',iris:'#147895',brow:'#73332d',cheek:'#ffa989'};
   function jewel(g,x,y,z,r,h,color){
     g.tube(x,y-h*.25,z,0,r,h*.5,color,5);
     g.tube(x,y+h*.25,z,r,0,h*.5,color,5);
@@ -193,7 +197,39 @@ globalThis.Actors = (() => {
     }
   }
   function headpiece(g,t,coat,sway){
-    if(coat===festival){
+    if(coat===pilot){
+      // Padded cap, copper rims and angled reflections sit above the brows.
+      g.ball(0,.318,-.058,.485,.225,.408,'#683224',14,7);
+      g.ball(0,.343,-.051,.488,.065,.444,'#39202a',14,5);
+      link(g,-.093,.364,.37,.093,.364,.37,.029,gold);
+      for(let s=-1;s<=1;s+=2){
+        g.push(.188*s,.372,.333,-.42,.25*s);
+        g.ball(0,0,0,.181,.154,.072,'#492427',12,6);
+        g.ball(0,.003,.031,.165,.139,.061,'#ffb448',12,6);
+        g.ball(0,.003,.057,.132,.107,.054,'#124060',12,6);
+        g.ball(0,.008,.072,.116,.089,.047,'#177f91',12,6);
+        g.tri([-.106,.026,.099],[.033,.082,.097],[-.041,-.021,.127],'#a7ffed');
+        g.ball(.061,.021,.111,.021,.021,.013,white,6,3);g.pop();
+        g.ball(.538*s,.045,-.051,.098,.142,.139,'#543036',8,6);
+        g.ball(.59*s,.054,-.038,.057,.09,.092,gold,8,5);
+        link(g,.36*s,.336,.225,.55*s,.135,-.042,.044,'#633020');
+      }
+    }else if(coat===courier){
+      // A tilted postal cap and a sealed envelope. It shares the ordinary rig.
+      g.push(.012,.379,.009,-.095,0,-.118);
+      g.tube(0,.02,0,.414,.461,.144,courier.teal,13);
+      g.ball(0,.096,-.016,.47,.121,.416,courier.sea,14,6);
+      g.ball(0,-.018,.282,.412,.044,.252,'#102c4f',14,4);
+      g.tube(0,.015,0,.444,.446,.038,gold,14);
+      g.push(0,.092,.432,-.2);g.box(0,0,0,.226,.136,.024,cream);
+      g.tri([-.11,.067,.017],[.11,.067,.017],[0,-.021,.019],'#e6a66a');
+      g.ball(0,-.012,.021,.031,.032,.014,red,7,4);g.pop();
+      g.pop();
+      for(let s=-1;s<=1;s+=2)for(let i=0;i<2;i++){
+        const x=s*(.699-.052*i),y=.516-.113*i;
+        g.tri([s*.379,.352-.052*i,.146],[x,y,.074],[s*.503,y-.151,.125],i?gold:cream);
+      }
+    }else if(coat===festival){
       paradeFan(g,t,sway);
     }else if(coat===lunar){
       for(let s=-1;s<=1;s+=2){
@@ -964,10 +1000,9 @@ globalThis.Actors = (() => {
         a.z=.235+.31*strike-.073*load+.64*impulse-.67*slack+.064*dash;
         a.rx=(crystal?.349:.145)+(crystal?.801:.96)*strike-.38*load+.18*backstroke+sway+.57*tilt-.54*dash;
         a.ry=(crystal?.311*sign:.17)*work+.082*fan;
-        a.rz=(crystal?-.505:-.294)-.155*run-.079*roll+(crystal?.16*sign:.08)*strike;
-        b.x+=.058*strike;b.y+=.118+.125*load;b.z+=.105+.148*strike;
-        // Keep the support paw on the lower shaft instead of posing it nearby.
-        shaftGrip(a,b,crystal?.43:.39);break;
+        a.rz=(crystal?-.505:-.52)-.155*run-.079*roll+(crystal?.16*sign:.08)*strike;
+        // The support paw is fitted after limiting the upper wrist.
+        break;
       }
       case 'twin':case 'duals':{
         const left=kind==='duals'?!!p.dualLeft:combo===2;
@@ -1049,7 +1084,10 @@ globalThis.Actors = (() => {
     }
     if(kind==='sword'||kind==='saber'||kind==='blade')levelWrist(a,frame,1.717,.514);
     else if(kind==='disc'||kind==='umbrella'||kind==='fan')levelWrist(a,frame,kind==='umbrella'?1.30:1.495,kind==='umbrella'?.633:kind==='fan'?.647:.552);
-    else if(kind==='staff'||kind==='crystal')levelWrist(a,frame,1.527,.512);
+    else if(kind==='staff'||kind==='crystal'){
+      levelWrist(a,frame,1.527,.512);
+      shaftGrip(a,b,kind==='crystal'?.43:.39);
+    }
     else if(kind==='twin'||kind==='duals'){
       levelWrist(a,frame,1.75,.47);levelWrist(b,frame,1.75,.47);
     }
@@ -1107,7 +1145,7 @@ globalThis.Actors = (() => {
   const stillFeet={leftRock:0,rightRock:0,dash:0,ltoe:0,rtoe:0,lx:-.189,rx:.189,
     lz:0,rz:0,ly:0,ry:0,extension:0,pelvis:0};
   function hero(g,p,t,run=0,lounge=null){
-    const coat=p.skin==='festival'?festival:p.skin==='jade'?jade:p.skin==='lunar'?lunar:dawn;
+    const coat=p.skin==='pilot'?pilot:p.skin==='courier'?courier:p.skin==='festival'?festival:p.skin==='jade'?jade:p.skin==='lunar'?lunar:dawn;
     const {fur,stripe,cream,teal,red,ruby}=coat;
     const crown=p.armor==='crown',chain=p.armor==='chain';
     const ids=p.kitIds||p.gearIds,weaponId=equippedVisual(p,'weapon');

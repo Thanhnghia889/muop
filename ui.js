@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const viNumber=new Intl.NumberFormat('vi-VN');
 const num=x=>viNumber.format(Math.floor(x));
 const btn=(id,text,cls='')=>'<button id="'+id+'" class="'+cls+'">'+text+'</button>';
-const money=(k,n)=>'<span class="coin">'+gearIcon(k==='chest'?'chest-star':k)+num(n)+'</span>';
+const money=(k,n)=>'<span class="coin" role="img" aria-label="'+num(n)+' '+({gold:'vàng',gem:'kim cương',ruby:'ruby',chest:'rương'}[k]||k)+'">'+gearIcon(k==='chest'?'chest-star':k)+num(n)+'</span>';
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const keys=new Set(),fingers=new Map(),joy={x:0,z:0,id:null};
 const portrait=matchMedia('(orientation: portrait)');
@@ -143,6 +143,7 @@ function cue(text){
   $('#combatCue').textContent=text;cueUntil=battle.time+1.8;
 }
 function setMode(m){
+  if(mode==='offers'&&m!=='offers'&&!trial)globalThis.MuopStore?.leave();
   globalThis.skillTouch?.reset();
   battle?.clearSkillInput?.();
   rewardShow.reset();
@@ -159,7 +160,7 @@ function setMode(m){
   $('#home').inert=$('#hud').inert=panel;
   sound.scene(!battle?0:m==='fight'?(battle.wave===10?4:battle.map===3?5:battle.map+1):-1,battle?.map);
 }
-const panelIcons={choice:'up',won:'lotus',lost:'hero',rollResult:'gem',rollInfo:'gem',chestGuide:'chest',loot:'chest',forgeConfirm:'hammer',purchaseFit:'shop',gear:'bag',shop:'shop',settings:'settings',help:'book',more:'menu',journal:'book',maps:'lotus',chests:'chest',pouch:'hero',skins:'skin',energy:'energy',room:'target',updates:'update',pauseMenu:'pause',statSheet:'power',artPlanner:'arcane',forgeRoom:'hammer',roles:'hero',rollShop:'gem',supplies:'bag'};
+const panelIcons={offers:'shop',choice:'up',won:'lotus',lost:'hero',rollResult:'gem',rollInfo:'gem',chestGuide:'chest',loot:'chest',forgeConfirm:'hammer',purchaseFit:'shop',gear:'bag',shop:'shop',settings:'settings',help:'book',more:'menu',journal:'book',maps:'lotus',chests:'chest',pouch:'hero',skins:'skin',energy:'energy',room:'target',updates:'update',pauseMenu:'pause',statSheet:'power',artPlanner:'arcane',forgeRoom:'hammer',roles:'hero',rollShop:'gem',supplies:'bag'};
 function panel(name,title,body,close=true,actions=''){
   const origin=document.activeElement?.id;
   setMode(name);$('#notice').hidden=true;
@@ -222,7 +223,7 @@ function paintWallet(){
   coins.setAttribute('aria-label',num(s.gold)+' vàng, '+num(s.gem)+' kim cương, '+num(s.ruby)+' ruby');
 }
 function home(){
-  battle=null;recordTrail(s.run);bar();setMode('home');updateInfo();updater.lobby();
+  battle=null;recordTrail(s.run);bar();setMode('home');updateInfo();updater.lobby();globalThis.syncMarket?.();
 }
 // Four landmarks, shared by the map, the logbook and the pause screen.
 const atlasIllustrations=[
@@ -266,7 +267,7 @@ function chapterGear(i){
 function showJournal(){
   const marked=i=>s.explorationTrails?.[i]===true;
   const victories=i=>Math.max(0,Math.floor(Number(s.wins[i])||0));
-  const total=islands.reduce((n,_,i)=>n+Number(marked(i))+Number(victories(i)>0),0);
+  const total=journalMarks();
   const chapter=(m,i)=>{
     const trail=marked(i),wins=victories(i);
     return '<details class="journalCard" data-map="'+i+'"><summary>'+atlasPlate(i)+'<span>'+m.name+'</span>'+
@@ -278,6 +279,7 @@ function showJournal(){
   };
   panel('journal','Sổ tay','<div class="readScroll"><div class="journalGrid">'+islands.map(chapter).join('')+'</div>'+
     '<details class="bookEntry"><summary>'+campaign.title+'</summary><p>'+campaign.prologue+'</p></details>'+
+    '<div class="journalGift">'+icon('skin')+'<span><b>Sứ Giả Bánh Bay</b><small>'+(total===8?'Đã mở trong Tủ áo.':'Tìm rương bí mật và hạ trùm ở cả 4 ải để mở áo.')+'</small></span>'+btn('journalLooks',total===8?'Mặc thử':'Xem áo')+'</div>'+
     (campaign.complete(s.wins)?'<details class="bookEntry journalFinale"><summary>Hồi kết · Bốn cổng đã đủ</summary><p>'+campaign.finale+'</p></details>':'')+'</div>',true,
     '<output class="journalTally" aria-label="'+total+' trên 8 dấu ấn">'+(total===8?'Dấu ấn Tam Giới':'Dấu ấn')+' '+total+'/8</output>'+btn('records','Dị bản'));
 }
@@ -665,12 +667,12 @@ function approveFit(){
   if(!affordable)return tell('Chưa đủ tài nguyên.');
   const old={...s,bag:s.bag,equip:s.equip};
   s.bag={...s.bag};s.equip={...x.draft,...(s.equip.aid?{aid:s.equip.aid}:{})};
-  for(const [k,v] of Object.entries(total))s[k]-=v;
+  for(const [k,v] of Object.entries(total))Object.assign(s,directCharge(k,v));
   for(const id of missing)s.bag[id]=1;
   save();
   if(!writable){Object.assign(s,old);return tell('Chưa lưu được. Tài nguyên chưa bị trừ.')}
   kit=stats(s);
-  $('#wallet').innerHTML=['gold','gem','ruby'].map(k=>money(k,s[k])).join('');
+  paintWallet();
   if(missing.length)sound.play('pickup');else sound.play('upgrade');
   exitStats();tell(s.run?'Đã mặc cho trận mới. Trận lưu giữ nguyên.':'Đã mặc bộ trang bị.');
 }
@@ -796,10 +798,10 @@ function rollShop(){
       .map(id=>'<span title="'+items[id][0]+'">'+gearIcon(id)+'</span>').join('');
     const buttons=[1,10].map(n=>{
       const cost=pool.price*n;
-      return '<button data-draw="'+key+'" data-times="'+n+'" id="draw-'+key+'-'+n+'" '+(s[key]<cost||!writable?'disabled':'')+
+      return '<button data-draw="'+key+'" data-times="'+n+'" id="draw-'+key+'-'+n+'" '+(drawBalance(key)<cost||!writable?'disabled':'')+
         ' aria-label="Quay '+n+' lần với '+cost+' '+pool.label+'">Quay ×'+n+money(key,cost)+'</button>';
     }).join('');
-    return '<article class="rollSide '+key+'"><div class="rollTitle">'+gearIcon(key)+'<b>'+pool.label+'</b>'+
+    return '<article class="rollSide '+key+'"><div class="rollTitle">'+gearIcon(key)+'<b>'+pool.label+(key==='gem'&&paidGems()?' · dùng được '+num(drawBalance('gem')):'')+'</b>'+
       '<button id="info-'+key+'" aria-label="Tỷ lệ và danh sách vật phẩm '+pool.label+'">?</button></div>'+
       '<div class="rollSample">'+sample+'</div><div class="rollRates">'+rates+'</div><div class="rollButtons">'+buttons+'</div></article>';
   }).join('');
@@ -837,7 +839,7 @@ function shelves(shop){
   if(shop)ids.sort((a,b)=>Number(!!s.bag[a])-Number(!!s.bag[b]));
   else ids.sort((a,b)=>Number(s.equip[items[b][1]]===b)-Number(s.equip[items[a][1]]===a)||itemTier(b)-itemTier(a));
   const list='<div class="shelf"><div class="filterBar"><select id="itemFilter" aria-label="Lọc theo loại hoặc bộ">'+keys.map(k=>'<option value="'+k+'"'+(k===view.filter?' selected':'')+'>'+groups[k]+'</option>').join('')+
-    '</select><b>'+ids.length+' món</b></div><div class="catalog"><div class="cards'+(!shop&&ids.length<=4?' starter':'')+'">'+ids.map(id=>catalogItem(id,shop)).join('')+'</div></div></div>';
+    '</select>'+(shop?btn('shopOffers','Gói và quà'):'<b>'+ids.length+' món</b>')+'</div><div class="catalog"><div class="cards'+(!shop&&ids.length<=4?' starter':'')+'">'+ids.map(id=>catalogItem(id,shop)).join('')+'</div></div></div>';
   return {ids,list};
 }
 function showcase(){
@@ -897,11 +899,11 @@ function previewGear(id){
 function chests(){
   const ids={star:'openChest',dawn:'openDawn',eclipse:'openEclipse'};
   const all=Object.entries(chestKinds).map(([id,kind])=>{
-    const count=chestCount(id),paid=id==='star'&&!count,open=count>0||(paid&&s.gem>=25);
+    const count=chestCount(id),paid=id==='star'&&!count,open=count>0||(paid&&drawBalance('gem')>=25);
     const button='<button class="gold" id="'+ids[id]+'"'+(open?'':' disabled')+' aria-label="Mở '+kind.name+'">'+
       (paid?'Đổi '+money('gem',25):count?'Mở':'Chưa có')+'</button>';
     return '<section class="chestTile '+id+'"><div class="chestStamp">'+chestIcon(id)+'<i>×'+count+'</i></div><h3>'+kind.name+
-      '</h3><p class="chestEarn">'+kind.earn+'</p>'+button+'</section>';
+      '</h3><p class="chestEarn">'+(paid&&paidGems()?'Kim cương có thể đổi · '+num(drawBalance('gem')):kind.earn)+'</p>'+button+'</section>';
   }).join('');
   panel('chests','Rương','<div class="chestGrid">'+all+'</div>',true,header()+btn('supplies','Vật phẩm')+btn('chestGuide','?','oddsLink'));
   $('#chestGuide').setAttribute('aria-label','Nguồn rương và tỷ lệ nhận đồ');
@@ -954,14 +956,17 @@ function shopAction(op,id){
   const o=items[id],n=s.bag[id];
   if(!o||battle||!collectionsView[mode]||collectionsView[mode].id!==id||!$('#preview-'+id))return;
   const previous=s.equip[o[1]];
-  if(mode==='gear'&&op==='use'&&n)s.equip[o[1]]=id;
+  if(mode==='gear'&&op==='use'&&n){
+    if(!storeGear({equip:{...s.equip,[o[1]]:id}}))return tell('Chưa lưu được trang bị.');
+  }
   else if(mode==='shop'&&op==='buy'&&!n&&o[4]!==null){
     if(s[o[4]]<o[5])return tell('Chưa đủ tiền cho vật phẩm này');
-    s[o[4]]-=o[5];grant(id);receipt({[id]:1},true);
+    if(!storeGear({...directCharge(o[4],o[5]),bag:{...s.bag,[id]:1}}))return tell('Chưa lưu được. Chưa trừ tiền.');
+    receipt({[id]:1},true);
   }else return;
   // Updating two rows avoids rebuilding every SVG and losing the shop's scroll position.
   const shop=mode==='shop',scroller=$('.catalog'),scroll=scroller.scrollTop;
-  kit=stats(s);save();
+  kit=stats(s);
   paintWallet();
   if(shop)$('#modal .wallet').outerHTML=header();
   if((shop&&collectionsView.shop.filter==='sale')||(!shop&&collectionsView.gear.filter==='worn')){
@@ -1222,7 +1227,7 @@ function results(title,details,buttons){
 }
 function victoryPanel(finale,story,prize=''){
   const b=battle;
-  const chapter=story||finale?'<details class="bookEntry chapterBeat"><summary>'+(finale?'Hồi kết · Bốn cổng đã đủ':islands[b.map].chapter)+'</summary><p>'+(finale?campaign.finale:story)+'</p></details>':'';
+  const chapter=story||finale?'<details class="bookEntry chapterBeat" open><summary>'+(finale?'Hồi kết · Bốn cổng đã đủ':islands[b.map].chapter)+'</summary><p>'+(finale?campaign.finale:story)+'</p></details>':'';
   const reward=b.bossLoot&&b.bossLootMessage?'<small>'+b.bossLootMessage+'</small>':'';
   results(finale?'Hồi kết':'Chiến thắng',prize+'<div class="lootScore">'+bossSummary()+'</div>'+reward+chapter,
     btn('exit','Về sảnh',b.map===3?'gold':'')+btn('retry','Chơi lại '+cost(b.map))+(b.map===3?'':btn('advance','Ải kế '+cost((b.map+1)%islands.length),'gold')));
@@ -1233,7 +1238,7 @@ function bossSummary(){
 }
 function lost(){
   sound.play('lose');
-  results(battle.timedOut?'Hết giờ':'Mướp cần nghỉ',battle.usedRevive?'<p>Lướt ra ngoài khi vùng đỏ sắp khép.</p>':'',
+  results(battle.timedOut?'Hết giờ':'Mướp cần nghỉ','<p class="retryHint">'+(battle.timedOut?'Ưu tiên sát thương lên trùm từ phút thứ 5.':battle.wave===10?islands[battle.map].hint:'Đi vòng ngoài đám đông. Lướt qua khe hở khi lính khép vòng.')+'</p>',
     btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map),battle.usedRevive?'gold':'')+(battle.usedRevive?'':btn('revive','Hồi sinh miễn phí','gold')));
 }
 function back(){
@@ -1247,7 +1252,7 @@ function back(){
     $('.catalog').scrollTop=f.scroll;$('#forge-'+f.id)?.focus({preventScroll:true});return true;
   }
   if(mode==='rollInfo'||mode==='rollResult'){rollShop();return true}
-  if(mode==='rollShop'){inventory(true);return true}
+  if(mode==='rollShop'||mode==='offers'){inventory(true);return true}
   if(mode==='artPlanner'){artPlan=null;inventory();return true}
   if(mode==='purchaseFit'){renderStats();return true}
   if(mode==='statSheet'){exitStats();return true}
@@ -1267,12 +1272,14 @@ function action(id){
   if(id==='finishLoot')return askFinish();
   if(id==='leaveLoot')return finishVictory();
   if(id==='openOwned'&&mode==='shop'){collectionsView.gear.filter='all';inventory(false,collectionsView.shop.id);return}
+  if(id==='journalLooks'&&mode==='journal'){skinPanel();chooseLook('courier');return}
   if(id==='planArts'){planArts();return}
   if(mode==='artPlanner'){
     if(id==='planSave')return savePlan();
     if(id==='planReset'){artPlan=equippedArts({...s,mainArts:[]},kit.opening);previewArts();return}
   }
   sound.unlock();sound.play('click');
+  if(globalThis.offerAction?.(id))return;
   if(forgeAction(id))return;
   if(id.startsWith('forge-')&&mode==='gear')return forgeRoom(id.slice(6));
   if(id==='rollShop'&&mode==='shop')return rollShop();

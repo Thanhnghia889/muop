@@ -1,0 +1,37 @@
+/* Tiệm dùng cùng giấy kem, mực nâu và điểm nhấn ngọc với Sổ tay. */
+#gameUi #shade #modal.offers{width:min(94vw,860px);height:min(94dvh,520px);display:flex;flex-direction:column}
+#gameUi #shade #modal #shopOffers{flex:none;padding-inline:10px}
+#modal .storeLayout{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:10px}
+#modal .storeModel{min-height:0;display:flex;flex-direction:column;gap:6px}
+#gameUi #shade #modal .storeModel #displayCase{height:auto;flex:1;min-height:0}
+#modal .storeScroll{min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;padding:0 3px 5px}
+#gameUi #shade #modal.offers .storeLine{background:#fffaf0;border:1px solid #d3ae79;border-radius:9px;margin-top:5px;padding:5px 7px;min-height:56px;font-size:1em;box-shadow:none}
+#gameUi #shade #modal.offers .storeLine:last-of-type{background:#f0f8ee;border-color:#81ac91}
+#gameUi #shade #modal.offers .storeLine>svg{background:transparent;box-shadow:none;padding:0}
+#gameUi #shade #modal.offers .storeLine>div{padding:0}
+#modal .storeLine,#modal .journalGift{display:flex;align-items:center;gap:9px;padding:8px 0;min-width:0;border-bottom:1px solid #e4bd8b}
+#modal .storeLine>div,#modal .journalGift>span{flex:1;min-width:0}
+#gameUi #shade #modal :is(.storeLine,.journalGift)>svg{width:clamp(27px,5vw,42px);height:auto;max-height:44px;flex:none}
+#gameUi #shade #modal :is(.storeLine,.journalGift) :is(b,small){display:block;line-height:1.32;text-align:left;color:#4c2c23;white-space:normal}
+#gameUi #shade #modal :is(.storeLine,.journalGift) small{font-size:max(12px,.93em);color:#71442f;margin-top:2px}
+#gameUi #shade #modal .storeLine button{min-width:83px;max-width:38%;padding-inline:7px;flex:none;white-space:normal;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#gameUi #shade #modal .storeLine button:disabled{opacity:1;background:#f4ead8;border:1px solid #c8a883;color:#665042;box-shadow:none;cursor:default}
+#gameUi #shade #modal.offers p,#marketWallet{margin:0;padding:6px 0;line-height:1.38;font-size:max(12px,.95em);text-align:left}
+#gameUi #shade #modal.offers #marketState{border-radius:7px;padding:7px 9px;color:#194c4b;background:#dbf2e5}
+#marketWallet{color:#603d2c;font-weight:700}
+#marketWallet:empty{display:none}
+.storeLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#modal .storeLinks button[hidden]{display:none!important}
+#gameUi #shade #modal .journalGift{border:1px solid #daac75;border-radius:10px;padding:8px;background:#fff6d6}
+#gameUi #shade #modal #suits .suit:is(.courier,.pilot) i:not(:empty){background:#794532}
+#gameUi #shade #modal #suits .suit.pilot canvas{background:#9bdcd9}
+#gameUi #shade #modal #suits .suit.courier canvas{background:#b9e1ff}
+#gameUi #shade #modal :is(.storeScroll,.storeLine button,.journalGift button,#shopOffers):focus-visible{outline:3px solid #165958;outline-offset:-3px}
+@media(max-height:320px),(max-width:600px){
+ #gameUi #shade #modal.offers{width:96vw;height:94dvh}
+ #modal .storeLayout{grid-template-columns:minmax(0,33fr) minmax(0,67fr);gap:7px}
+ #gameUi #shade #modal.offers .storeLine{gap:5px;min-height:50px;padding:4px 5px}
+ #gameUi #shade #modal .storeLine button{min-width:66px;padding-inline:4px}
+ #gameUi #shade #modal #shopOffers{padding-inline:6px}
+ #gameUi #shade #modal .storeModel #displayCase b{font-size:12px}
+}

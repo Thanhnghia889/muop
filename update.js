@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   // Sửa dòng JSON này trước khi chạy node tools/release.cjs.
-  const build = {"version":"2.24.0","notes":["Đặt bom thay Bẫy Pháo. Chạm đặt tại chân hoặc kéo chọn chỗ. Bom nổ sau 1,2 giây.","Hiệu ứng mới cho bom, chém, sét, băng và các chiêu khác. Giữ vùng né của trùm dễ thấy.","Giữ đồ, bộ chiêu và trận đã lưu. Bẫy đã đặt từ bản trước vẫn hoạt động như cũ."]};
+  const build = {"version":"2.25.0","notes":["Bốn ải kể một vụ mất đèn. Theo manh mối, kiếm danh hiệu và xem kết thúc trong Sổ tay.","Tiệm có mục Gói và quà. Giá và quảng cáo chỉ hiện khi dịch vụ chính thức sẵn sàng.","Giữ nguyên đồ, kỹ năng và tiến độ. Các chức năng mới đều là tùy chọn."]};
   const scope = new URL('./', document.currentScript.src).href;
   const key = 'muop25d:' + scope, current = scope + '__current';
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -177,7 +177,7 @@
     };
     function bindPanel() {
       const panel = document.getElementById('modal'), status = document.getElementById('upState');
-      if (!panel || !status || document.getElementById('androidFeed')) return;
+      if (window.MuopStore || !panel || !status || document.getElementById('androidFeed')) return;
       const button = document.createElement('button');
       button.id = 'androidFeed';
       button.textContent = 'Kênh cập nhật Android';
