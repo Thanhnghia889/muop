@@ -420,19 +420,53 @@ body,#gameUi,#gameUi :where(button,small,h1,h2,h3,aside,div,b,i,strong,span,em,a
 #gameUi #hud #actions #attack{background:#da5e22;border:2px solid #ffef9d}
 #gameUi #hud #actions #petSkill{background:#834e84;border:2px solid #ffe895;border-radius:30%}
 #gameUi #hud #actions button.held{outline:2px solid #fff9d6;box-shadow:inset 0 0 0 4px #ffd258;transform:scale(.94)}
-#gameUi #hud #life,#gameUi #hud #wave,#gameUi #hud #routeRadar,#gameUi #hud #pause{
- border:1.5px solid #502f36;background:#fff0c7ed;box-shadow:0 2px #8b4d36;color:#492935;text-shadow:none
+/* Status captions always sit on dark lacquer. Only the separate coloured rail
+   changes width. This also leaves room for long boss names at 480 x 270. */
+#gameUi #hud :is(#life,#wave,#routeRadar,#pause){
+ background:#103341f5;color:#fff7dd;border:1px solid #ffda86;border-radius:10px;box-shadow:0 2px 0 #412938ad;text-shadow:none;
+ font-variant-numeric:tabular-nums;
 }
-#gameUi #hud #life{padding:4px 5px;gap:3px;border-radius:11px}
-#gameUi #hud #life .meter{background:#49323c;border:1px solid #623c3e;border-radius:6px}
-#gameUi #hud #life .meter b{background:#271f37b8;color:#fffce8;line-height:1.14}
-#gameUi #hud #wave{padding-inline:.72em;border-radius:10px}
-#gameUi #hud #wave:after{background:#dc7c27}
-#gameUi #hud #boss{background:#612436;border:1.6px solid #ffdc89;box-shadow:0 2px #642233}
-#gameUi #hud #boss .meter{background:#331e31}
-#gameUi #hud #routeRadar :is(strong,span){text-shadow:none;color:#523239}
-#gameUi #hud #routeRadar{border-radius:10px;padding:3px 4px;background:#fff4d5ed}
-#gameUi #hud #routeRadar canvas{border:1px solid #804f4a}
+#gameUi #hud #pause{border-radius:50%;color:#fff1c5;background:#174654}
+#gameUi #hud #life{padding:4px 7px 5px;gap:3px;max-width:25vw;min-width:min(24vw,146px);width:clamp(120px,21vw,265px)}
+#gameUi #hud :is(#life,#boss) .meter{background:none;box-shadow:none;border:0;border-radius:0;padding:0 0 4px;margin:0;overflow:visible;height:auto;line-height:1}
+#gameUi #hud :is(#life,#boss) .meter::before,#gameUi #hud :is(#life,#boss) .meter i{
+ position:absolute;inset:auto 0 0 0;display:block;height:3px;border-radius:3px;border:none;box-shadow:none;min-width:0;
+}
+#gameUi #hud :is(#life,#boss) .meter::before{content:"";background:#54717b}
+#gameUi #hud :is(#life,#boss) .meter b{
+ display:flex;align-items:baseline;justify-content:space-between;gap:2px;width:100%;line-height:1.22;
+ margin:0 0 1px;padding:0;font-size:clamp(11px,2.98vh,16px);font-weight:700;background:none;color:white;text-shadow:none;white-space:nowrap
+}
+#gameUi #hud #life .meter:first-child b span:first-child{color:#ffb9ad}
+#gameUi #hud #life .meter:nth-child(2) b span:first-child{color:#95e2ff}
+#gameUi #hud #life .meter .levelName{color:#9cf2c4}
+#gameUi #hud #life .meter .levelName:after{content:" XP"}
+#gameUi #hud #life .meter:nth-child(1) i{background:#ff635e!important}
+#gameUi #hud #life .meter:nth-child(2) i{background:#5acbff!important}
+#gameUi #hud #life .meter:nth-child(3) i{background:#54dca5!important}
+#gameUi #hud #life .meter.low b{color:#fff5bc;background:#842934;border-radius:3px;padding-inline:3px}
+#gameUi #hud #life .meter.low b span:first-child{color:white}
+#gameUi #hud #life .low b span:first-child:before{content:"! "}
+#gameUi #hud #wave{padding:.48em .85em .68em;border-radius:9px;min-width:0;font-weight:700!important;line-height:1.2}
+#gameUi #hud #wave:after{background:#ffd371;bottom:3px;height:2px}
+#gameUi #hud #boss{background:#4b1931;border:1px solid #ffdc89;box-shadow:0 2px #4a2233;padding:4px 8px 5px}
+#gameUi #hud #boss .meter{padding-bottom:7px}
+#gameUi #hud #boss .meter :is(i),#gameUi #hud #boss .meter:before{height:5px}
+#gameUi #hud #boss .meter:before{background:#2b1321}
+#gameUi #hud #boss .meter i{background:#ff5e6b!important;box-shadow:inset 0 1px #ffb295}
+#gameUi #hud #boss .meter b{font-size:clamp(11px,3.06vh,18px)}
+#gameUi #hud #boss .meter b span:last-child{color:#ffe3ac;font-size:.92em}
+#gameUi #hud #routeRadar :is(strong,span){text-shadow:none;color:#fff4d4}
+#gameUi #hud #routeRadar{border-radius:10px;padding:3px 4px 4px;text-align:center;background:#103341ed}
+#gameUi #hud #routeRadar canvas{border:1px solid #4c8180}
+@media(max-width:675px),(max-height:330px){
+ #gameUi #hud #life{padding:3px 5px 4px;gap:2px;width:23.5vw;min-width:0}
+ #gameUi #hud #life .meter .levelName:after{content:" XP";font-size:.9em}
+ #gameUi #hud #life .meter b{font-size:11px;line-height:1.14}
+ #gameUi #hud #boss{padding:3px 5px 4px}
+ #gameUi #hud #boss .meter b{font-size:clamp(10px,2.26vw,12px)}
+}
+@media(max-width:465px){#gameUi #hud #life .meter .levelName:after{content:none}}
 #gameUi #hud #joystick{background:#1538464a;border:2px solid #fff7cecc;box-shadow:0 0 0 1px #533339b5,inset 0 0 0 4px #185a7377}
 #gameUi #hud #joystick:before{border:1px dashed #fbf7dfc2}
 #gameUi #hud #nub{background:#217e88;border:2px solid #fff3c8;box-shadow:inset 0 -4px #164c63,inset 0 3px #7ce0d5,0 2px 0 1px #3920358c}
@@ -604,20 +638,29 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
 #gameUi #hud #actions .artKey{border-color:#ffdf9c;background:#243455}
 #gameUi #hud #actions #cast2{border-color:#ffc551;box-shadow:inset 0 0 0 2px #a9692e,0 3px #562a31}
 #gameUi #hud #actions button.held{outline:2px solid #fff8ce;transform:scale(.94)}
-#gameUi #hud #actions button i:not(:empty){font-size:clamp(11px,2.8vh,17px);background:#17142de0;color:white;line-height:1.18}
+#gameUi #hud #actions button i:not(:empty){
+ z-index:2;font-size:clamp(12px,3.4vh,20px);background:#091b30d9;color:#fff;line-height:1.1;place-content:center;
+ font-variant-numeric:tabular-nums;font-style:normal;pointer-events:none;white-space:nowrap;padding:0;
+}
+#gameUi #hud #actions button:is(.waiting,.needKi) small{visibility:hidden}
+#gameUi #hud #actions button.waiting i::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:conic-gradient(#91ffe3 var(--arc),#bcdbe043 var(--arc));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),black calc(100% - 2px))}
+#gameUi #hud #actions button.needKi i:not(:empty){background:#102747e8;color:#afeaff;font-size:clamp(11px,3vh,17px);border:1px solid #86daff}
+#gameUi #hud #actions button.waiting.held i{background:#0a213abf}
 #gameUi #hud #combatCue{left:41%;max-width:25vw;width:max-content;white-space:normal;text-align:center}
 #gameUi #shade #modal.artPlanner{width:min(728px,96vw);max-height:96vh;display:flex;flex-direction:column;gap:8px}
 #gameUi #shade #modal.artPlanner .heading{flex:none;margin:0}
 .planList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:0;overflow-y:auto;touch-action:pan-y}
 .artPlan{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:5px;border:1px solid #b98658;padding:10px;border-radius:14px;background:#fffae8;text-align:center}
-.artPlan>div{height:60px;display:grid;place-items:center}
+.artPlan .planTop{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px}
+.artPlan .planTop>span{display:flex}
+#gameUi #shade #modal .planValues{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;border-block:1px solid #ebcf9d;padding:7px 0;margin:3px 0;font-variant-numeric:tabular-nums}
+#gameUi #shade #modal .planValues span{display:flex;justify-content:space-between;white-space:nowrap;color:#75422d}
+#gameUi #shade #modal .planValues b{color:#105253}
 #gameUi #shade #modal .artPlan .seal{font-size:14px;margin:0;width:55px;height:55px}
 #gameUi #shade #modal .artPlan small{color:#704031}
 #gameUi #shade #modal .artPlan select,#gameUi #shade #modal .artPlan>b{background:#f5e2b6;color:#47293c;border:1px solid #ad7550;min-height:44px;display:grid;align-items:center;width:100%;border-radius:9px;text-align:center;font-size:1em;font-weight:700;padding:4px 2px}
 #gameUi #shade #modal .artPlan p{margin:0;color:#55362b;line-height:1.38;font-size:.98em;text-align:left}
-.planBar{display:flex;align-items:center;gap:8px;flex:none}
-.planBar span{flex:1;text-align:left}
-#gameUi #shade #modal .planBar button{min-height:43px;margin:0}
 #gameUi #shade #modal.choice #draft button{justify-content:start;gap:.28em}
 #gameUi #shade #modal.choice #draft button b{line-height:1.22}
 #gameUi #shade #modal.choice #draft button strong{margin-top:auto}
@@ -630,12 +673,12 @@ html.quiet #gameUi #modal #pickupMenu .pickupReceipt{--leap:0px;--hop:0px}
  #gameUi #shade #modal.artPlanner .heading{min-height:38px}
  #gameUi #shade #modal.artPlanner .planList{gap:5px}
  #gameUi #shade #modal.artPlanner .artPlan{padding:5px;gap:2px}
- .artPlan>div{height:33px}
+ .artPlan .planTop{min-height:29px;gap:6px}
+ #gameUi #shade #modal .planValues{margin:0;gap:1px 7px;font-size:11px;padding:2px 0;line-height:1.22}
+ #gameUi #shade #modal .artPlan .planTop .seal{width:28px;height:28px}
  #gameUi #shade #modal .artPlan .seal{font-size:10px;width:31px;height:31px}
  #gameUi #shade #modal .artPlan select,#gameUi #shade #modal .artPlan>b{min-height:40px;font-size:12px}
  #gameUi #shade #modal .artPlan p{font-size:11.5px;line-height:1.24}
- #gameUi #shade #modal .planBar{font-size:11.7px;gap:5px}
- #gameUi #shade #modal .planBar button{padding-inline:8px;min-height:40px}
  #gameUi #shade #modal.choice{padding:6px 9px}
  #gameUi #shade #modal.choice .heading{min-height:26px;margin:0}
  #gameUi #shade #modal.choice #draft{gap:6px;margin:0}

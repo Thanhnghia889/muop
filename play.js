@@ -165,8 +165,8 @@ window.addEventListener('pointermove',e=>{
 for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(lobbyDrag===e.pointerId)lobbyDrag=null});
 window.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('pagehide',()=>{skillTouch.reset();if(mode==='fight')checkpoint()});
-window.addEventListener('blur',()=>{last=due=null;if(mode==='fight')pause()});
-document.addEventListener('visibilitychange',()=>{last=due=null;resetFrameCounter();if(document.hidden&&mode==='fight')pause()});
+window.addEventListener('blur',()=>{last=due=null;if(mode==='fight')pause();else if(mode==='artSample')artShow.suspend();});
+document.addEventListener('visibilitychange',()=>{last=due=null;resetFrameCounter();if(document.hidden&&mode==='fight')pause();else if(document.hidden&&mode==='artSample')artShow.suspend();});
 function stepGame(){
   if(portrait.matches||mode!=='fight')return;
   const dir=(k,d)=>Number(keys.has(k)||keys.has(d));
@@ -230,22 +230,33 @@ const heard=new WeakSet();
 function meter(root,i,label,value,max,color){
   let row=root.children[i];
   if(!row){
-    row=document.createElement('div');row.className='meter';
-    const fill=document.createElement('i');fill.style.background=color;
-    row.append(fill,document.createElement('b'));root.append(row);
+    row=document.createElement('div');row.className='meter';row.setAttribute('role','meter');
+    const fill=document.createElement('i'),text=document.createElement('b');
+    fill.style.background=color;text.append(document.createElement('span'),document.createElement('span'));
+    row.append(fill,text);root.append(row);
   }
   const n=Math.ceil(value);
   if(row.lastValue===n&&row.maxValue===max&&row.label===label)return;
+  const text=row.lastChild,ratio=clip(n/max);
+  if(row.label!==label){
+    row.setAttribute('aria-label',label);
+    // Retain the full XP label for speech at the narrowest size.
+    text.firstChild.textContent=i===2?label.replace(' · XP',''):label;
+    if(i===2)text.firstChild.className='levelName';
+  }
+  if(row.maxValue!==max)row.setAttribute('aria-valuemax',max);
   row.lastValue=n;row.maxValue=max;row.label=label;
-  row.firstChild.style.width=(clip(n/max)*100).toFixed(2)+'%';
-  row.lastChild.textContent=label+' '+n+'/'+max;
+  row.setAttribute('aria-valuenow',Math.max(0,Math.min(n,max)));
+  row.firstChild.style.width=(ratio*100).toFixed(2)+'%';
+  text.lastChild.textContent=n+'/'+max;
+  if(!i&&root.id==='life')row.classList.toggle('low',ratio<=.25);
 }
 function hud(){
   const b=battle,p=b.p,life=$('#life');
   meter(life,0,'HP',p.hp,p.maxHp,'#eb4952');
   meter(life,1,'Ki',p.ki,p.maxKi,'#208ec6');
   meter(life,2,'Cấp '+b.level+' · XP',b.xp,b.xpNext,'#159875');
-  const wave=b.collecting?'Nhặt đồ · '+lootSeconds(b)+'s · '+b.bossTaken+'/'+b.bossTotal:b.training?"Tập · "+b.report.total+" sát thương":clock(b.time)+' / 10:00'+(b.wave===10?' · Trùm':b.kills?' · '+b.kills+' hạ':'');
+  const wave=b.collecting?'Nhặt đồ · '+lootSeconds(b)+'s · '+b.bossTaken+'/'+b.bossTotal:b.training?"Tập · "+b.report.total+" sát thương":b.wave===10?clock(b.time)+'/10:00':clock(b.time)+' / 10:00'+(b.kills?' · '+b.kills+' hạ':'');
   if((b.collecting||!(b.variant&&b.wave===10))&&wave!==hud.line){$('#wave').textContent=wave;hud.line=wave}
   const progress=Math.floor(clip(b.collecting?1-b.lootTicks/lootLimit:b.progress)*1000);
   $('#wave').classList.toggle('lastSeconds',!!b.collecting&&lootSeconds(b)<=5);
@@ -253,6 +264,7 @@ function hud(){
   const boss=b.enemies.find(e=>e.type==='boss'),bossEl=$('#boss');
   if(bossEl.hidden===!!boss)bossEl.hidden=!boss;
   $('#hud').classList.toggle('versus',!!boss);
+  $('#wave').classList.toggle('bossTime',!!boss&&!b.variant);
   if(boss){
     meter(bossEl,0,variants[b.variant]?.name||islands[s.map].boss,boss.hp,boss.maxHp,'#c52655');
   }
@@ -261,7 +273,27 @@ function hud(){
     const slot=p.deck[i],cd=slot?slot.cd:i===-1?p.dashCd:b.petCooldown();
     const cost=slot?b.skillCost(slot):0;
     const label=cd>.02?cd.toFixed(1):p.ki<cost?cost+' Ki':'';
-    const tag=el.querySelector('i');if(tag.textContent!==label)tag.textContent=label;
+    const tag=el.querySelector('i');
+    // A release or a drag can be cancelled. Animate only a cooldown observed
+    // in play, never the initial state of a rebuilt deck or a resumed save.
+    if(slot){
+      const phase=cd>.02?'spent':label?'empty':'ready';
+      if(el.phase!==phase){
+        const was=el.phase;el.phase=phase;
+        el.classList.toggle('fired',phase==='spent'&&!!was);
+        el.classList.toggle('restored',phase==='ready'&&!!was);
+      }
+    }
+    if(tag.textContent!==label){
+      tag.textContent=label;
+      const waiting=cd>.02;
+      el.classList.toggle('waiting',waiting);el.classList.toggle('needKi',!waiting&&!!label);
+      if(waiting){
+        const total=slot?b.skillDelay(slot):i===-1?p.dashDelay:(petSkills[p.petId]?.[1]||cd)*.88**(p.petRank||0);
+        const left=clip(cd/Math.max(.001,total));
+        tag.style.setProperty('--arc',Math.round((1-left)*100)+'%');
+      }else tag.style.removeProperty('--arc');
+    }
   }
 
   let sideTip=globalThis.SecretTrail?.message(b)||'',hint=$('#combatCue');
@@ -304,6 +336,7 @@ function hud(){
 }
 let hudBattle=null,hudDue=0,renderScale=1,lobbyDrag=null,lobbyDragX=0;
 function draw(a,now){
+  if(mode==='artSample')return artShow.paint(1);
   if(battle&&(!Number.isFinite(now)||hudBattle!==battle||now>=hudDue)){
     hud();
     hudBattle=battle;
@@ -408,6 +441,7 @@ function frame(now){
 function syncOrientation(){
   $('#gameUi').inert=portrait.matches;
   if(portrait.matches && mode==='fight')pause();
+  else if(portrait.matches && mode==='artSample')artShow.suspend();
   else if(!portrait.matches && !battle)updater.lobby();
 }
 if(portrait.addEventListener)portrait.addEventListener('change',syncOrientation);

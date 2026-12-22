@@ -108,14 +108,17 @@ class Geometry {
       xyz[k++]=m[2]*a+m[5]*y+m[8]*b+m[11];
     }
   }
-  expand(mesh,col){
+  expand(mesh,col,ramp){
     const {xyz,indices}=mesh,v=this.v,c=this.color(col);
     const r=c[0]+this.flash,g=c[1]+this.flash,b=c[2]+this.flash,o=this.opacity;
     let k=this.n;
     for(let i=0;i<indices.length;i++){
       const j=indices[i]*3;
       v[k++]=xyz[j];v[k++]=xyz[j+1];v[k++]=xyz[j+2];
-      v[k++]=r;v[k++]=g;v[k++]=b;v[k++]=o;
+      if(ramp){
+        const rgb=ramp[mesh.shade[indices[i]]];v[k++]=rgb[0];v[k++]=rgb[1];v[k++]=rgb[2];
+      }else{v[k++]=r;v[k++]=g;v[k++]=b}
+      v[k++]=ramp?254/255:o;
     }
     this.n=k;
   }
@@ -140,7 +143,55 @@ class Geometry {
       const rd=mesh.radius[j];
       this.row(mesh,j,x,y-ry*mesh.latitude[j],z,rx*rd,rz*rd);
     }
-    this.expand(mesh,col);
+    const ramp=this.closeup&&n>=7&&this.opacity===1&&!this.flash?this.roundLight(mesh,col):null;
+    this.expand(mesh,col,ramp);
+  }
+  // A painted patch is a curved mesh with per-vertex colour. The same mesh
+  // works on the packed and fallback path. Keep it in the actor's draw call.
+  lacquer(part){
+    const {v,ix,c}=part,o=this.opacity;
+    if(this.closeup&&o===1)this.opacity=254/255;
+    if(this.ix){
+      const base=this.n>>2;
+      for(let j=0,k=0;j<c.length;j++,k+=3)this.vert(v[k],v[k+1],v[k+2],this.tint(c[j]));
+      this.addFaces(base,ix);
+    }else{
+      for(let j=0;j<ix.length;j++){
+        const i=ix[j],k=i*3;this.point(v[k],v[k+1],v[k+2],c[i]);
+      }
+    }
+    this.opacity=o;
+  }
+  // Approximate the smooth normal on a unit sphere, rotate the light once per
+  // joint and share a small ramp per material. No per-frame vertex allocations.
+  roundLight(mesh,col){
+    const ramps=this.ramps||=new Map();
+    let ramp=ramps.get(col);
+    if(!ramp){
+      const c=this.color(col);ramp=[];
+      for(let i=0;i<32;i++){
+        // Warm key and a cool fill on white fur. Reserve alpha byte 254 for a
+        // fully opaque pre-lit curved surface in close-ups only.
+        const f=i/31,glint=f*f*f*.042,light=[c[0]*(.602+.472*f)+glint,c[1]*(.576+.473*f)+.017*(1-f)+glint,c[2]*(.704+.29*f)+.066*(1-f)+.42*glint];
+        ramp.push(this.rgba?this.tint(light)&0xfeffffff:light);
+      }
+      ramps.set(col,ramp);
+    }
+    const {sin,cos,radius,latitude}=mesh,m=this.m;
+    const shade=mesh.shade||=new Uint8Array(radius.length*sin.length);
+    const k=1/Math.max(.001,Math.sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]));
+    const x=(-.46*m[0]+.72*m[1]+.51*m[2])*k;
+    const y=(-.46*m[3]+.72*m[4]+.51*m[5])*k;
+    const z=(-.46*m[6]+.72*m[7]+.51*m[8])*k;
+    let n=0;
+    for(let j=0;j<radius.length;j++){
+      const v=.424-.56*y*latitude[j],h=.56*radius[j];
+      for(let i=0;i<sin.length;i++){
+        const f=Math.max(0,Math.min(1,v+h*(x*sin[i]+z*cos[i])));
+        shade[n++]=Math.round(f*f*(3-2*f)*31);
+      }
+    }
+    return ramp;
   }
 
   // One soft contact patch is a fan with interpolated vertex alpha.
@@ -242,12 +293,12 @@ class DrawMesh extends Geometry{
     for(let i=0;i<indices.length;i++)dst[p++]=start+indices[i];
     this.ni=p;
   }
-  expand(mesh,col){
+  expand(mesh,col,ramp){
     const v=this.v,rgb=this.tint(this.color(col)),src=mesh.xyz,start=this.n>>2;
     const limit=mesh.radius.length?src.length-6:src.length;
     let p=this.n;
     for(let i=0;i<limit;i+=3){
-      v[p++]=src[i];v[p++]=src[i+1];v[p++]=src[i+2];this.rgba[p++]=rgb;
+      v[p++]=src[i];v[p++]=src[i+1];v[p++]=src[i+2];this.rgba[p++]=ramp?ramp[mesh.shade[i/3]]:rgb;
     }
     this.n=p;this.addFaces(start,mesh.indices);
   }
@@ -300,7 +351,11 @@ class Stage3D{
         // Characters, aiming guides and red warnings keep their contrast.
         if(turn.z>1.5){
           fog=.19*smoothstep(1.,12.,depth-camera.x)+.81*fog;
-          if(turn.z>2.5){
+          // RGB on the static floor quads holds (2u, 2v, 2); dynamic colors never enter here.
+          if(tint.b>1.5){
+            tint=vec4(tint.rg*.5,turn.z>2.5?.34:1.,tint.b>1.9?-1.:-2.);
+            if(turn.z>2.5)fog*=.27;
+          }else if(turn.z>2.5){
             if(tint.r>tint.b){
               tint.rgb*=vec3(.68,.71,.82);
               if(tint.a<.99)tint.a=0.;
@@ -313,13 +368,56 @@ class Stage3D{
       precision ${precision} float;
       varying vec4 tint; varying vec3 pos; varying float fog;
       uniform vec3 mist;
+      uniform sampler2D paving,deck;
+      uniform vec3 portraitLight;
       void main(){
         vec3 n=`+(ext?'normalize(cross(dFdx(pos),dFdy(pos)))':'vec3(0.,1.,0.)')+`;
+        // Occluded parts of Mướp only. A single flat output keeps the colour
+        // independent of overlapping fur, armour and weapon triangles.
+        if(portraitLight.r<0.){
+          vec3 jade=mix(vec3(.043,.44,.49),vec3(.58,1.,.88),smoothstep(.16,2.07,pos.y));
+          gl_FragColor=vec4(jade,1.);
+          return;
+        }
+        if(portraitLight.r>0.&&tint.a>.994&&tint.a<.998){
+          gl_FragColor=vec4(mix(tint.rgb*portraitLight,mist,fog*.96),1.);
+          return;
+        }
+        // Polished facets use a broad band of reflected sky, a narrow edge
+        // and a warm bounce. Byte 253 is reserved for solid showroom metal.
+        if(portraitLight.r>0.&&tint.a>.9900&&tint.a<.994){
+          float d=dot(n,vec3(-.34,.73,.59));
+          float horizon=smoothstep(-.15,.34,d);
+          float edge=pow(max(0.,1.-abs(n.z)),3.);
+          float band=1.-smoothstep(.03,.17,abs(d-.72));
+          vec3 m=tint.rgb*(vec3(.55,.53,.66)+horizon*vec3(.56,.51,.41));
+          m+=vec3(.22,.245,.25)*band+vec3(.24,.151,.062)*edge;
+          gl_FragColor=vec4(mix(m*portraitLight,mist,fog*.96),1.);
+          return;
+        }
+        if(tint.a<-.5){
+          vec3 stone=tint.a< -1.5?texture2D(deck,tint.rg).rgb:texture2D(paving,tint.rg).rgb;
+          vec2 edge=abs(tint.rg-.5);
+          stone*=1.-.095*smoothstep(.34,.51,max(edge.x,edge.y));
+          if(tint.b<.5)stone*=vec3(.43,.49,.63);
+          gl_FragColor=vec4(mix(stone,mist,.48*fog),1.);
+          return;
+        }
         float l=dot(n,vec3(-.48,.75,.46));
         float sun=smoothstep(-.22,.79,l);
         vec3 c=tint.rgb*(vec3(.76,.79,.87)+sun*vec3(.37,.31,.23));
         float rim=max(dot(n,vec3(.77,.42,-.46)),0.);
         c+=vec3(.13,.082,.036)*rim*rim*rim;
+        if(portraitLight.r>0.){
+          // A warm key, cool bounce and a narrow grazing light. Only the close-up
+          // receives this treatment. Glints and warning areas in a fight do not.
+          float wrap=smoothstep(-.52,.68,l);
+          float edge=1.-clamp(n.z*.99+n.y*.12,0.,1.);
+          vec3 lit=tint.rgb*(vec3(.75,.755,.824)+vec3(.29,.26,.196)*wrap);
+          lit+=edge*edge*vec3(.12,.079,.042)*(.6+.4*n.y);
+          lit+=smoothstep(.82,1.,l)*vec3(.037,.027,.014);
+          c=lit*portraitLight;
+        }
         gl_FragColor=vec4(mix(c,mist,fog*.96),tint.a);
       }`);
     gl.linkProgram(p);
@@ -329,13 +427,56 @@ class Stage3D{
     if(this.indexed){this.baseIndices=gl.createBuffer();this.movingIndices=gl.createBuffer()}
     this.base=gl.createBuffer();this.moving=gl.createBuffer();
     this.attrs=['vertex','color'].map(s=>gl.getAttribLocation(p,s));
-    this.loc=Object.fromEntries(['target','camera','screenPos','mist','turn'].map(s=>[s,gl.getUniformLocation(p,s)]));
+    this.loc=Object.fromEntries(['target','camera','screenPos','mist','turn','portraitLight'].map(s=>[s,gl.getUniformLocation(p,s)]));
     for(const attr of this.attrs)gl.enableVertexAttribArray(attr);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.BLEND);// Source RGB is straight. Keep covered destinations opaque when layering a
+    // soft cast shadow on top of the floor and the alpha canvas over the mural.
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    // Bind neutral texels for studio and for devices using the geometric fallback.
+    this.sheet=this.sheetAt(0);this.bridgeSheet=this.sheetAt(1);
+    gl.uniform1i(gl.getUniformLocation(p,'deck'),1);
     gl.clearColor(0,0,0,0);
     canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
     canvas.addEventListener('webglcontextrestored',()=>location.reload());
+  }
+  sheetAt(unit){
+    const gl=this.gl,sheet=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(gl.TEXTURE_2D,sheet);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([140,172,158,255]));
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    return sheet;
+  }
+  prepareFloor(map){
+    if(typeof Image==='undefined'||location.protocol==='file:')return;
+    if(this.floorWanted===map&&this.bridgePending)return;
+    this.floorWanted=map;
+    const request=(unit,name)=>{
+      const pic=new Image(),gl=this.gl;
+      const stale=()=>!unit&&this.floorWanted!==map;
+      const fail=()=>{if(unit)this.bridgePending=false;else if(!stale())this.floorWanted=null};
+      pic.decoding='async';pic.fetchPriority='low';
+      pic.onload=()=>{
+        if(stale()||gl.isContextLost())return;
+        // Only power-of-two sheets: mipmaps are valid even on a WebGL 1 phone.
+        if(pic.naturalWidth!==1024||pic.naturalHeight!==(unit?512:1024))return fail();
+        try{
+          gl.activeTexture(gl.TEXTURE0+unit);
+          gl.bindTexture(gl.TEXTURE_2D,unit?this.bridgeSheet:this.sheet);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+          if(unit)this.bridgeReady=true;else this.floorMap=map;
+        }catch{fail()}finally{gl.activeTexture(gl.TEXTURE0)}
+      };
+      pic.onerror=fail;pic.src=name;
+    };
+    if(!this.bridgePending){this.bridgePending=true;request(1,'cau.webp')}
+    if(this.floorMap!==map)request(0,'nen-'+map+'.webp');
   }
   upload(buffer,mode){
     const gl=this.gl,g=this.geo,count=g.count;
@@ -380,6 +521,11 @@ class Stage3D{
     gl.uniform4f(l.camera,dist,s,c,focal);
     gl.uniform3f(l.screenPos,sx,sy,gl.canvas.height/gl.canvas.width);
     gl.uniform3fv(l.mist,this.geo.color(mist));
+    if(ortho)gl.uniform3f(l.portraitLight,0,0,0);
+    else if(this.floorWanted===3)gl.uniform3f(l.portraitLight,1.01,.93,1.03);
+    else if(this.floorWanted===1)gl.uniform3f(l.portraitLight,1.03,.94,.9);
+    else if(this.floorWanted===2)gl.uniform3f(l.portraitLight,.95,1.,1.06);
+    else gl.uniform3f(l.portraitLight,1.,1.,1.);
     this.project=(u,v,w)=>{
       const scale=.5*focal*innerHeight/(ortho?dist:dist-s*(v-y)-c*(w-z));
       return [(1+sx)*innerWidth*.5+((u-x)*ca-(w-z)*sa)*scale,(1-sy)*innerHeight*.5+(((w-z)*ca+(u-x)*sa)*s-(v-y)*c)*scale];
@@ -405,9 +551,19 @@ class Stage3D{
     this.submit(first,last-first);
     if(light)gl.uniform3f(l.turn,ca,sa,1);
   }
-  end(solid){
+  end(solid,heroStart=0,heroEnd=0){
     const gl=this.gl,total=this.upload(this.moving,gl.STREAM_DRAW);
-    this.draw(this.moving,solid);
+    if(heroStart&&heroEnd>heroStart){
+      // Keep the actual foreground depth. Draw only hidden triangles in jade,
+      // then draw the visible hero, pet and effects normally. No extra FBO.
+      this.draw(this.moving,heroStart);
+      gl.depthMask(false);gl.depthFunc(gl.GREATER);
+      gl.uniform3f(this.loc.portraitLight,-1,0,0);
+      this.submit(heroStart,heroEnd-heroStart);
+      gl.uniform3f(this.loc.portraitLight,0,0,0);
+      gl.depthFunc(gl.LEQUAL);gl.depthMask(true);
+      this.submit(heroStart,solid-heroStart);
+    }else this.draw(this.moving,solid);
     if(total>solid){
       // The opaque pass already bound the moving buffer and its attributes.
       gl.depthMask(false);

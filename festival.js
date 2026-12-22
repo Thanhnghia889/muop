@@ -30,13 +30,17 @@ function festivalHUD(b,boss){
   let msg='';
   if(b.map===3&&boss){
     if(dark&&b.variant)msg=near?'Giữ Thắp · 0,45 s':'Thắp đèn tắt hoặc dụ lao qua đèn sáng';else if(dark)msg=near?'Giữ Thắp hoặc E · 0,45 giây':'Theo vệt vàng tới một đèn';
-    else if(b.counter>0)msg='Phản công +65% · '+b.counter.toFixed(1).replace('.',',')+' giây';
+    else if(b.counter>0)msg='+65% · '+b.counter.toFixed(1).replace('.',',')+' s';
     else if(wind)msg='Gió sắp tắt đèn · Tránh dải đỏ';
   }
   hint.hidden=!msg;
   if(msg){
     $('#combatCue').hidden=true;
-    if(hint.textContent!==msg)hint.textContent=msg;
+    if(hint.textContent!==msg){
+      hint.textContent=msg;
+      if(!dark&&b.counter>0)hint.setAttribute('aria-label','Phản công '+msg);
+      else hint.removeAttribute('aria-label');
+    }
     hint.className=dark?'dark':wind?'warning':'counter';
   }
 }
@@ -58,12 +62,13 @@ function festivalLights(g,b,t,reduced){
     paperLamp(g,x,1.45+bob,z,lit?.83:1.05,lit);
   }
 }
-function markGlyph(c,v,e,x,z,boss){
-  const [u,w]=v.project(x,boss?4.25:e.type==='brute'?3.14:2.85,z);
+function markGlyph(c,v,e,x,z,boss,compact=false){
+  const [u,w]=compact?[x,z]:v.project(x,boss?4.25:e.type==='brute'?3.14:2.85,z);
   // Keep the four-second mark beside the shoulder when a boss callout or
   // a damage number occupies the space directly above the mask.
   const side=u<innerWidth*.5?-1:1;
   c.save();c.translate(boss?u+side*innerHeight*.111:u,boss?w+Math.max(20,innerHeight*.065):w);
+  if(compact)c.scale(.58,.58);
   const frost=e.mark==='frost';
   c.fillStyle='#221938';c.strokeStyle=frost?'#beedff':'#64fff6';c.lineWidth=2.3;
   c.beginPath();c.arc(0,0,9,0,Math.PI*2);c.fill();

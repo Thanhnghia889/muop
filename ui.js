@@ -69,7 +69,7 @@ function issuePrize(){
 function resultStats(){
   const r=battle.report,best=Object.entries(r.skill).sort((a,b)=>b[1]-a[1])[0];
   const lines=[battle.newPrize&&'<b class="newPrize">Đã mở '+battle.newPrize+'</b>',best&&best[1]&&arts[best[0]].name+' · '+num(best[1])+' sát thương',
-    (r.petUses||r.petDamage)&&'Thú cưng · '+r.petUses+' lượt · '+num(r.petDamage)+' sát thương',
+    (r.petUses||r.petDamage)&&'Thú cưng · '+r.petUses+' lượt'+(r.petDamage?' · '+num(r.petDamage)+' sát thương':''),
     r.counters&&r.counters+' lần phản công',battle.relights&&battle.relights+' lần thắp đèn',battle.detonations&&battle.detonations+' lần nổ dấu'].filter(Boolean);
   return lines.length?'<div class="recap">'+lines.map(x=>'<span>'+x+'</span>').join('')+'</div>':'';
 }
@@ -77,8 +77,8 @@ function synergy(id){
  const p=battle.p,has=k=>p.deck.some(q=>q.id===k);
  if(id==='storm'){
    if(['firefly','lynx'].includes(p.petId))return 'Nổ dấu của '+items[p.petId][0];
-   if(p.style?.family==='twin')return 'Nổ dấu Song đao';
    if(has('moon')||has('beacon'))return 'Nổ dấu Trăng';
+   if(p.style?.family==='twin')return 'Nổ dấu đòn thường';
  }
  if(['moon','beacon'].includes(id)&&has('storm'))return 'Tạo dấu cho Ấn Lôi';
  if(['ice','frost'].includes(id)&&p.weapon==='hammer')return 'Búa phá dấu Sương';
@@ -204,6 +204,7 @@ function refillPouch(){
 function bar(){
   $('#gameUi').classList.toggle('testing',trial);
   kit=stats(s);paintEnergy();$('#gameUi').dataset.region=String(s.map);
+  $('#role').dataset.coat=s.skin||'dawn';
   $('#roleName').textContent=trial?'Luyện tập':roles[s.role][0];
   $('#role').setAttribute('aria-label',(trial?'Luyện tập · ':'')+'Vai trò · '+roles[s.role][0]);
   paintWallet();
@@ -211,7 +212,8 @@ function bar(){
   $('#quick').innerHTML=[['gear','bag','Túi đồ'],['shop','shop','Tiệm'],['chests','chest','Rương'],['journal','book','Sổ tay'],['more','menu','Thêm']].map(([id,pic,name])=>btn(id,'<span>'+(id==='chests'?chestIcon('star'):icon(pic))+(id==='chests'&&count?'<i>'+count+'</i>':'')+'</span>'+name)).join('');
   $('#map').innerHTML=atlasPlate(s.map)+'<b>'+(variants[s.run?.variant]?.name||islands[s.map].name)+'</b><i aria-hidden="true">›</i>';
   $('#map').setAttribute('aria-label','Chọn ải · '+$('#map b').textContent);
-  $('#start').innerHTML=s.run?'Tiếp tục':'Chơi '+cost(s.map);
+  const paw='<svg class="trailMark" aria-hidden="true" viewBox="0 0 32 32"><path d="M6 23c0-3 6-12 10-12s10 9 10 12c0 8-6 4-10 4S6 31 6 23Z"/><ellipse cx="5" cy="13" rx="3" ry="4.3" transform="rotate(-25 5 13)"/><ellipse cx="12" cy="6" rx="3" ry="4.4"/><ellipse cx="21" cy="6" rx="3" ry="4.4"/><ellipse cx="28" cy="13" rx="3" ry="4.3" transform="rotate(25 28 13)"/></svg>';
+  $('#start').innerHTML=paw+(s.run?'Tiếp tục':'Chơi '+cost(s.map));
   $('#start').setAttribute('aria-label',s.run?'Tiếp tục trận đã lưu':'Chơi · '+fee[s.map]+' thể lực');
   scene.setup(s.map,true);
   save();
@@ -246,9 +248,11 @@ const atlasIllustrations=[
     '<path fill="#ee5262" d="M5 16h16v13H5zM27 21h18v15H27zM51 14h14v13H51z"/><path fill="#ffbd65" d="M10 17h6v11h-6zM32 22h8v13h-8zM55 15h6v11h-6z"/>'+
     '<path d="M6 15h14M6 30h14m-7 0v5m16-15h14M29 37h14m-7 0v6m16-30h12M52 28h12m-6 0v5" stroke="#ffe4a2" stroke-width="2"/><path d="M0 44h25m25-2h30M7 39h5m51-3h9" stroke="#ef966b" stroke-width="2"/>']
 ];
-function atlasPlate(i){
+function atlasPlate(i,crop=false){
   const [sky,sun,view]=atlasIllustrations[i];
-  return '<svg class="atlasPlate" viewBox="0 0 80 48" aria-hidden="true"><path fill="'+sky+'" d="M0 0H80V48H0Z"/><circle cx="66" cy="12" r="8" fill="'+sun+'"/>'+view+'</svg>';
+  // One 2 x 2 sheet. Inset the viewBox to keep adjacent paintings out of the filter footprint.
+  return '<svg class="atlasPlate" viewBox="1 1 78 46"'+(crop?' preserveAspectRatio="xMidYMid slice"':'')+' aria-hidden="true"><path fill="'+sky+'" d="M0 0H80V48H0Z"/><circle cx="66" cy="12" r="8" fill="'+sun+'"/>'+view+
+    '<image x="'+(-80*(i%2))+'" y="'+(-48*(i>>1))+'" width="160" height="96" href="bon-vi-trum.webp"/></svg>';
 }
 const journalTrails=['Vườn chân mây','Khe thở lửa','Ấn sương lam','Bến đèn lạc'];
 function recordTrail(run){
@@ -264,28 +268,59 @@ function chapterGear(i){
   '<div data-art="'+art+'">'+skillGlyph(arts[art])+'<span><b>'+arts[art].name+'</b><small>'+describeArt(art)+'</small></span></div>'+
   '<div data-gift="'+id+'">'+gearIcon(emblem(id))+'<span><b>'+name+'</b><small>'+desc+'</small><small>Nhặt rương chính sau khi hạ trùm · '+(s.bag[id]?'Đã có trong túi':'Chưa sở hữu')+'</small></span></div></details>';
 }
+// The kitchen is the ending, even if the player visited the lantern festival first.
+function storyPicture(index,text,finale=false){
+  if(index===3&&!finale)return '<p>'+text+'</p>';
+  const n=finale?3:index;
+  const alt=['Mướp nhận than hồng từ Xích Vân','Dấu chân băng dưới khay bánh','Kỳ Lân trong mảnh gương băng','Mướp và Cáo về bếp ăn bánh cùng bà'][n];
+  return '<div class="storyPicture"><span class="storyPrint page'+n+'" role="img" aria-label="'+alt+'"></span><p>'+text+'</p></div>';
+}
+// Each island already stores two discoveries. Read them in both places so
+// revisiting a map cannot award a stamp or reveal an unopened chapter.
+function trailMarks(i){
+  const opened=s.explorationTrails?.[i]===true,won=Number(s.wins[i])>0;
+  const mark=(active,label,glyph)=>'<span class="trailToken'+(active?' earned':'')+'" title="'+label+'" role="img" aria-label="'+label+'">'+glyph+(active?'<i aria-hidden="true">✓</i>':'')+'</span>';
+  return '<span class="trailMarks">'+mark(opened,opened?'Đã tìm rương bí mật':'Chưa tìm rương bí mật',chestIcon('star'))+
+    mark(won,won?'Đã hạ trùm':'Chưa hạ trùm',icon('blade'))+'</span>';
+}
+function courierBadge(){
+  return '<svg viewBox="0 0 52 48" aria-hidden="true" fill="#fff9df" stroke="#482932" stroke-width="1.8" stroke-linejoin="round">'+
+    '<path d="M10 25 1 14l11 3-4-7 13 8h10l13-8-4 7 11-3-9 11"/><path fill="#126986" d="M10 22 13 8Q26 0 39 8l3 14-3 6H13Z"/>'+
+    '<path fill="#f8b23e" d="M11 16q15-5 30 0l1 6H10Z"/><path fill="#153a55" d="M9 22q17-5 34 0-1 8-17 7T9 22Z"/>'+
+    '<path d="M12 26h28v17H12Z"/><path d="m12 26 14 10 14-10m-28 17 10-10m8 0 10 10"/><circle cx="26" cy="35" r="4" fill="#d2402d"/><path fill="#ffe37b" d="m26 8 4 5-4 5-4-5Z"/></svg>';
+}
 function showJournal(){
   const marked=i=>s.explorationTrails?.[i]===true;
   const victories=i=>Math.max(0,Math.floor(Number(s.wins[i])||0));
   const total=journalMarks();
   const chapter=(m,i)=>{
     const trail=marked(i),wins=victories(i);
-    return '<details class="journalCard" data-map="'+i+'"><summary>'+atlasPlate(i)+'<span>'+m.name+'</span>'+
-      '<small>'+(Number(trail)+Number(wins>0))+'/2</small></summary><div class="storyPage">'+
+    return '<details class="journalCard" data-map="'+i+'"><summary>'+atlasPlate(i)+'<span class="trailName">'+m.name+'</span>'+
+      trailMarks(i)+'</summary><div class="storyPage">'+
       '<section class="chapterBeat"><b>'+m.chapter+'</b><p>'+m.story+'</p><small>'+m.relicLore+'</small></section>'+
-      '<section class="chapterReveal">'+(wins?'<b>Dấu vết hé lộ</b><p>'+m.reveal+'</p>':'Hạ '+m.boss+' để tìm manh mối.')+'</section><ul>'+
+      '<section class="chapterReveal">'+(wins?'<b>Dấu vết hé lộ</b>'+storyPicture(i,m.reveal):'Hạ '+m.boss+' để tìm manh mối.')+'</section><ul>'+
       '<li class="'+(trail?'earned':'')+'">'+chestIcon('star')+'<span>'+journalTrails[i]+' · '+(trail?'Đã mở rương bí mật':'Tìm rương từ đợt 4')+'</span></li>'+
       '<li class="'+(wins?'earned':'')+'">'+icon('blade')+'<span>'+m.boss+' · '+(wins?'Đã hạ '+num(wins)+' lần':'Chưa hạ')+'</span></li></ul>'+chapterGear(i)+'</div></details>';
   };
   panel('journal','Sổ tay','<div class="readScroll"><div class="journalGrid">'+islands.map(chapter).join('')+'</div>'+
+    '<div class="journalGift">'+courierBadge()+'<span><b>Sứ Giả Bánh Bay</b><small>'+(total===8?'Đã mở trong Tủ áo.':'Tìm rương và hạ trùm ở 4 ải.')+'</small></span>'+btn('journalLooks',total===8?'Mặc thử':'Xem áo')+'</div>'+
     '<details class="bookEntry"><summary>'+campaign.title+'</summary><p>'+campaign.prologue+'</p></details>'+
-    '<div class="journalGift">'+icon('skin')+'<span><b>Sứ Giả Bánh Bay</b><small>'+(total===8?'Đã mở trong Tủ áo.':'Tìm rương bí mật và hạ trùm ở cả 4 ải để mở áo.')+'</small></span>'+btn('journalLooks',total===8?'Mặc thử':'Xem áo')+'</div>'+
-    (campaign.complete(s.wins)?'<details class="bookEntry journalFinale"><summary>Hồi kết · Bốn cổng đã đủ</summary><p>'+campaign.finale+'</p></details>':'')+'</div>',true,
-    '<output class="journalTally" aria-label="'+total+' trên 8 dấu ấn">'+(total===8?'Dấu ấn Tam Giới':'Dấu ấn')+' '+total+'/8</output>'+btn('records','Dị bản'));
+    (campaign.complete(s.wins)?'<details class="bookEntry journalFinale"><summary>Hồi kết · Bốn cổng đã đủ</summary>'+storyPicture(3,campaign.finale,true)+'</details>':'')+'</div>',true,
+    '<output class="journalTally" aria-label="'+total+' trên 8 dấu ấn">'+(total===8?'Đã đủ':'Dấu ấn')+' '+total+'/8<span class="trailTrack" aria-hidden="true"><i style="width:'+total*12.5+'%"></i></span></output>'+btn('records','Dị bản'));
+  const pages=$$('.journalCard');
+  for(const page of pages)page.addEventListener('toggle',()=>{
+    if(!page.open)return;
+    for(const other of pages)if(other!==page)other.open=false;
+    page.scrollIntoView({block:'start',behavior:'instant'});
+  });
+  const last=$('.journalFinale');
+  if(last)last.addEventListener('toggle',()=>{
+    if(last.open)last.scrollIntoView({block:'start',behavior:'instant'});
+  });
 }
 function showMap(){
-  const cards=islands.map((v,i)=>'<button id="island'+i+'" class="atlasCard'+(i===s.map?' selected':'')+'" aria-current="'+(i===s.map?'true':'false')+'">'+atlasPlate(i)+
-    '<span class="atlasLabel"><b>'+v.name+'</b><small>'+v.boss+'</small></span>'+cost(i)+(s.wins[i]?'<i aria-label="Đã thắng">✓</i>':'')+'</button>').join('');
+  const cards=islands.map((v,i)=>'<button id="island'+i+'" class="atlasCard'+(i===s.map?' selected':'')+'" aria-current="'+(i===s.map?'true':'false')+'" data-map="'+i+'">'+atlasPlate(i,true)+
+    '<span class="atlasLabel"><b>'+v.name+'</b><small>'+v.boss+'</small></span>'+'<span class="mapCosts">'+cost(i)+trailMarks(i)+'</span></button>').join('');
   panel('maps','Chọn ải','<div class="atlasGrid">'+cards+'</div>',true,'<small>Trùm 5:00 · Tối đa 10 phút</small>');
 }
 function selectMap(i){
@@ -350,7 +385,7 @@ function receipt(pack,menu=false){
   if(menu){
     rack.replaceChildren();
     if(mode==='won')$('#modal .lootScore').after(rack);
-    if(mode==='loot')$('#modal .heading').after(rack);
+    if(mode==='loot')$('#modal #close').before(rack);
     group.classList.add('menuDrop');
   }
   sound.play('pickup');
@@ -500,17 +535,19 @@ function resetDrops(){
 }
 
 function settings(){
-  const toggle=(id,name,on,label)=>btn(id,'<span>'+name+'</span><b>'+(label||(on?'Bật':'Tắt'))+'</b>',on?'switch selected':'switch');
+  const toggle=(id,name,on,label)=>btn(id,'<span>'+name+'</span><b>'+(label||(on?'Bật':'Tắt'))+'</b>',
+    'switch '+(label?'quality':'toggle')+(on?' selected':''));
   const menu='<div class="settingsGrid">'+
     toggle('music','Âm thanh',s.music)+
     '<div class="fpsOptions">'+[60,120].map(n=>btn('fps'+n,n+' FPS',s.fps===n?'selected':'')).join('')+'</div>'+
-    toggle('motion','Giảm rung, nháy',scene.reduced)+toggle('showFrameRate','Hiện FPS',s.showFps===true)+
+    toggle('motion','Giảm chuyển động',scene.reduced)+toggle('showFrameRate','Hiện FPS',s.showFps===true)+
     toggle('lite','Đồ họa',s.lite,s.lite?'Nhẹ':'Tự động')+
     (document.fullscreenEnabled?btn('full',document.fullscreenElement?'Thoát toàn màn hình':'Toàn màn hình'):'')+'</div>';
   const note=!writable?'<p role="alert">Thiết bị đang chặn lưu.</p>':'';
   const ledger=pickupLog();
+  const diagnostics='<details class="bookEntry"><summary>Hiệu năng</summary><p>120 FPS tùy thiết bị. Nếu hình bị giật, chọn đồ họa Nhẹ.</p><p id="frameDiagnostics">'+frameDiagnostics()+'</p></details>';
   panel('settings','Cài đặt','<div class="settingsBody'+(ledger?' withItems':'')+'"><div class="readScroll">'+note+menu+
-    '<details class="bookEntry"><summary>Hiệu năng</summary><p>120 FPS tùy thiết bị. Chọn đồ họa nhẹ nếu hình bị giật.</p><p id="frameDiagnostics">'+frameDiagnostics()+'</p></details></div>'+(ledger?'<div class="readScroll">'+ledger+'</div>':'')+'</div>');
+    (ledger?'':diagnostics)+'</div>'+(ledger?'<div class="readScroll lootSummary">'+ledger+diagnostics+'</div>':'')+'</div>');
 }
 function help(guide=false){
   const entry=(key,title,copy)=>'<details class="bookEntry" id="'+key+'"'+(guide&&key==='lanternPage'?' open':'')+'><summary>'+title+'</summary>'+copy+'</details>';
@@ -736,7 +773,7 @@ function catalogItem(id,shop){
   const tag=shop?'<small>'+(owned?'Đã có':source||money(key,price))+'</small>':
     (on?'<i class="check" aria-hidden="true">✓</i>':'')+(lv>0?'<i class="plus">+'+lv+'</i>':'');
   return '<button class="gearPreview rank'+r+'" data-item="'+id+'" data-slot="'+k+'" id="preview-'+id+'" aria-label="'+label+'" aria-pressed="false" title="'+label+'">'+
-    seal(emblem(id),r)+'<span>'+name+'</span>'+tag+'</button>';
+    seal(emblem(id),r)+'<span>'+name+(shop?'':'<small>'+slots[k]+'</small>')+'</span>'+tag+'</button>';
 }
 let forging=null;
 function forgeRoom(id){
@@ -839,7 +876,7 @@ function shelves(shop){
   if(shop)ids.sort((a,b)=>Number(!!s.bag[a])-Number(!!s.bag[b]));
   else ids.sort((a,b)=>Number(s.equip[items[b][1]]===b)-Number(s.equip[items[a][1]]===a)||itemTier(b)-itemTier(a));
   const list='<div class="shelf"><div class="filterBar"><select id="itemFilter" aria-label="Lọc theo loại hoặc bộ">'+keys.map(k=>'<option value="'+k+'"'+(k===view.filter?' selected':'')+'>'+groups[k]+'</option>').join('')+
-    '</select>'+(shop?btn('shopOffers','Gói và quà'):'<b>'+ids.length+' món</b>')+'</div><div class="catalog"><div class="cards'+(!shop&&ids.length<=4?' starter':'')+'">'+ids.map(id=>catalogItem(id,shop)).join('')+'</div></div></div>';
+    '</select>'+(shop?btn('shopOffers','Gói và quà'):'<b>'+ids.length+' món</b>')+'</div><div class="catalog"><div class="cards'+(shop?'':ids.length<=4?' starter':ids.length<=12?' handful':'')+'">'+ids.map(id=>catalogItem(id,shop)).join('')+'</div></div></div>';
   return {ids,list};
 }
 function showcase(){
@@ -859,12 +896,18 @@ function inventory(shop=false,shown){
   if(shop)shopForm(list);else bagForm(list);
   const target=shown||collectionsView[mode].id||(!shop&&s.equip.weapon);
   if(ids.length)previewGear(ids.includes(target)?target:ids[0]);
+  if(target)revealSelection();
+}
+function revealSelection(){
+  $('.gearPreview[aria-pressed=true]')?.scrollIntoView({block:'nearest',behavior:'instant'});
 }
 function toggleGearInfo(){
   const pane=$('#gearCompare'),button=$('#itemInfo');
   if(!pane||!button)return;
   pane.hidden=!pane.hidden;$('#displayCase').hidden=!pane.hidden;
+  pane.closest('.bagBody,.marketBody').classList.toggle('reading',!pane.hidden);
   button.setAttribute('aria-expanded',String(!pane.hidden));button.textContent=pane.hidden?'Chi tiết':'Xem mẫu';
+  revealSelection();
 }
 function itemActions(id){
   const [,k,,,key,price]=items[id],n=s.bag[id],on=s.equip[k]===id;
@@ -872,12 +915,22 @@ function itemActions(id){
   return btn('forge-'+id,'Rèn'+(spareCount(id)?' · '+spareCount(id):''))+
     (on?'<b class="equipped">✓ Đang dùng</b>':btn('use-'+id,'Trang bị','gold'));
 }
+function weaponSummary(id,w,trait){
+  const ability=arts[w.opening],fmt=x=>String(x).replace('.',',');
+  const strike=Math.round(w.power[0]*100)+'% công · '+fmt(w.reach)+' m · '+Math.round(1000*w.cd[0])+' ms';
+  const style=w.fair?w.trait:items[id][3].split(' · ')[4];
+  const line=(title,value)=>'<small class="weaponLine"><strong>'+title+'</strong> '+value+'</small>';
+  return line('Đòn đầu',strike)+(style?'<small>'+style.charAt(0).toUpperCase()+style.slice(1)+'</small>':'')+
+    (trait?line(trait.name,trait.description):'')+
+    line(ability.name,describeArt(w.opening))+line('Thuộc tính',statText(items[id][6])||'Theo vũ khí');
+}
 function previewGear(id){
   if(!items[id]||!$('#gearCompare')||!$('#preview-'+id)||!collectionsView[mode])return;
   collectionsView[mode].id=id;studio.preview(id);
   $('#itemActions').innerHTML=itemActions(id);
   $('.gearPreview[aria-pressed=true]')?.setAttribute('aria-pressed','false');
   $('#preview-'+id)?.setAttribute('aria-pressed','true');
+  $('#gearCompare').scrollTop=0;
   const {before,after,worn,delta}=compareGear(s,id);
   const changes=Object.entries(delta).filter(([,v])=>v!==0);
   const statsLine=changes.length?changes.map(([key,n])=>'<span class="'+(n>0?'gain':'loss')+'">'+key+' '+(n>0?'+':'−')+displayN(Math.abs(n))+(['Giảm đòn','Chí mạng','Hút máu','Hút Ki','ST chí mạng','ST nổ'].includes(key)?' điểm %':'')+'</span>').join(''):'<span>Không đổi chỉ số.</span>';
@@ -886,15 +939,16 @@ function previewGear(id){
   const pair=affects&&(newPair||oldPair)?'<small>Ải 04 · '+(oldPair&&oldPair.split(' · ')[0]!==newPair.split(' · ')[0]?'Bỏ '+oldPair.split(' · ')[0]+(newPair?' → ':''):'')+newPair+'</small>':'';
   const stateText=worn===id?'Đang dùng':'So với '+(worn?items[worn][0]:'ô trống');
   const source=gearChest(id);
-  const weapon=armory[id],info=weapon?items[id][3]+'<br>'+describeArt(weapon.opening):items[id][3];
+  const weapon=armory[id],trait=weaponTraits[id];
+  const info=weapon?weaponSummary(id,weapon,trait):'<small>'+items[id][3]+'</small>';
   const sourceText=(source?chestKinds[source].name:id in fairArt?'Tiệm · Rương Tinh Tú':items[id][5]?'Tiệm':'Có sẵn')+
     (rollSource[id]?' · Quay '+rollPools[rollSource[id]].label.toLowerCase():'')+
     bossExtras.map((ids,i)=>ids.includes(id)||bossGifts[i]===id?' · Trùm 0'+(i+1):'').join('');
   $('#gearCompare').scrollTop=0;
-  const deltaLine='<div class="gearDeltas">'+statsLine+'</div>';
-  const details='<small>'+info+'</small>'+(itemTier(id)>items[id][2]?'<small>Nội tại · '+traitText(items[id][1],itemTier(id))+'</small>':'');
-  $('#gearCompare').innerHTML='<b>'+items[id][0]+'</b><small>'+ranks[itemTier(id)]+' · '+stateText+'</small>'+
-    (items[id][1]==='pet'?details+deltaLine:deltaLine+details)+pair+'<small>Nguồn · '+sourceText+'</small>'+nextRun();
+  const deltaLine=changes.length||worn!==id?'<div class="gearDeltas">'+statsLine+'</div>':'';
+  const details=info+(itemTier(id)>items[id][2]?'<small>Nội tại · '+traitText(items[id][1],itemTier(id))+'</small>':'');
+  $('#gearCompare').innerHTML='<div class="gearTitle"><b>'+items[id][0]+'</b><small>'+ranks[itemTier(id)]+' · '+stateText+'</small></div>'+
+    (items[id][1]==='pet'?details+deltaLine:deltaLine+details)+pair+'<small class="originLine">Nguồn · '+sourceText+'</small>'+nextRun();
 }
 function chests(){
   const ids={star:'openChest',dawn:'openDawn',eclipse:'openEclipse'};
@@ -912,6 +966,13 @@ function chestGuide(){
   const groups=Object.entries(chestKinds).map(([key,{name,earn,odds}])=>'<div>'+chestIcon(key)+'<div><b>'+name+'</b><small>'+earn+'</small></div><p>'+odds+'</p></div>').join('');
   panel('chestGuide','Tỷ lệ rương','<div class="chestRules">'+groups+'</div><p>Mở rương +1 thể lực. Món trùng +1 bản sao và 160 vàng.</p>');
 }
+function rewardUse(id){
+  const w=armory[id],row=items[id],set=collections[setOf[id]];
+  if(w)return 'Chiêu '+arts[w.opening].name+' · '+Math.round(100*w.power[0])+'% công đòn đầu · '+displayN(w.reach)+' m';
+  if(row[1]==='pet')return pets[id]||row[3].split(' · ')[0];
+  if(set)return statText(row[6])+' · Bộ '+set[0]+' (2 hoặc 4 món)';
+  return row[3].split(' · ').slice(0,2).join(' · ');
+}
 function openChest(key='star'){
   if(mode!=='chests'||battle)return;
   const loot=treasure(key);
@@ -919,12 +980,20 @@ function openChest(key='star'){
   bar();
   const labels={gold:'vàng',gem:'kim cương',ruby:'ruby'};
   const supply=supplyKinds[loot.resource];
-  const prize=loot.id?item(loot.id,'')+'<p>'+loot.msg+'</p>':'<div class="lootPrize">'+
-    gearIcon((supply?'supply-':'')+loot.resource)+'<strong>+'+loot.amount+' '+(supply?supply.name:labels[loot.resource])+'</strong></div>'+
-    (supply?'<p>'+supply.desc+'</p>':'<p>Đã cộng vào ví.</p>');
-  panel('loot',chestKinds[key].name,prize+
-    (loot.energy?'<p>Hồi '+loot.energy+' thể lực.</p>':'')+
-    '<div class="row">'+btn('chests','Rương')+(supply?btn('supplies','Vật phẩm','gold'):btn('gear','Túi đồ','gold'))+'</div>');
+  const id=loot.id,row=items[id],rank=row?itemTier(id):key==='eclipse'?2:1;
+  const title=row?row[0]:'+'+num(loot.amount)+' '+(supply?.name||labels[loot.resource]);
+  const line=row?slots[row[1]]+' · '+ranks[rank]:'Đã nhận';
+  const note=row?(loot.duplicate?'Thêm 1 bản sao để ghép bậc và 160 vàng.':rewardUse(id)):
+    supply?.desc||({gold:'Dùng để rèn đồ hoặc mua trong Tiệm.',gem:'Dùng trong Tiệm hoặc đổi rương Tinh Tú.',ruby:'Đổi vũ khí, trang bị và thú cưng trong Tiệm.'})[loot.resource];
+  const figure=row?seal(emblem(id),rank):gearIcon((supply?'supply-':'')+loot.resource);
+  const prize='<section class="gift rank'+rank+'"><div class="medallion" aria-hidden="true"><div class="sunCuts"></div>'+figure+'</div>'+
+    '<div class="giftText"><small>'+line+(row?(loot.duplicate?' · Bản sao':' · Món mới'):'')+'</small><h3>'+title+'</h3><p>'+note+'</p>'+
+    (loot.energy?'<b>+'+loot.energy+' thể lực</b>':'')+'</div></section>';
+  panel('loot',chestKinds[key].name,prize+'<div class="row">'+btn('chests','Rương')+
+    (supply?btn('supplies','Vật phẩm','gold'):btn('gear',id?'Xem trong túi':'Túi đồ','gold'))+'</div>');
+  if(id)$('#modal [data-action="gear"]').addEventListener('click',()=>{
+    collectionsView.gear={filter:'all',id};
+  },{once:true});
   receipt(loot.id?(loot.duplicate?{[loot.id]:1,gold:160}:{[loot.id]:1}):{[loot.resource]:loot.amount},true);
 }
 function supplies(){
@@ -1041,9 +1110,26 @@ function resumeFight(intro=false){
   else if(intro)cue(battle.wave===1?'Giữ Đánh để áp sát':battle.wave===10?islands[s.map].boss:'Đợt '+battle.wave+' · '+islands[s.map].name);
   drawDeck();
 }
+// Small, bounded silhouettes above the icon. They never cover the cooldown number.
+const stampShapes={
+ storm:'M31 4 12 28h11l-6 18 20-27H26Z',
+ gale:'M5 31Q11 8 45 7 24 12 5 31 M9 38Q19 17 43 13 22 23 9 38',
+ mirror:'M25 4 42 11 39 30 25 45 11 30 8 11Z M25 12 16 17 18 27 25 34 32 27 34 17Z',
+ ice:'M25 1 28 19 43 10 31 24 45 31 29 29 25 48 21 29 4 32 18 23 6 10 21 19Z',
+ fire:'M26 3Q39 13 32 23L40 17Q48 36 25 46 2 39 11 18L18 27Q15 17 26 3',
+ meteor:'M7 43 17 19 44 5 30 32Z M14 36 26 28 34 15 21 23Z',
+ bloom:'M25 41Q-3 38 5 18 17 19 20 30 10 16 25 4 40 16 30 30 33 19 45 18 51 37 25 41'
+};
+function spellStamp(a){
+ const [tint,shine]=skillColors[a.pose];
+ return '<span aria-hidden="true" class="castWindow"><span class="castSeal '+a.pose+'" style="--tint:'+tint+';--spark:'+shine+'"><svg viewBox="0 0 50 50"><path fill-rule="evenodd" d="'+stampShapes[a.pose]+'"/></svg></span></span>';
+}
 function drawDeck(){
  const p=battle.p;
- const button=(id,iconId,name,key,kind,desc)=>'<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'">'+(kind==='artKey'?skillGlyph(iconId):gearIcon(iconId))+'<small>'+name+'</small><i></i></button>';
+ const button=(id,iconId,name,key,kind,desc)=>{
+   const ability=kind==='artKey',mark=ability?spellStamp(iconId):'';
+   return '<button id="'+id+'" class="'+kind+'" data-hold="'+id+'" aria-label="'+desc+'">'+(ability?skillGlyph(iconId):gearIcon(iconId))+'<small>'+name+'</small><i></i>'+mark+'</button>';
+ };
  let html='';
  for(let i=0;i<Battle.slots;i++){
   const slot=p.deck[i],a=slot&&arts[slot.id];
@@ -1057,20 +1143,25 @@ function drawDeck(){
  $('#actions').innerHTML=html;
 }
 let artPlan=null;
-function planArts(){
-  artPlan=kit.mainArts.slice();
+function planArts(keep=false){
+  if(!keep)artPlan=kit.mainArts.slice();
   const rows=artPlan.map((id,i)=>{
     const options=i?'<select id="artPlan'+i+'" aria-label="Kỹ năng '+(i+1)+'">'+techniques.filter(a=>a.key!==artPlan[0]).map(a=>'<option value="'+a.key+'"'+(a.key===id?' selected':'')+'>'+a.name+'</option>').join('')+'</select>':'<b id="openingName">'+arts[id].name+'</b>';
-    return '<article class="artPlan"><div id="planPic'+i+'"></div><small>'+(i?'Chiêu '+(i+1):'1 · Theo vũ khí')+'</small>'+options+'<p id="planInfo'+i+'"></p></article>';
+    return '<article class="artPlan"><button id="watch'+i+'" class="planTop"><span id="planPic'+i+'"></span><small>'+(i?'Chiêu '+(i+1):'Vũ khí')+'</small><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#116660"/><path d="M10 6.8 18 12 10 17.2Z" fill="#fff9d9"/></svg></button>'+options+'<div class="planValues" id="planValues'+i+'"></div><p id="planInfo'+i+'"></p></article>';
   }).join('');
-  panel('artPlanner','Chọn chiêu','<div class="planList">'+rows+'</div><div class="planBar"><span>'+(s.run?'Áp dụng cho trận mới.':'')+'</span>'+btn('planReset','Mặc định')+btn('planSave','Lưu','gold')+'</div>');
+  panel('artPlanner','Chọn chiêu','<div class="planList">'+rows+'</div>',true,
+    btn('planReset','Mặc định')+btn('planSave',s.run?'Lưu cho trận mới':'Lưu','gold'));
   previewArts();
 }
 function previewArts(){
   artPlan.forEach((id,i)=>{
     if(i)$('#artPlan'+i).value=id;
     $('#planPic'+i).innerHTML=cardIcon(arts[id]);
-    $('#planInfo'+i).textContent=describeArt(id);
+    $('#watch'+i).setAttribute('aria-label','Xem thử '+arts[id].name+(i?', chiêu '+(i+1):', theo vũ khí'));
+    const a=arts[id];
+    const stat=(label,value)=>'<span>'+label+' <b>'+String(value).replace('.',',')+'</b></span>';
+    $('#planValues'+i).innerHTML=stat('Công',Math.round(100*a.power)+'%')+stat('Tầm',a.r+' m')+stat('Ki',a.ki)+stat('Hồi',a.cd+' s');
+    $('#planInfo'+i).textContent=a.note;
   });
 }
 function savePlan(){
@@ -1099,13 +1190,37 @@ function pause(){
     btn('settings','Cài đặt')+btn('help','Cách chơi')+btn('exit','Lưu về sảnh')+btn('abandon','Bỏ trận');
   panel('pauseMenu',b.training?'Phòng tập':'Tạm dừng',state+'<div class="pauseGrid">'+btn('resume','Tiếp tục','gold')+btn('runStats','Chỉ số')+buttons+'</div>',false,b.training?'<b>'+num(b.report.total)+' sát thương</b>':'<b>'+clock(b.time)+' / 10:00</b>');
 }
+// Present only the delta and the constraint that applies to the equipped item.
+// All costs and ranks come from this run, including legacy tunes and discounts.
 function shortUpgrade(e){
-  if(e.type==='weapon'&&e.bonus==='edge'){
-    const trait=TamGioi.weaponTraits?.[e.id];
-    return 'Đòn thường +18% sát thương gốc'+(trait?'<br>'+trait.name+' +15%':'');
+  const lines=(gain,context)=>'<span class="gain">'+gain+'</span><span class="reason">'+context+'</span>';
+  if(e.type==='art'){
+    const slot=battle.p.deck[e.slot],pair=synergy(e.id),pct=e.desc.split(' công gốc')[0];
+    const delay=+battle.skillDelay(slot).toFixed(2);
+    return lines(pct+' công',battle.skillCost(slot)+' Ki · '+String(delay).replace('.',',')+' s'+(pair?'<em class="pairHint">'+pair+'</em>':''));
   }
-  if(e.bonus==='pet')return 'Giảm 12% thời gian chờ, kể cả đòn tự động.';
-  return e.desc.replace(' công gốc · ',' công gốc<br>');
+  if(e.bonus==='edge'){
+    const trait=TamGioi.weaponTraits?.[e.id];
+    return lines('Đòn thường +18%',trait?trait.name+' +15%':'Theo sát thương gốc');
+  }
+  switch(e.bonus){
+    case 'armorPoints':return lines('+10 giáp','Giảm sát thương nhận');
+    case 'hp':return lines('+32 HP tối đa','Hồi ngay 32 HP');
+    case 'penetration':return lines('+5 xuyên giáp','Đòn thường và chiêu');
+    case 'hasteStep':return lines('Chờ ít hơn 6%','Giữa hai đòn thường');
+    case 'crit':return lines('+6 điểm %','Tỉ lệ chí mạng');
+    case 'critDamage':return lines('+15 điểm %','Sát thương chí mạng');
+    case 'lifeSteal':return lines('Hút 2% thành HP','Từ đòn thường');
+    case 'kiSteal':return lines('Hút 2% thành Ki','Từ đòn thường');
+    case 'blast':return lines('Nổ thêm 30% công','Quanh địch mỗi 2,4 s');
+    case 'maxKi':return lines('+16 Ki tối đa','Hồi ngay 16 Ki');
+    case 'pet':return lines('Chờ ít hơn 12%','Cả đòn tự động');
+    case 'phoenix':return lines('+25 khiên','Khi được cứu nguy');
+    case 'tempo':return lines('Chờ ít hơn 8%','Giữa hai đòn thường');
+    case 'cool':return lines('Hồi nhanh hơn','Giảm 8% thời gian chờ');
+    case 'cost':return lines('Giảm 1 Ki','Mỗi lần tung chiêu');
+    default:return e.desc;
+  }
 }
 function choice(){
   sound.play('choice');
@@ -1113,8 +1228,9 @@ function choice(){
     const art=e.type==='art'||e.type==='tune';
     const kind=art?'Chiêu '+(e.slot+1):e.type==='pet'?'Pet':slots[e.slot]||'Trang bị';
     const icon=art?cardIcon(arts[e.id]):seal(emblem(e.id),e.rarity);
-    const pair=art?synergy(e.id):'';
-    return '<button data-pick="'+i+'" class="rank'+e.rarity+'" aria-keyshortcuts="'+(i+1)+'">'+icon+'<small>'+kind+' · '+(art?'Cấp ':'+')+e.rank+'</small><b>'+e.name+'</b><span>'+shortUpgrade(e)+(pair?'<em class="pairHint">'+pair+'</em>':'')+'</span><kbd>'+(i+1)+'</kbd></button>';
+    const rank=kind+' · '+(e.type==='art'?'Cấp ':'+')+e.rank;
+    return '<button data-pick="'+i+'" data-kind="'+(art?'art':e.type)+'" class="rank'+e.rarity+'" aria-keyshortcuts="'+(i+1)+'">'+
+      '<span class="banner">'+icon+'<small>'+rank+'</small></span><b>'+e.name+'</b>'+shortUpgrade(e)+'<kbd>'+(i+1)+'</kbd></button>';
   }).join('');
   panel('choice','Cấp '+(battle.level-battle.pending+1),'<div id="draft">'+cards+'</div>',false,
     '<b>Chọn 1 nâng cấp'+(battle.pending>1?' · Còn '+battle.pending+' lượt':'')+'</b>');
@@ -1220,21 +1336,100 @@ function finishVictory(received){
   else victoryPanel(finale,firstClear?chapter.reveal:'');
   if(received)receipt(received,true);
 }
+// A read-only view of the receipt. Opening a tile never replays a grant or a draw.
+const spoils={
+  book(b,won){
+    const place=islands[b.map].name,main=b.bossLoot?'Đã lấy rương':'Bỏ lại rương';
+    const summary=won?'<strong>'+b.bossTaken+'/'+b.bossTotal+' cụm</strong><span>'+main+'</span>':'<strong>'+(b.wave===10?islands[b.map].boss:'Đợt '+b.wave)+'</strong><span>Cấp '+b.level+'</span>';
+    return '<div class="roundPost"><div class="print">'+atlasPlate(b.map,true)+'<b>'+place+'</b></div><div class="lootScore">'+summary+'</div></div>';
+  },
+  cards(b){
+    const count=b.picked||{},weight=k=>k==='festival'||k===b.variant?0:items[k]?1:chestKinds[k]?2:supplyKinds[k]?3:4;
+    const ids=Object.keys(count).filter(k=>Number.isSafeInteger(count[k])&&count[k]>0&&pickupInfo(k)).sort((a,z)=>weight(a)-weight(z));
+    if(!ids.length)return '<div class="roundEmpty">'+chestIcon(bossChest(b.map))+'<span><b>Chưa nhặt được vật phẩm</b>'+(b.state==='won'?'Sau khi hạ trùm, chạy đến quà trong 30 giây.':'Chạy đến chấm vàng để nhặt quà.')+'</span></div>';
+    return '<div class="parcelGrid'+(ids.length<=5?' few':'')+'">'+ids.map((k,j)=>{
+      const [name,art]=pickupInfo(k),n=num(count[k]),tier=items[k]?itemTier(k):-1;
+      return '<button data-loot="'+k+'" class="parcel" aria-label="'+name+' ×'+n+'" style="--i:'+Math.min(j,6)+'">'+
+       (tier<0?art:seal(emblem(k),tier,art))+'<b>×'+n+'</b></button>';
+    }).join('')+'</div>';
+  },
+  combat(b){
+    const r=b.report,cols=Object.entries(r.skill).filter(([k,v])=>arts[k]&&v>0).sort((x,y)=>y[1]-x[1]);
+    const bar=(pic,name,v)=>'<div class="strike">'+pic+'<span>'+name+'<i style="--filled:'+Math.min(100,v/Math.max(1,r.total)*100)+'%"></i></span><b>'+num(v)+'</b></div>';
+    const pet=b.p.petId,notes=[r.petUses&&'Thú cưng · '+num(r.petUses)+' lượt',r.counters&&num(r.counters)+' phản công',b.relights&&num(b.relights)+' lần thắp đèn',b.detonations&&num(b.detonations)+' lần nổ dấu'].filter(Boolean);
+    const other=Math.max(0,r.total-cols.reduce((a,row)=>a+row[1],r.petDamage||0));
+    return '<div class="scoreList"><strong>Tổng sát thương <b>'+num(r.total)+'</b></strong>'+cols.map(([k,v])=>bar(skillGlyph(arts[k]),arts[k].name,v)).join('')+
+      (r.petDamage?bar(items[pet]?gearIcon(emblem(pet)):icon('hero'),items[pet]?.[0]||'Thú cưng',r.petDamage):'')+(other?bar(icon('power'),'Đòn khác',other):'')+
+      (notes.length?'<div class="feats">'+notes.map(q=>'<span>'+q+'</span>').join('')+'</div>':'')+'</div>';
+  },
+  open(k){
+    const b=battle,[name,art]=pickupInfo(k),q=items[k],n=b.picked[k],extra=k===bossGifts[b.map]&&b.bossLoot&&b.bossLootMessage;
+    const w=armory[k],ability=w?arts[w.opening]:null;
+    const desc=(w?.fair?w.trait:pets[k]||q?.[3])||supplyKinds[k]?.desc||chestKinds[k]?.odds||(k==='festival'?'Mặc trong Tủ áo. Trang phục không đổi chỉ số.':variants[k]?'Đã mở vật trang trí của Dị bản.':({gold:'Dùng để mua và rèn trang bị.',gem:'Dùng trong Tiệm hoặc để mở rương.',ruby:'Dùng trong Tiệm để mua đồ hiếm.'})[k]);
+    const tag=ability?ability.name+' · '+String(w.reach).replace('.',',')+' m · '+Math.round(w.power[0]*100)+'% công':pets[k]?petLabel(k):'';
+    const box=$('#parcelInfo');this.origin=k;$('#resultLoot').hidden=true;box.hidden=false;
+    const model=q&&['weapon','pet','armor'].includes(q[1])||k==='festival';
+    box.innerHTML='<div class="parcelPic">'+(model?'<div id="displayCase"></div>':art)+'</div><div class="parcelCopy"><div><button id="parcelReturn" aria-label="Về danh sách quà">‹ Quà</button><b>'+name+' ×'+num(n)+'</b></div>'+(tag?'<strong>'+tag+'</strong>':'')+'<span>'+desc+'</span>'+(extra?'<small>'+extra+'</small>':'')+'</div>';
+    if(model){
+      try{
+        const view=k==='festival'?{...kit,skin:'festival'}:compareGear(s,k).after;
+        if(w)view.pet=null;
+        studio.mount(view,'','',q?.[1]==='pet');
+        if(w){studio.angle=.95;studio.paint(view,0)}
+      }
+      catch{box.querySelector('.parcelPic').innerHTML=art}
+    }
+    $('#parcelReturn').focus({preventScroll:true});
+  },
+  leave(focus){
+    const box=$('#parcelInfo');if(!box||box.hidden)return false;
+    box.hidden=true;box.replaceChildren();$('#resultLoot').hidden=false;
+    if(focus)$('#resultLoot [data-loot="'+this.origin+'"]').focus({preventScroll:true});
+    return true;
+  },
+  wire(landing){
+    const d=$('.roundBook'),tabs=[...d.querySelectorAll('[role=tab]')];
+    const picture=d.querySelector('.storyPrint');
+    const post=$('#modal .roundPost');
+    if(picture)post.querySelector('.print').append(picture);
+    const prize=d.querySelector('.festPrize');
+    if(prize)post.append(prize);
+    const total=d.querySelector('.scoreList>strong');post.append(total);
+    const feats=d.querySelector('.feats');if(feats)post.querySelector('.print').append(feats);
+    const select=(tab,focus)=>{
+      this.leave(false);
+      $('.roundSheet').dataset.open=tab.id;
+      for(const k of tabs){const on=k===tab;k.setAttribute('aria-selected',String(on));k.tabIndex=on?0:-1;$('#'+k.getAttribute('aria-controls')).hidden=!on}
+      if(focus)tab.focus({preventScroll:true});
+    };
+    d.onclick=e=>{
+      const key=e.target.closest('button');if(!key)return;
+      if(tabs.includes(key))select(key,true);
+      else if(key.id==='parcelReturn')this.leave(true);
+      else if(key.dataset.loot)this.open(key.dataset.loot);
+    };
+    d.onkeydown=e=>{
+      if(!tabs.includes(e.target))return;
+      const i=tabs.indexOf(e.target),n=tabs.length,j=({ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1})[e.key];
+      if(Number.isInteger(j)){e.preventDefault();select(tabs[j],true)}
+    };
+    select(tabs[landing],true);
+  }
+};
 function results(title,details,buttons){
-  const b=battle;
-  panel(b.state==='won'?'won':'lost',title,'<div class="readScroll">'+details+pickupLog()+resultStats()+'</div><div class="row">'+buttons+'</div>',false,
-    '<b>'+clock(b.time)+' · '+b.kills+' quái · '+b.xpTotal+' XP</b>');
+  const b=battle,won=b.state==='won',tabs=[['Loot','Đã nhặt',spoils.cards(b)],['Hits','Sát thương',spoils.combat(b)]];
+  if(details)tabs.push(['Tale',won?'Truyện':'Gợi ý',details]);
+  const nav=tabs.map(([k,label])=>'<button role="tab" id="leaf'+k+'" aria-controls="result'+k+'">'+label+'</button>').join('');
+  const panes=tabs.map(([k,,body])=>'<div role="tabpanel" tabindex="0" class="roundPane" id="result'+k+'" aria-labelledby="leaf'+k+'">'+body+'</div>').join('');
+  const body='<div class="roundSheet">'+spoils.book(b,won)+'<div class="roundBook"><div role="tablist" aria-label="Kết quả trận">'+nav+'</div>'+panes+'<div id="parcelInfo" hidden></div></div></div>';
+  panel(won?'won':'lost',title,body+'<div class="row">'+buttons+'</div>',false,'<b>'+clock(b.time)+' · '+num(b.kills)+' quái · '+num(b.xpTotal)+' XP</b><span class="roundPower" aria-label="Thể lực còn '+s.energy+' trên '+energyMax+'">'+gearIcon('energy')+s.energy+'/'+energyMax+'</span>');
+  spoils.wire(won?0:2);
 }
 function victoryPanel(finale,story,prize=''){
   const b=battle;
-  const chapter=story||finale?'<details class="bookEntry chapterBeat" open><summary>'+(finale?'Hồi kết · Bốn cổng đã đủ':islands[b.map].chapter)+'</summary><p>'+(finale?campaign.finale:story)+'</p></details>':'';
-  const reward=b.bossLoot&&b.bossLootMessage?'<small>'+b.bossLootMessage+'</small>':'';
-  results(finale?'Hồi kết':'Chiến thắng',prize+'<div class="lootScore">'+bossSummary()+'</div>'+reward+chapter,
+  const chapter=story||finale?'<div class="chapterBeat"><b>'+(finale?'Bốn cổng đã đủ':islands[b.map].chapter)+'</b>'+storyPicture(b.map,finale?campaign.finale:story,finale)+'</div>':'';
+  results(finale?'Hồi kết':'Chiến thắng',prize+chapter,
     btn('exit','Về sảnh',b.map===3?'gold':'')+btn('retry','Chơi lại '+cost(b.map))+(b.map===3?'':btn('advance','Ải kế '+cost((b.map+1)%islands.length),'gold')));
-}
-function bossSummary(){
-  const b=battle;
-  return 'Nhặt '+b.bossTaken+'/'+b.bossTotal+' cụm · '+(b.bossLoot?'Đã nhặt rương chính':'Bỏ lại rương chính')+' · Hồi 2 thể lực';
 }
 function lost(){
   sound.play('lose');
@@ -1242,6 +1437,8 @@ function lost(){
     btn('exit','Về sảnh')+btn('retry','Chơi lại '+cost(s.map),battle.usedRevive?'gold':'')+(battle.usedRevive?'':btn('revive','Hồi sinh miễn phí','gold')));
 }
 function back(){
+  if((mode==='won'||mode==='lost')&&spoils.leave(true))return true;
+  if(mode==='artSample'){artShow.close();return true}
   if(rewardShow.dismiss())return true;
   if(mode==='chestGuide'){chests();return true}
   if(mode==='supplies'){if(supplies.previous==='gear')inventory();else if(supplies.previous==='energy')energy();else chests();return true}
@@ -1269,6 +1466,8 @@ function back(){
 function action(id){
   if(!id)return;
   if(mode==='choice')return;
+  if(mode==='artSample')return artShow.press(id);
+  if(mode==='artPlanner'&&/^watch[012]$/.test(id))return artShow.open(+id.at(-1));
   if(id==='finishLoot')return askFinish();
   if(id==='leaveLoot')return finishVictory();
   if(id==='openOwned'&&mode==='shop'){collectionsView.gear.filter='all';inventory(false,collectionsView.shop.id);return}

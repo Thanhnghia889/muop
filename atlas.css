@@ -9,6 +9,9 @@
  --gap:clamp(6px,1.85vh,14px);--tap:clamp(42px,10.7vh,60px);
  --rim:#653a32;--oak:#915130;--sea:#17505a;--wash:#d7eee6;--mint:#0f6462;
  --sheet:#fff6de;--line:#dbb576;--ink:#3e2b30;--head:clamp(17px,4.4vh,26px);
+ --jade-900:#103341;--jade-800:#164955;--jade-500:#358a87;--ivory:#fff7dd;--brass:#ffda86;
+ --surface-deep:var(--jade-900);--surface-action:var(--jade-800);--text-deep:var(--ivory);--accent-edge:var(--brass);
+ --rail-shadow:0 2px 0 #492436,0 4px 7px #27132e29;
  --left:max(2vw,env(safe-area-inset-left));--right:max(2vw,env(safe-area-inset-right));
 }
 #gameUi :is(button,b,h1,h2,h3,summary,strong,select){font-weight:700!important}
@@ -21,32 +24,44 @@
 #gameUi #home button:active{transform:translateY(2px);box-shadow:none}
 #home .lobbyHead{position:absolute;display:flex;align-items:center;top:var(--topbar);left:var(--left);right:var(--right);gap:var(--gap);pointer-events:none}
 #home .lobbyHead>*{pointer-events:auto}
-#gameUi #home #role{background:var(--sea);color:var(--sheet);border-color:#e7ba65;text-align:left;padding:2px .82em 2px 3px;gap:.4em}
+#gameUi #home #role{--marmalade:#ffa437;--tabby:#ba401d;background:var(--surface-deep);color:var(--text-deep);border-color:var(--accent-edge);text-align:left;box-shadow:inset 0 0 0 2px #2a6063,var(--rail-shadow);padding:2px .82em 2px 3px;gap:.4em}
+#gameUi #home #role[data-coat=lunar]{--marmalade:#ede4ff;--tabby:#9266d9}
+#gameUi #home #role[data-coat=jade]{--marmalade:#6c7482;--tabby:#21283c}
+#gameUi #home #role[data-coat=festival]{--marmalade:#ffce73;--tabby:#e5562a}
+#gameUi #home #role[data-coat=courier]{--marmalade:#fff2e5;--tabby:#c76c51}
+#gameUi #home #role[data-coat=pilot]{--marmalade:#f8ae53;--tabby:#a54626}
 #role .brandEmblem{height:var(--tap);width:var(--tap)}
 #role b{font-size:1.06em}
 #role small{color:#ffdd92;font-size:.9em;line-height:1.25}
 #home .funds,#home #wallet{display:flex;align-items:center;flex:none}
-#home .funds{margin-left:auto;background:#fff5dc;border:1.5px solid var(--rim);border-radius:12px;box-shadow:0 2px 0 var(--rim);padding-right:.4em}
+#home .funds{margin-left:auto;background:#fff5dc;border:1px solid #663736;border-radius:12px;box-shadow:inset 0 0 0 2px #ffe1a1,var(--rail-shadow);padding-right:.4em;font-variant-numeric:tabular-nums}
 #gameUi #home #energy{box-shadow:none;padding:0 .48em;gap:.18em;border-width:0 1px 0 0;border-color:#dfb971;background:#ffe3a0;border-radius:11px 0 0 11px}
 #gameUi #energy svg{background:#80442f;border-radius:50%;padding:2px}
 #home #wallet{gap:.78em;padding:0 .32em 0 .62em}
 #home .coin{font-weight:700!important;gap:.22em}
-#gameUi #home :is(#updates,#settings){height:var(--tap);width:var(--tap);padding:0;background:var(--sea);border-color:#f5cc7a;color:#fff3ca;flex:none}
+#gameUi #home :is(#updates,#settings){height:var(--tap);width:var(--tap);padding:0;background:var(--surface-action);border-color:var(--accent-edge);box-shadow:inset 0 0 0 2px #27716f,var(--rail-shadow);color:var(--text-deep);flex:none}
 #gameUi #home :is(#updates,#settings) svg{width:1.8em;height:1.8em;stroke-width:2.5px}
 #home #redDot,#quick i{position:absolute;right:-.25em;top:-.24em;background:#c52c31;border:1.6px solid #fff7ce;border-radius:1em;min-width:1.15em;height:1.15em;box-shadow:0 1px 1px #4724317a}
-#home #quick{position:absolute;left:var(--left);bottom:var(--floor);display:flex;align-items:stretch;background:#173f49f7;border:2px solid #ffd37b;border-radius:15px;box-shadow:0 3px 0 #5c3b37;padding:2px}
+#home #quick{position:absolute;left:var(--left);bottom:var(--floor);display:flex;align-items:stretch;background:linear-gradient(180deg,#205867,#123a47 60%,#0f303e);border:1.5px solid var(--accent-edge);border-radius:15px 15px 19px 19px;box-shadow:inset 0 0 0 3px #123443,inset 0 0 0 4px #4e8986,var(--rail-shadow);padding:3px}
 #gameUi #home #quick button{display:flex;flex-direction:column;gap:.22em;min-width:0;width:clamp(51px,min(10.8vw,20vh),114px);min-height:clamp(53px,17.5vh,100px);background:none;border:none;border-radius:10px;box-shadow:none;font-size:1em;color:#fff5d7;padding:3px 1px}
-#gameUi #home #quick button:first-child{color:#ffdf87;background:#295e60}
-#gameUi #home #quick button+button:before{content:"";position:absolute;width:1px;height:55%;left:0;background:#ffeab141}
+#gameUi #home #quick button:is(:focus-visible,:active){background:#24605f;color:#ffe49b}
+#gameUi #home #quick button+button:before{content:"";position:absolute;width:1px;height:62%;left:0;background:linear-gradient(#ffeab100,#bcdbba95,#ffeab100)}
+#gameUi #home #quick button+button:after{content:"";position:absolute;width:4px;height:4px;left:-1.5px;top:48%;transform:rotate(45deg);background:#efc676}
+#gameUi #home #quick button:active span{transform:translateY(-1px)}
 #home #quick span{position:relative;display:block;line-height:1}
-#home #quick svg{display:block;width:clamp(30px,9.5vh,58px);height:clamp(30px,9.5vh,58px);filter:drop-shadow(0 2px 1px #17243066)}
+#home #quick svg{display:block;width:clamp(30px,10.7vh,60px);height:clamp(30px,10.7vh,60px);filter:drop-shadow(0 2px 1px #10233685)}
 #home #quick i{right:-.63em;top:-.28em;padding:0 .26em;min-width:1.55em;height:1.55em;line-height:1.27;color:#fff;font-style:normal;font-size:.92em}
 #home #journey{position:absolute;right:var(--right);bottom:var(--floor);width:clamp(164px,28vw,338px);display:grid;gap:calc(var(--gap) + 2px)}
-#gameUi #home #map{padding:3px .56em 3px 4px;justify-content:space-between;gap:.34em;white-space:normal;line-height:1.2;font-size:1.02em}
-#home #map i{font-style:normal;font-size:1.7em;line-height:1;color:#92512f}
-#home .atlasPlate{border-radius:7px;width:clamp(36px,6.6vw,84px);height:auto}
-#gameUi #home #start{min-height:clamp(48px,14vh,90px);font-size:clamp(20px,5.6vh,38px);background:#ffc146;color:#532e1d;box-shadow:inset 0 3px #ffdf88,inset 0 -4px #f29a35,0 3px 0 var(--rim);gap:.63em}
-#home .cost{background:#78402c;color:#fff9db;border-radius:8px;font-size:.73em}
+#gameUi #home #map{padding:3px .62em 3px 4px;background:var(--surface-deep);color:#fff5d4;border-color:var(--accent-edge);box-shadow:inset 0 0 0 2px #2a6063,var(--rail-shadow);justify-content:space-between;gap:.34em;white-space:normal;line-height:1.2;font-size:1.02em}
+#home #map i{font-style:normal;font-size:1.7em;line-height:1;color:#ffdf89}
+#home .atlasPlate{border-radius:7px;width:clamp(36px,6.6vw,84px);height:auto;box-shadow:0 0 0 1px #e2be80}
+#gameUi #home #start{min-height:clamp(48px,14vh,90px);font-size:clamp(20px,5.6vh,38px);background:linear-gradient(#ffe181 0%,#ffca53 42%,#ffb43e 100%);color:#47251e;border:1.5px solid #723427;box-shadow:inset 0 -4px #df7024,inset 0 0 0 2px #fff198,var(--rail-shadow);gap:.46em;border-radius:14px;position:relative;isolation:isolate;overflow:hidden}
+#gameUi #home #start .trailMark{display:block;fill:#71341b;width:1.14em;height:1.14em;transform:rotate(-13deg)}
+#gameUi #home #start:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #fff198,0 1px 0 var(--rim)}
+#gameUi #home #start .cost{background:#6e341e;color:#fffbde;border:1px solid #f09c37;border-radius:7px;font-size:.72em;gap:2px;padding:.16em .48em .16em .25em}
+#gameUi #home #start::before,#gameUi #home #start::after{content:"";position:absolute;top:50%;width:5px;height:5px;transform:translateY(-50%) rotate(45deg);background:#c56522;box-shadow:1px 1px #ffe879;z-index:-1}
+#gameUi #home #start::before{left:6%}#gameUi #home #start::after{right:6%}
+@media(max-width:460px){#gameUi #home #start{gap:.32em}#gameUi #home #start::before,#gameUi #home #start::after{display:none}}
 #home .cost svg{width:1.25em;height:1.25em}
 #gameUi.withFps #home{--topbar:max(21px,env(safe-area-inset-top))}
 #gameUi:has(#home:not([hidden])) #fpsMeter{top:max(2px,env(safe-area-inset-top));left:var(--left)}
@@ -146,8 +161,19 @@
 #gameUi #shade #modal #itemInfo{position:absolute;z-index:2;top:3px;right:3px;min-width:44px;padding:3px 7px;font-size:.93em;color:#12464d;border-color:#589695;background:#f1fff5;box-shadow:none}
 #gameUi #shade #modal #itemInfo[aria-expanded=true]{background:var(--sea);color:white}
 #gameUi #shade #modal #gearCompare{position:absolute;inset:0;border-radius:11px;background:#fffdf1;border:1px solid #bf915e;padding:8px;text-align:left;overflow:auto;scrollbar-width:thin}
-#gameUi #shade #modal #gearCompare>b{display:block;min-height:calc(var(--tap) - 3px);padding-right:5.3em;font-size:1em}
+#gameUi #shade #modal #gearCompare .gearTitle{position:sticky;top:-8px;background:#fffdf1;margin:-8px -8px 5px;padding:6px 78px 5px 8px;border-bottom:1px solid #edd1a2;min-height:48px;display:grid;align-content:center}
+#gameUi #shade #modal #gearCompare .gearTitle small{margin:0;color:#125957;font-size:.92em}
+#modal .bagBody.reading{grid-template-columns:minmax(0,59fr) minmax(0,41fr)}
+#modal .marketBody.reading{grid-template-columns:minmax(0,41fr) minmax(0,59fr)}
+#gameUi #shade #modal .gearDeltas span{font-weight:700}
+#gameUi #shade #modal .gearPreview>span small{font-size:.94em;display:block;margin-top:3px;color:#814827;font-weight:400}
+#gameUi #shade #modal .starter .gearPreview .seal{width:clamp(46px,14vh,80px);height:clamp(46px,14vh,80px)}
+#gameUi #shade #modal.shop .reading .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 #gameUi #shade #modal #gearCompare small{display:block;margin:.45em 0;color:#483633;line-height:1.36}
+#gameUi #shade #modal #gearCompare .weaponLine strong{color:#105655}
+#gameUi #shade #modal #gearCompare .weaponLine+.weaponLine,#gameUi #shade #modal #gearCompare .originLine{border-top:1px solid #edd5b0;padding-top:.35em}
+#gameUi #shade #modal .reading .viewer{overflow:hidden;border-radius:12px}
+#gameUi #shade #modal #gearCompare{background:linear-gradient(#fffdf1 40%,#fffdf100) center top / 100% 30px no-repeat local,linear-gradient(#fffdf100,#fffdf1 60%) center bottom / 100% 30px no-repeat local,linear-gradient(transparent,#86481733) center bottom / 100% 12px no-repeat scroll,#fffdf1}
 #modal .gearDeltas{display:flex;flex-wrap:wrap;gap:.25em .62em}
 #modal .gearDeltas .gain{color:#006059}
 #modal .gearDeltas .loss{color:#a52425}
@@ -161,6 +187,18 @@
  #gameUi #shade #modal .starter .gearPreview>span:not(.seal){font-size:12px;text-align:left}
  #gameUi #shade #modal .starter .gearPreview .seal{width:34px;height:34px}
  #gameUi #shade #modal.shop .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #gameUi #shade #modal.shop .reading .cards{grid-template-columns:1fr}
+ #gameUi #shade #modal .starter .gearPreview>span small{display:none}
+ #gameUi #shade #modal.shop .cards .gearPreview{grid-template-columns:35px 1fr;grid-template-rows:1fr auto;gap:0 4px;min-height:60px;text-align:left;justify-items:start;padding:4px}
+ #gameUi #shade #modal.shop .gearPreview .seal{grid-row:span 2;width:35px;height:35px}
+ #gameUi #shade #modal.shop .gearPreview>span:not(.seal){font-size:11.9px;line-height:1.16}
+ #gameUi #shade #modal .reading .cards.starter{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:none;grid-auto-rows:minmax(57px,auto)}
+ #gameUi #shade #modal .reading .starter .gearPreview{justify-content:flex-start;gap:7px;padding:5px 7px}
+ #gameUi #shade #modal .reading .starter .gearPreview>span:not(.seal){line-height:1.22}
+ #gameUi #shade #modal .reading #itemFilter{padding-inline:3px}
+ #gameUi #shade #modal .reading #shopOffers{padding-inline:5px;font-size:12px}
+ #gameUi #shade #modal #gearCompare .gearTitle{padding-right:75px}
+ #gameUi #shade #modal #gearCompare small{line-height:1.28;margin:.3em 0}
  #gameUi #shade #modal #displayCase b{font-size:13px}
 }
 @media(max-width:565px){
@@ -213,21 +251,28 @@
 #gameUi #shade #modal.maps{width:min(100%,910px)}
 #gameUi #shade #modal .atlasGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 #gameUi #shade #modal .atlasCard{
- position:relative;display:grid;grid-template-columns:minmax(0,31fr) minmax(0,69fr);grid-template-rows:1fr;align-items:center;
- min-height:clamp(83px,29vh,177px);padding:6px;text-align:left;white-space:normal;box-shadow:none;gap:.65em;background:#fffdf1;color:#4c302f;border-color:#c39661
+ position:relative;display:grid;align-items:center;min-height:clamp(83px,29vh,177px);text-align:left;white-space:normal;box-shadow:none;background:#fffdf1;color:#4c302f
 }
-#gameUi #shade #modal .atlasCard[aria-current=true]{background:#ffe6a0;border:2px solid #a65927;box-shadow:inset 0 -3px #e9ac55}
-#gameUi #shade #modal .atlasCard .atlasPlate{width:100%;height:auto}
 #gameUi #shade #modal .atlasLabel{display:block}
 #gameUi #shade #modal .atlasLabel b{display:block;font-size:1.12em;line-height:1.26}
 #gameUi #shade #modal .atlasLabel small{margin-top:.27em;line-height:1.2}
-#gameUi #shade #modal .atlasCard .cost{position:absolute;bottom:5px;left:7px;padding:.1em .5em .1em .17em;font-size:.9em}
-#gameUi #shade #modal .atlasCard i{position:absolute;right:4px;top:2px;color:#036957}
+#gameUi #shade #modal .atlasCard .cost{font-size:.9em}
 #gameUi #shade #modal:is(.settings,.updates,.won,.lost,.pauseMenu){width:min(100%,710px);overflow:hidden;display:flex;flex-direction:column}
 #gameUi #shade #modal .settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap)}
 #gameUi #shade #modal.settings .switch{justify-content:space-between;gap:.3em;white-space:normal;text-align:left;border:1px solid #d8b784;background:#fffcee;color:#412b2a;box-shadow:none}
 #gameUi #shade #modal.settings .switch b{background:#e6e0cf;color:#554238;border-radius:7px;padding:4px 8px;white-space:nowrap}
 #gameUi #shade #modal.settings .switch[aria-pressed=true] b{background:#15635e;color:white}
+#gameUi #shade #modal.settings .switch.toggle b{display:flex;align-items:center;gap:5px;font-size:.92em;border-radius:7px;padding:4px 6px}
+#gameUi #shade #modal.settings .switch.toggle b:before{content:"";width:10px;height:10px;background:#fcf8e9;border-radius:50%;box-shadow:0 0 0 1px #71564e88}
+#gameUi #shade #modal.settings .toggle[aria-pressed=true] b:before{order:1}
+#gameUi #shade #modal.settings #full{width:100%}
+#gameUi #shade #modal .fpsOptions{padding:2px;background:#e7deb9;border-radius:10px;box-shadow:inset 0 0 0 1px #d4b17c}
+#gameUi #shade #modal .fpsOptions button{min-height:40px;border:0;box-shadow:none;background:transparent;color:#533a28;border-radius:8px;padding:.35em}
+#gameUi #shade #modal .fpsOptions button[aria-pressed=true]{color:#fff8e1;background:#155854;box-shadow:0 1px 2px #63463866}
+#gameUi #shade #modal .lootSummary .bookEntry{margin-top:var(--gap)}
+#gameUi #shade #modal .lootSummary .bookEntry summary{color:#164955}
+#gameUi #shade #modal.settings .switch>span{font-weight:700!important}
+#gameUi #shade #modal.settings .settingsGrid>button{min-width:0}
 #gameUi #shade #modal .fpsOptions{display:flex;gap:var(--gap)}
 #gameUi #shade #modal .fpsOptions button{flex:1}
 #gameUi #shade #modal #notes{margin:0;padding:0 .4em 0 1.8em}
@@ -254,26 +299,49 @@
 #gameUi #shade #modal #draft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin:0;min-height:0}
 #gameUi #shade #modal.choice{width:min(100%,900px)}
 #gameUi #shade #modal.choice #draft button{
- display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:.38em;white-space:normal;
- min-width:0;background:#fffcf0;border:1.6px solid var(--tint);box-shadow:inset 0 -3px #edd0a3;color:var(--ink);padding:.65em .48em;min-height:min(46vh,290px)
+ --ribbon:#18535a;--edge-ink:#116158;display:flex;flex-direction:column;justify-content:flex-start;
+ align-items:center;gap:.34em;white-space:normal;min-width:0;background:#fffcf1;
+ border:1.5px solid #a46a41;border-radius:13px;box-shadow:inset 0 -3px #efd2a2;color:var(--ink);
+ padding:0 0 10px;min-height:min(51vh,320px);overflow:hidden;position:relative;text-wrap:balance
 }
-#gameUi #shade #modal.choice #draft button b{font-size:1.12em;line-height:1.23}
-#gameUi #shade #modal.choice #draft button .seal{width:clamp(40px,13vh,80px);height:clamp(40px,13vh,80px)}
-#gameUi #shade #modal.choice #draft button small{font-size:.93em;color:#6a4128}
-#gameUi #shade #modal.choice #draft button>span:not(.seal){font-size:1em;line-height:1.32;color:#432c38}
-#gameUi #shade #modal.choice #draft button .pairHint{color:#11645e;display:block;margin-top:3px}
-#gameUi #shade #modal.choice #draft kbd{position:absolute;top:.6em;left:.6em;color:#795232;font-size:1em}
+#gameUi #shade #modal.choice #draft button:before{content:none}
+#gameUi #shade #modal.choice #draft button[data-kind=art]{--ribbon:#343662;--edge-ink:#45387d}
+#gameUi #shade #modal.choice #draft button[data-kind=weapon]{--ribbon:#763733;--edge-ink:#8f321e}
+#gameUi #shade #modal.choice #draft button[data-kind=pet]{--ribbon:#65426c;--edge-ink:#773970}
+#gameUi #shade #modal.choice #draft button>.banner{
+ background:radial-gradient(ellipse at 50% -20%,#fff4be3a,transparent 82%),var(--ribbon);color:var(--ivory);
+ display:grid;justify-items:center;align-items:center;gap:.37em;padding:9px 2px 6px;align-self:stretch;
+ border-bottom:2px solid #f4c56d;position:relative;isolation:isolate
+}
+#gameUi #shade #modal.choice #draft .banner:before,#gameUi #shade #modal.choice #draft .banner:after{
+ content:"";position:absolute;top:38%;width:20%;height:5px;background:linear-gradient(90deg,transparent,#ffdb8a);
+ clip-path:polygon(0 42%,87% 40%,93% 0,100% 50%,93% 100%,87% 60%,0 58%);z-index:-1
+}
+#gameUi #shade #modal.choice #draft .banner:before{left:7%}
+#gameUi #shade #modal.choice #draft .banner:after{right:7%;transform:scaleX(-1)}
+#gameUi #shade #modal.choice #draft button>b{font-size:1.15em;line-height:1.18;padding:0 .22em;margin-top:.16em;color:#362333}
+#gameUi #shade #modal.choice #draft button .seal{width:clamp(39px,14.5vh,86px);height:clamp(39px,14.5vh,86px);box-shadow:0 0 0 1.5px #ffd687,0 3px 4px #150d2266}
+#gameUi #shade #modal.choice #draft button small{font-size:.94em;color:#fff2c2;font-weight:700!important}
+#gameUi #shade #modal.choice #draft button>.gain{color:var(--edge-ink);font-weight:700!important;font-size:1.06em;line-height:1.22;padding:0 .25em}
+#gameUi #shade #modal.choice #draft button>.reason{color:#50353c;font-size:.97em;line-height:1.23;padding:0 .29em}
+#gameUi #shade #modal.choice #draft button .pairHint{color:#0c5d51;display:block;font-style:normal;font-weight:700!important;margin-top:3px}
+#gameUi #shade #modal.choice #draft kbd{position:absolute;top:.53em;left:.6em;color:#fff8da;font-size:1em}
+#gameUi #shade #modal.choice #draft button:is(:focus-visible,:active){box-shadow:inset 0 0 0 3px #dea44b;background:#fff2bd}
 @media(pointer:coarse){#gameUi #shade #modal.choice #draft kbd{display:none}}
 @media(max-height:350px),(max-width:660px){
- #gameUi #shade #modal .atlasCard{gap:.52em;grid-template-columns:minmax(0,26fr) minmax(0,74fr);min-height:83px}
- #gameUi #shade #modal .atlasCard .atlasPlate{align-self:start;margin-top:4px}
+ #gameUi #shade #modal .atlasCard{min-height:83px}
  #gameUi #shade #modal .atlasLabel b{font-size:1.02em}
- #gameUi #shade #modal.choice #draft button{padding:7px 5px 9px;gap:4px}
- #gameUi #shade #modal.choice #draft button>span:not(.seal){font-size:12.5px}
+ #gameUi #shade #modal.choice #draft button{padding:0 0 8px;gap:3px;min-height:155px}
+ #gameUi #shade #modal.choice #draft button>.banner{padding:5px 2px 4px;gap:4px}
+ #gameUi #shade #modal.choice #draft button>.gain{font-size:12.5px}
+ #gameUi #shade #modal.choice #draft button>.reason{font-size:12px}
  #gameUi #shade #modal.choice #draft button b{font-size:13.5px}
  #gameUi #shade #modal .journalCard summary{padding:.45em}
  #gameUi #shade #modal .heading h2 svg{width:23px;height:23px}
  #gameUi #shade #modal .settingsGrid button{padding:.3em .55em}
+ #gameUi #shade #modal.settings:not(:has(.withItems)) .settingsGrid{gap:4px;margin-bottom:4px}
+ #gameUi #shade #modal.settings:not(:has(.withItems)) .settingsGrid>button{min-height:40px}
+ #gameUi #shade #modal.settings:not(:has(.withItems)) .bookEntry summary{min-height:40px}
 }
 
 /* Tiền và hành động nằm trong luồng, không đè lên tiêu đề khi thay phông. */
@@ -315,23 +383,50 @@
 #gameUi #shade #modal .chestRules small{display:block;line-height:1.25;color:#684027}
 #gameUi #shade #modal .chestRules p{margin:0;line-height:1.28}
 #gameUi #shade #modal .chestRules+p{margin:.45em 0 0;color:#6b4024;font-size:.96em}
-#gameUi #shade #modal .forgePair button,#gameUi #shade #modal .rollFooter button,#gameUi #shade #modal #returnRoll,#gameUi #shade #modal .planBar button,#gameUi #shade #modal .kitCell select{min-height:var(--tap);min-width:var(--tap)}
+#gameUi #shade #modal .forgePair button,#gameUi #shade #modal .rollFooter button,#gameUi #shade #modal #returnRoll,#gameUi #shade #modal .kitCell select{min-height:var(--tap);min-width:var(--tap)}
 #gameUi #shade #modal #runPickups{max-height:none}
-#gameUi #shade #modal .planBar:has(span:empty) span{display:none}
-#gameUi #shade #modal .planBar{display:flex;gap:var(--gap);justify-content:flex-end}
-#gameUi #shade #modal .planBar button{flex:1}
+#gameUi #shade #modal.artPlanner .planList{flex:1}
+#gameUi #shade #modal.artPlanner .planTop{flex-shrink:0;gap:.7em;height:clamp(32px,12vh,67px)}
+#gameUi #shade #modal.artPlanner .artPlan{display:grid;align-content:start;grid-template-rows:clamp(54px,16vh,95px) max(44px,var(--tap)) auto 1fr;grid-template-columns:minmax(0,1fr);gap:clamp(4px,1.7vh,13px)}
+#gameUi #shade #modal.artPlanner .artPlan .planTop{height:100%;min-height:0}
+#gameUi #shade #modal.artPlanner .artPlan .planValues{font-size:1em;line-height:1.35}
+#gameUi #shade #modal.artPlanner .artPlan p{line-height:1.33;font-size:1em}
+#gameUi #shade #modal.artPlanner #planSave{min-width:5.5em}
+#gameUi #shade #modal.artPlanner .artPlan b{margin:0}
+#gameUi #shade #modal.artPlanner #openingName{background:#f6edd8;border-color:#d2b77b;color:#62422b}
+#gameUi #shade #modal.artPlanner .artPlan select{color:#104e53;background:#e0f3e8;border-color:#47958f}
+@media(max-height:350px),(max-width:680px){
+ #gameUi #shade #modal.artPlanner .artPlan{grid-template-rows:40px 42px auto 1fr;gap:3px;padding:5px}
+ #gameUi #shade #modal.artPlanner .artPlan p{font-size:12px;line-height:1.26}
+ #gameUi #shade #modal.artPlanner .artPlan .planValues{font-size:11.6px;line-height:1.3;padding-block:4px}
+ #gameUi #shade #modal.artPlanner .planTop{gap:5px}
+}
 #gameUi #shade #modal .tryNotes p{font-size:1em}
 #gameUi #shade #modal.statSheet .loadout{background:#ffedc1;color:var(--ink);padding:5px 7px;font-size:1em;border:1px solid #ca8f58;border-radius:10px;margin:0 0 5px;max-height:none}
 #gameUi #shade #modal .loadout p{margin:3px 0 .5em}
-#gameUi #shade #modal .studio{display:grid;flex:1;grid-template-columns:minmax(0,48fr) minmax(0,52fr);gap:var(--gap);min-height:0}
-#gameUi #shade #modal .looks{margin:0;padding:0;display:flex;gap:var(--gap);min-height:0;height:100%;overflow:hidden}
-#gameUi #shade #modal #suits{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start}
+/* Six looks at a glance. The check is the worn look. A gold keyline is only a preview. */
+#gameUi #shade #modal .studio{display:grid;flex:1;grid-template-columns:minmax(0,45fr) minmax(0,55fr);gap:var(--gap);min-height:0}
+#gameUi #shade #modal .looks{margin:0;padding:0;display:flex;flex-direction:column;gap:var(--gap);min-height:0;height:100%;overflow:hidden}
+#gameUi #shade #modal #suits{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(42px,1fr));gap:5px;align-content:stretch}
 #gameUi #shade #modal button#applySkin{width:100%;margin:0;flex:none}
-#gameUi #shade #modal #suits .suit{white-space:normal;padding:4px;gap:6px;min-height:clamp(50px,14vh,88px);margin:0}
-#gameUi #shade #modal #suits .suit canvas{width:clamp(34px,10vh,68px);height:clamp(34px,10vh,68px)}
-#gameUi #shade #modal #suits .suit span{min-width:0}
+#gameUi #shade #modal #suits .suit{position:relative;display:flex;align-items:center;white-space:normal;padding:5px;gap:7px;min-height:42px;margin:0;border-radius:10px;border:1px solid #d7b582;background:#fffbec;box-shadow:inset 0 -2px #f4e1bf}
+#gameUi #shade #modal #suits .suit[aria-pressed=true]{border:1px solid #93431c;background:#ffe39b;box-shadow:inset 0 0 0 2px #eeac47}
+#gameUi #shade #modal #suits .suit canvas{width:clamp(31px,min(6.4vw,14vh),74px);height:auto;aspect-ratio:1;flex:none;border:1.5px solid #80532e;box-shadow:0 0 0 1px #fff3c1}
+#gameUi #shade #modal #suits .suit span{display:block;min-width:0;line-height:1.16;text-wrap:balance}
 #gameUi #shade #modal #suits .suit b{font-size:1em}
-#gameUi #shade #modal #suits .suit i{font-size:11.5px;display:inline-block;position:static;margin-left:auto;line-height:1.2;white-space:normal}
+#gameUi #shade #modal #suits .suit i{width:17px;height:17px;position:absolute;top:3px;left:3px;font-size:0;color:#fff8de;display:grid;place-content:center;border:1.5px solid #fff9d9;border-radius:50%;background:#075955;margin:0;padding:0;box-shadow:0 1px 2px #35152455}
+#gameUi #shade #modal #suits .suit.wearing i:before{content:"";width:7px;height:3px;transform:translateY(-1px) rotate(-45deg);border-left:2px solid;border-bottom:2px solid}
+#gameUi #shade #modal #suits .suit.locked i{background:#693242}
+#gameUi #shade #modal #suits .suit.locked i:before,#gameUi #shade #modal #suits .suit.locked i:after{content:"";position:absolute;left:50%;transform:translateX(-50%)}
+#gameUi #shade #modal #suits .suit.locked i:before{width:4px;height:5px;top:2px;border:1.4px solid;border-radius:4px}
+#gameUi #shade #modal #suits .suit.locked i:after{background:currentColor;top:6px;width:8px;height:6px;border-radius:1.5px}
+@media(max-width:740px),(max-height:326px){
+ #gameUi #shade #modal .studio{grid-template-columns:minmax(0,41fr) minmax(0,59fr)}
+ #gameUi #shade #modal #suits{gap:4px;grid-template-rows:repeat(3,minmax(40px,1fr))}
+ #gameUi #shade #modal #suits .suit{gap:4px;min-height:40px;padding:2px 3px}
+ #gameUi #shade #modal #suits .suit span{font-size:12px}
+ #gameUi #shade #modal #suits .suit i{left:-1px;top:-1px;width:16px;height:16px}
+}
 #gameUi #shade #modal #suits .suit i:empty{display:none}
 #gameUi #shade #modal .rollRates{font-size:clamp(12px,2.65vh,16px);line-height:1.3}
 #gameUi #shade #modal .skipRoll{min-height:var(--tap)}
@@ -346,7 +441,7 @@
  #gameUi #shade #modal .forgePair{gap:6px}
  #gameUi #shade #modal #suits .suit small{display:none}
  #gameUi #shade #modal .rollShop .rollFooter small{font-size:12px}
- #gameUi #shade #modal #suits .suit{min-height:44px;gap:5px}
+ #gameUi #shade #modal #suits .suit{min-height:40px;gap:4px}
  #gameUi #shade #modal .rollRates{font-size:11.8px}
  #gameUi #shade #modal .rollFooter button{padding-inline:6px;font-size:12px}
  #gameUi #shade #modal .forgeIntro small{line-height:1.24}
@@ -365,7 +460,7 @@
 #gameUi #shade #modal #runPickups ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
 #gameUi #shade #modal :is(#gearCompare,.readScroll,.catalog,.fitScroll,.poolScroll,#suits){scrollbar-gutter:auto;scrollbar-color:#ad6a38 #f9eaca}
 @media(max-width:610px){
- #gameUi #shade #modal #suits .suit[aria-pressed=true] i{display:none}
+ #gameUi #shade #modal #suits .suit canvas{max-width:29px}
  #gameUi #shade #modal .heading .wallet .coin{font-size:11px;padding-inline:3px}
  #gameUi #shade #modal .heading .wallet .coin svg{height:15px;width:15px}
  #gameUi #shade #modal .heading h2:has(.testTag){font-size:14px}
@@ -396,17 +491,316 @@
 #gameUi #shade #modal .settingsBody.withItems #runPickups li{font-size:1em;gap:5px}
 #gameUi #shade #modal .settingsBody.withItems #runPickups li b{white-space:nowrap}
 #gameUi #shade #modal .heading .testTag{margin:0}
-@media(max-width:800px){
- #gameUi #shade #modal .settingsBody.withItems .settingsGrid{grid-template-columns:1fr}
+@media(max-width:830px){
+ #gameUi #shade #modal .settingsBody.withItems{grid-template-columns:minmax(0,65fr) minmax(0,35fr)}
  #gameUi #shade #modal .settingsBody.withItems .readScroll{scrollbar-width:thin}
+ #gameUi #shade #modal .settingsBody.withItems #runPickups h3{line-height:1.24;font-size:12px}
+ #gameUi #shade #modal .settingsBody.withItems #runPickups li{display:grid;grid-template-columns:23px minmax(0,1fr) auto;font-size:12px;gap:3px}
+ #gameUi #shade #modal .settingsBody.withItems #runPickups li svg{width:23px;height:23px}
+ #gameUi #shade #modal .settingsBody.withItems .settingsGrid button{font-size:12px;line-height:1.18;padding:4px 5px;min-height:44px}
+ #gameUi #shade #modal.settings .switch.toggle b{gap:3px;padding:4px}
+ #gameUi #shade #modal .settingsBody.withItems .fpsOptions{gap:1px;height:100%;align-items:stretch}
+ #gameUi #shade #modal .settingsBody.withItems .fpsOptions button{font-size:12px;min-height:40px;padding:0 2px}
+ #gameUi #shade #modal .settingsBody.withItems .switch.quality b{padding:4px;font-size:11px}
 }
 
-#gameUi #shade #modal .atlasCard .cost{position:static;grid-column:2;justify-self:start;margin:0}
-#gameUi #shade #modal .atlasCard{grid-template-rows:auto auto;align-content:center;row-gap:6px;grid-template-columns:minmax(0,36fr) minmax(0,64fr)}
-#gameUi #shade #modal .atlasCard .atlasPlate{grid-row:1/3;margin:0;align-self:center}
 #gameUi #shade #modal .atlasPlate{border-color:#744431}
-#gameUi #shade #modal .atlasCard i{position:absolute;top:auto;bottom:6px;right:10px;font-size:1.05em}
+#gameUi #shade #modal .atlasCard .mapCosts{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:1px}
+#gameUi #shade #modal .atlasCard .mapCosts .cost{padding:2px 7px 2px 4px}
+#gameUi #shade #modal .atlasCard{padding:0;overflow:hidden;column-gap:0;row-gap:6px;grid-template-columns:42fr 58fr;grid-template-rows:1fr 1fr;border:1px solid #bd8e5c}
+#gameUi #shade #modal .atlasCard:is([aria-current=true]){border:2px solid #ae5f18;background:#ffeca9;box-shadow:inset 0 -3px #e5a149}
+#gameUi #shade #modal .atlasCard .atlasPlate{border:0;border-radius:0;grid-area:1/1/3/2;width:100%;height:100%;min-width:0;min-height:0;margin:0;overflow:hidden}
+#gameUi #shade #modal .atlasCard :is(.atlasLabel,.mapCosts){margin-inline:clamp(7px,1.3vw,15px);grid-column:2}
+#gameUi #shade #modal .atlasCard .atlasLabel{padding-top:6px;align-self:end}
+#gameUi #shade #modal .atlasCard .mapCosts{padding-bottom:6px;align-self:start}
+#gameUi #shade #modal .trailMarks{display:flex;align-items:center;justify-content:center;gap:6px;margin-left:auto;padding-right:3px;flex:none}
+#gameUi #shade #modal .trailToken{display:grid;position:relative;place-items:center;width:clamp(22px,6.3vh,35px);height:clamp(22px,6.3vh,35px);border-radius:7px;border:1px solid #cda46c;background:#fbefd3}
+#gameUi #shade #modal .trailToken svg{width:90%;height:90%;filter:grayscale(1);opacity:.66}
+#gameUi #shade #modal .trailToken.earned{border-color:#508978;background:#d3f6e5}
+#gameUi #shade #modal .trailToken.earned svg{filter:none;opacity:1}
+#gameUi #shade #modal .trailToken.earned i{position:absolute;inset:auto -2px -2px auto;display:grid;place-items:center;background:#0d6458;color:white;border-radius:50%;font:700 10px/1 var(--face);width:13px;height:13px}
+#gameUi #shade #modal .journalCard summary:after{margin-left:4px}
+#gameUi #shade #modal.journal .journalGift{margin-block:var(--gap);background:#fff1c3}
+#gameUi #shade #modal.journal .journalGift>svg{width:clamp(34px,10vh,58px);max-height:56px}
+#gameUi #shade #modal.journal .journalCard .atlasPlate{width:clamp(60px,20vh,114px)}
+#gameUi #shade #modal.journal .journalCard summary{gap:8px}
+#gameUi #shade #modal .journalCard .trailName{overflow-wrap:normal}
+#gameUi #shade #modal .journalCard .trailName{flex:1;line-height:1.15;min-width:0}
+#gameUi #shade #modal .journalTally{font-weight:700!important;color:#38524b;min-width:82px;text-align:center}
+#gameUi #shade #modal .trailTrack{display:block;height:5px;background:#e6d4ac;border-radius:3px;overflow:hidden;margin-top:3px}
+#gameUi #shade #modal .trailTrack i{display:block;height:100%;background:#137769}
+#gameUi #shade #modal .cards.handful{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(85px,1fr);min-height:100%}
+#gameUi #shade #modal .handful .gearPreview{flex-direction:column;padding:5px}
+#gameUi #shade #modal .handful .gearPreview>span:not(.seal){display:block;font-size:1em;line-height:1.22}
+#gameUi #shade #modal .handful .gearPreview .seal{width:clamp(40px,12vh,70px);height:clamp(40px,12vh,70px)}
+#gameUi #shade #modal .reading .cards.handful{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:680px),(max-height:350px){
+ #gameUi #shade #modal .cards.handful{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(59px,1fr)}
+ #gameUi #shade #modal .handful .gearPreview{flex-direction:row;text-align:left;gap:5px;justify-content:flex-start;padding:4px}
+ #gameUi #shade #modal .handful .gearPreview>span:not(.seal){font-size:11.8px}
+ #gameUi #shade #modal .handful .gearPreview>span small{display:none}
+ #gameUi #shade #modal .handful .gearPreview .seal{width:36px;height:36px}
+ #gameUi #shade #modal .reading .cards.handful{grid-template-columns:1fr}
+ #gameUi #shade #modal .bagBody:not(.reading) .handful:not(:has(>button:nth-child(7))){grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;grid-auto-rows:minmax(61px,1fr)}
+ #gameUi #shade #modal .bagBody:not(.reading) .handful:not(:has(>button:nth-child(7))) .gearPreview{flex-direction:column;justify-content:center;text-align:center;gap:1px;padding:1px}
+ #gameUi #shade #modal .bagBody:not(.reading) .handful:not(:has(>button:nth-child(7))) .seal{height:29px;width:29px}
+ #gameUi #shade #modal .bagBody:not(.reading) .handful:not(:has(>button:nth-child(7))) .gearPreview>span:not(.seal){line-height:1.12}
+ #gameUi #shade #modal .journalCard>summary{display:grid;grid-template-columns:39px minmax(0,1fr) auto 10px;padding:4px;gap:5px;min-height:43px}
+ #gameUi #shade #modal.journal .journalCard summary>.atlasPlate{width:39px}
+ #gameUi #shade #modal.journal .journalCard summary{gap:5px}
+ #gameUi #shade #modal.journal .journalGift{padding:4px 7px;margin-block:5px}
+ #gameUi #shade #modal.journal .bookEntry>summary{min-height:40px;padding:4px 7px}
+ #gameUi #shade #modal.journal .journalCard>summary{min-height:40px;padding-block:3px}
+ #gameUi #shade #modal.journal .journalGrid{gap:4px}
+ #gameUi #shade #modal.journal .journalGift{margin-block:4px;padding-block:2px}
+ #gameUi #shade #modal .journalCard .trailName{font-size:12px}
+ #gameUi #shade #modal .journalCard summary:after{margin-left:0}
+ #gameUi #shade #modal .journalCard .trailMarks{gap:4px}
+ #gameUi #shade #modal .journalCard .trailToken{width:19px;height:19px;border-radius:5px}
+ #gameUi #shade #modal .journalCard .trailToken i{width:11px;height:11px;font-size:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.quiet) #gameUi #modal .journalCard[open] .storyPage{animation:chapterIn .18s ease-out}
+}
+@keyframes chapterIn{from{opacity:.45;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(max-width:590px){
- #gameUi #shade #modal .atlasCard{grid-template-columns:minmax(0,33fr) minmax(0,67fr);row-gap:5px;column-gap:7px}
+ #gameUi #shade #modal .atlasCard{grid-template-columns:minmax(0,34fr) minmax(0,66fr);row-gap:4px;column-gap:0}
  #gameUi #shade #modal .atlasLabel small{font-size:11.8px}
 }
+
+/* Bức tranh đổi theo ải. Giữ cả hai điểm mốc xa nhau ở màn hình ngang. */
+#harbour>img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 54%;pointer-events:none}
+#harbour[data-sky="1"]{background:#e2a78f}
+#harbour[data-sky="2"]{background:#89c3e0}
+#harbour[data-sky="3"]{background:#233569}
+@media(max-aspect-ratio:19/10){
+  #harbour>img{object-fit:fill}
+}
+
+/* Đưa gợi ý về phía nút Thắp để khoảng giữa dành cho cú quét. */
+#gameUi #hud{--lamp-seat:calc(var(--bottom) + clamp(95px,33vh,188px) + clamp(4px,2vh,22px) + 5px)}
+#gameUi #hud #light{bottom:var(--lamp-seat)}
+#gameUi #hud.versus #lanternHint{
+  left:var(--pad);right:auto;transform:none;top:calc(var(--top) + clamp(79px,37px + 11.1vh,101px));
+  padding:4px 6px;max-width:clamp(106px,21vw,192px);white-space:normal;
+  line-height:1.25;font-weight:600;border-radius:8px;text-align:center;
+}
+#gameUi #hud.versus #lanternHint.counter{white-space:nowrap;font-variant-numeric:tabular-nums}
+#gameUi #hud.versus #lanternHint.dark{
+  bottom:calc(var(--lamp-seat) + 48px);top:auto;
+  background:#30243cf7;color:#fff1b5;border-color:#f0ba68;
+}
+@media(max-width:675px),(max-height:330px){
+  #gameUi #hud.versus #lanternHint:not(.dark){top:calc(var(--top) + 71px)}
+}
+@media(max-height:310px){
+  #gameUi #hud.versus #lanternHint{font-size:11px}
+  #gameUi #hud.versus #lanternHint.dark{max-width:112px;padding-block:2px}
+}
+@media(max-height:257px){
+  #gameUi #hud.versus #lanternHint.dark{left:calc(var(--pad) + 94px);bottom:calc(var(--bottom) + 95px);max-width:102px}
+}
+
+/* Đồng hồ cạnh thanh trùm. Dị bản vẫn có một dòng riêng cho mục tiêu đặc biệt. */
+@media(min-width:460px) and (orientation:landscape){
+  #gameUi #hud.versus #wave.bossTime{
+    top:calc(var(--top) + 2px);left:calc(50% + min(23.6vw,290px) + 6px);right:auto;
+    min-width:0;width:max-content;max-width:none;transform:none;white-space:nowrap;
+    padding:5px 6px;font-size:clamp(10px,1.65vw,14px);line-height:1.18;
+  }
+}
+@media(min-width:460px) and (max-width:550px) and (orientation:landscape){
+  #gameUi #hud.versus #wave.bossTime{left:calc(72% + 5px);padding-inline:4px;font-size:10px}
+}
+
+/* A small illustration belongs to a clue. Only a revealed scene gets a painted panel. */
+#gameUi #shade #modal .storyPicture{display:flex;align-items:center;gap:.75em;margin:.35em 0;min-width:0;text-align:left}
+#gameUi #shade #modal .storyPicture p{padding:0;flex:1;margin:0;line-height:1.4}
+#gameUi #shade #modal .storyPrint{display:block;flex:0 0 min(33%,32vh,190px);aspect-ratio:5/3;border-radius:7px;
+  background:#805747 url('chuyen-banh.webp') 0 0/201% 201% no-repeat;box-shadow:inset 0 0 0 1px #5b332d66}
+#gameUi #shade #modal .storyPrint.page1{background-position:100% 0}
+#gameUi #shade #modal .storyPrint.page2{background-position:0 100%}
+#gameUi #shade #modal .storyPrint.page3{background-position:100% 100%}
+#gameUi #shade #modal .journalCard .storyPicture{display:block}
+#gameUi #shade #modal .journalCard .storyPrint,#gameUi #shade #modal .journalFinale .storyPrint{width:min(100%,450px);margin:.5em auto}
+#gameUi #shade #modal .journalFinale .storyPicture{padding:.45em .7em .7em;gap:1em}
+#gameUi #shade #modal .journalFinale .storyPrint{flex:0 0 min(48%,60vh,360px);margin:0;align-self:start}
+@media(max-height:310px) and (orientation:landscape){
+  #gameUi #shade #modal .journalFinale .storyPicture{gap:.65em;padding:.15em .5em .6em}
+}
+@media(orientation:portrait){
+  #gameUi #shade #modal .journalFinale .storyPicture{display:block}
+  #gameUi #shade #modal .journalFinale .storyPrint{margin:0 auto .75em}
+}
+#gameUi #shade #modal #displayCase{background:linear-gradient(0deg,#ffedbd 0 9%,#fff0ca00 31%),var(--vista) 40% 55%/cover,#a6d8cd}
+#gameUi #shade #modal #displayCase .sigil{visibility:hidden}
+#gameUi #shade #modal #displayCase .detailTag{padding:2px 6px 2px 2px;background:#fff3d9ed;border-radius:6px}
+#gameUi #shade #modal #displayCase>b,#gameUi #shade #modal #displayCase>span{color:#482b2a;background:#ffedbd;text-align:center;width:100%;text-shadow:none}
+
+/* A cast leaves a short imprint under the thumb. Only the icon animates, so
+   neither the touch target nor the accepted aim angle changes. */
+@property --arc{syntax:'<percentage>';inherits:true;initial-value:0%}
+#gameUi #hud #actions .castWindow{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none;border-radius:inherit}
+#gameUi #hud #actions .castSeal{display:block;position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:50%;opacity:0;overflow:hidden}
+#gameUi #hud #actions .castSeal svg{margin:0;width:100%;height:100%;fill:var(--spark);stroke:var(--tint);stroke-width:1.8}
+#gameUi #hud #actions .castSeal:before,#gameUi #hud #actions .castSeal:after{content:'';position:absolute;inset:4%;border-radius:50%;border:2px solid var(--spark)}
+#gameUi #hud #actions .castSeal:after{inset:9%;border-color:var(--tint) transparent;transform:rotate(36deg)}
+#gameUi #hud #actions .held .castSeal{opacity:1}
+#gameUi #hud #actions .held .castSeal svg{opacity:0}
+#gameUi #hud #actions .held.needKi .castSeal:before{border-color:#80daff}
+#gameUi #hud #actions .restored:not(.held) .castSeal svg{display:none}
+#gameUi #hud #actions .fired:not(.held) .castSeal{inset:-1px;mask:radial-gradient(closest-side,transparent 51%,#000 57%)}
+#gameUi #hud #actions .fired.waiting i:not(:empty){z-index:3}
+#gameUi #hud #actions .fired .castSeal svg{opacity:0}
+#gameUi #hud #actions .fired:not(.held) .castSeal:before{border-width:3px;border-color:var(--tint) var(--spark)}
+#gameUi #hud #actions .waiting i::before{background:conic-gradient(#84f7db max(0%,var(--arc) - 5%),#fffbcd var(--arc),#bcdbe045 var(--arc))}
+#gameUi #hud #castDial{border:2px solid #bafff2;background:repeating-conic-gradient(#e2fff49c 0 1deg,transparent 1deg 30deg) center/100% 100%,#0f364669}
+#gameUi #hud #castDial.cancel{background:#4d213cc9;border-color:#ffc39f}
+#gameUi #hud #castDial.cancel span{border-radius:5px;background:linear-gradient(45deg,transparent 42%,#713322 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#713322 42% 58%,transparent 58%),#ffd597}
+#gameUi #hud #castDial:not(.cancel) span:after{content:'';position:absolute;inset:-5px;border:1.5px solid #f9fccb;border-radius:50%}
+@keyframes stampRelease{0%{opacity:.8;transform:scale(.9) rotate(-28deg)}42%{opacity:1;transform:scale(1.03) rotate(0)}100%{opacity:0;transform:scale(1.09) rotate(16deg)}}
+@keyframes stampReady{0%{opacity:0;transform:scale(.84) rotate(-62deg)}28%{opacity:1}100%{opacity:0;transform:scale(1) rotate(57deg)}}
+@keyframes sealTrace{0%{stroke-dashoffset:178;opacity:.92}70%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes sealAngle{from{transform:rotate(-100deg)}to{transform:rotate(67deg)}}
+@keyframes iconReturn{0%{transform:scale(.83)}60%{transform:scale(1.065)}100%{transform:none}}
+@keyframes markStep{0%{transform:translateY(5px) scale(.78);opacity:.3}65%{transform:translateY(-1px) scale(1.03)}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.quiet) #gameUi #hud #actions .waiting i{transition:--arc .1s linear}
+ html:not(.quiet) #gameUi #hud #actions .fired .castSeal{animation:stampRelease .32s ease-out}
+ html:not(.quiet) #gameUi #hud #actions .fired .castSeal svg{animation:sealTrace .3s ease-out;stroke-dasharray:178}
+ html:not(.quiet) #gameUi #hud #actions .restored .castSeal{animation:stampReady .46s ease-out}
+ html:not(.quiet) #gameUi #hud #actions .restored .skillImage{animation:iconReturn .25s ease-out}
+ html:not(.quiet) #gameUi #hud #actions .held .castSeal:after{animation:sealAngle .46s ease-out both}
+ html:not(.quiet) #gameUi #draft button .seal{animation:markStep .23s ease-out both}
+ html:not(.quiet) #gameUi #draft button:nth-child(2) .seal{animation-delay:.045s}
+ html:not(.quiet) #gameUi #draft button:nth-child(3) .seal{animation-delay:.09s}
+}
+/* Chest receipt persists after the five-second pickup badge disappears. */
+#gameUi #shade #modal.loot{width:min(96vw,680px);max-height:96vh}
+#gameUi #shade #modal.loot .heading #pickupMenu{margin:0;flex:none;max-width:42%;align-self:center}
+#gameUi #shade #modal.loot .heading #pickupMenu .pickupReceipt{position:static;--leap:-5px;--hop:-1px}
+#gameUi #shade #modal.loot .gift{display:grid;grid-template-columns:32% 1fr;align-items:center;text-align:left;gap:clamp(10px,3vw,23px);background:#fffcf0;border:1px solid #cf9e5e;border-radius:14px;overflow:hidden;min-height:clamp(120px,39vh,225px)}
+#gameUi #shade #modal.loot .medallion{align-self:stretch;display:grid;place-items:center;background:radial-gradient(ellipse at center,#fff9d0 0%,var(--sheet) 48%,var(--edge) 188%);position:relative;isolation:isolate;overflow:hidden;border-right:1px solid #c69762}
+#modal.loot .sunCuts{position:absolute;width:180%;aspect-ratio:1;z-index:-1;background:repeating-conic-gradient(#fffdf5b0 0deg 8deg,transparent 9deg 24deg);mask:radial-gradient(closest-side,black,transparent)}
+#modal.loot .medallion:after{content:'';position:absolute;inset:6px;border:1px solid #ffffffba;border-radius:9px;pointer-events:none}
+#gameUi #shade #modal.loot .medallion>:is(.seal,svg){width:min(78%,26vh);height:auto;aspect-ratio:1;filter:drop-shadow(0 4px 2px #36183344)}
+#gameUi #shade #modal.loot .giftText{min-width:0;padding:10px 12px 10px 0}
+#gameUi #shade #modal.loot .giftText small{font-size:1em;font-weight:700!important;color:#59412e}
+#gameUi #shade #modal.loot .giftText h3{color:#58301f;font-size:clamp(17px,5vh,27px);line-height:1.17;margin:.26em 0 .3em}
+#gameUi #shade #modal.loot .giftText p{line-height:1.3;margin:0;color:#47333c}
+#gameUi #shade #modal.loot .giftText b{display:block;margin:.25em 0 0;color:#125d52}
+#gameUi #shade #modal.loot .row{margin:var(--gap) 0 0;display:flex;gap:var(--gap)}
+#gameUi #shade #modal.loot .row button{margin:0;flex:1}
+@keyframes giftDrop{0%{opacity:0;transform:translateY(-50%) rotate(-15deg) scale(.78)}45%{opacity:1;transform:translateY(7%) rotate(4deg) scale(1.05,.94)}68%{transform:translateY(-7%) rotate(-2deg) scale(.98,1.04)}100%{transform:none}}
+@keyframes giftTurn{0%{transform:scale(.24) rotate(-34deg)}100%{transform:scale(1.1) rotate(11deg)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.quiet) #modal.loot .medallion>:is(.seal,svg){animation:giftDrop .53s cubic-bezier(.23,.56,.43,1) both}
+ html:not(.quiet) #modal.loot .sunCuts{animation:giftTurn .95s ease-out both}
+}
+
+/* The training stage shares the main canvas. Only these controls overlay it. */
+#gameUi #shade #modal.artPlanner .artPlan button.planTop{min-height:40px;width:100%;padding:0 3px;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,12px);background:#fff2cb;border:1px solid #dfb070;box-shadow:none;color:#6b371b}
+#gameUi #shade #modal.artPlanner .artPlan .planTop>svg{flex:none;width:21px;height:21px}
+#gameUi #shade #modal .artPlan .planTop .seal{height:clamp(31px,11vh,54px);width:clamp(31px,11vh,54px)}
+#gameUi #shade.screening{background:none}
+#gameUi #shade #modal.artSample{flex-direction:column;display:flex;justify-content:space-between;align-items:stretch;margin:0;padding:0;width:100%;height:100%;border:0;background:none;box-shadow:none;overflow:visible}
+#gameUi #shade #modal.artSample .heading{position:static;background:none;align-items:flex-start;margin:0;gap:6px}
+#gameUi #shade #modal.artSample .heading h2{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#102f3cf5;color:#fff1c8;border:1px solid #d6ab69;padding:6px 12px;border-radius:12px;line-height:1.14;font-size:clamp(15px,4.4vh,24px)}
+#gameUi #shade #modal.artSample .heading small{font-size:max(12px,.75em);font-weight:400;color:#c8f2e2}
+#gameUi #shade #modal .filmTools{display:flex;align-items:center;gap:8px;background:#102f3cf5;border:1px solid #edc57c;border-radius:14px;padding:5px;width:min(100%,660px);align-self:center}
+#gameUi #shade #modal .filmTabs{display:flex;align-items:center;gap:4px}
+#gameUi #shade #modal .filmTabs button{box-shadow:none;background:#294652;border:1px solid #739aa2;padding:1px;width:var(--tap);height:var(--tap)}
+#gameUi #shade #modal .filmTabs button svg{width:100%;height:100%}
+#gameUi #shade #modal .filmTools [aria-pressed=true]{background:#ffd06a;border-color:#ffe69c;box-shadow:inset 0 0 0 1px #db872a;color:#41251d}
+#gameUi #shade #modal .filmTools button{min-width:40px;flex:none;box-shadow:none;white-space:nowrap;padding:3px 7px}
+#gameUi #shade #modal .filmTools #filmPlay{width:5.4em}
+#gameUi #shade #modal .filmTrack{display:flex;align-items:center;flex:1;min-width:36px;position:relative}
+#gameUi #shade #modal #filmTime{--played:0%;appearance:none;margin:0;width:100%;height:var(--tap);touch-action:none;cursor:ew-resize;background:none;padding:0;border:0}
+#filmTime::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:linear-gradient(to right,#ffca60 var(--played),#6b8990 var(--played))}
+#filmTime::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-6px;background:#fff7d6;border:3px solid #f7af3f;border-radius:50%}
+.filmTrack:after{content:"";background:#a9ffeb;width:6px;height:6px;transform:rotate(45deg);position:absolute;left:clamp(8px,var(--mark),97%);bottom:12%;pointer-events:none}
+#gameUi #shade #modal.artPlanner .artPlan .planTop small{font-size:clamp(12px,3.1vh,16px);font-weight:700;color:#704226}
+#gameUi #shade #modal .filmTools :focus-visible{outline:3px solid #87ffdc!important;outline-offset:1px}
+@media(max-width:580px){#gameUi #shade #modal .filmTools{gap:5px;padding:3px}#gameUi #shade #modal .filmTabs{gap:3px}}
+#gameUi #shade #modal.artSample #filmPair{margin-left:auto;padding:4px 10px;min-height:40px;border:1px solid #fac877;background:#113849;color:#ffedc7;box-shadow:none}
+#gameUi #shade #modal.artSample #filmPair[aria-pressed=true]{background:#ffce74;color:#352115}
+
+/* Kết trận. Khung bên trái là postcard của ải. Quà và truyện không đẩy hàng nút. */
+#gameUi #shade #modal:is(.won,.lost){width:min(98vw,770px);height:min(100%,445px);font-variant-numeric:tabular-nums}
+#gameUi #shade #modal:is(.won,.lost) .heading{min-height:clamp(26px,9vh,45px);position:static}
+#gameUi #shade #modal:is(.won,.lost) .heading>b{color:#513935;white-space:nowrap}
+#gameUi #shade #modal .roundSheet{flex:1;display:grid;grid-template-columns:31fr 69fr;gap:calc(var(--gap) + 2px);min-height:0;min-width:0;text-align:left}
+#gameUi #shade #modal .roundPost{position:relative;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;min-width:0;min-height:0;background:#154450;border:1px solid #603024;color:#fff6d8}
+#gameUi #shade #modal .roundPost .print{flex:1;position:relative;min-height:0;overflow:hidden}
+#gameUi #shade #modal .roundPost .atlasPlate{width:100%;height:100%;margin:0;border:0;border-radius:0;position:absolute;inset:0}
+#gameUi #shade #modal .roundPost .print b{position:absolute;bottom:0;text-align:center;left:0;right:0;font-size:1em;line-height:1.2;padding:4px 2px;color:#ffefb9;background:#142431df}
+#gameUi #shade #modal .roundPost .lootScore{color:#fff7dd;display:grid;gap:1px;min-height:0;margin:0;text-align:center;padding:5px 2px;font-size:1em;line-height:1.25}
+#gameUi #shade #modal .roundPost .lootScore strong{color:#ffd574;font-size:1.12em}
+#gameUi #shade #modal .roundPost .lootScore span{font-size:.96em}
+#gameUi #shade #modal.won .roundPost #pickupMenu{position:absolute;inset:4px 0 auto;display:block;margin:auto;max-height:50%;overflow:hidden}
+#gameUi #shade #modal .roundBook{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;gap:var(--gap)}
+#gameUi #shade #modal .roundBook [role=tablist]{display:flex;align-items:stretch;gap:3px;border-bottom:2px solid #175653}
+#gameUi #shade #modal .roundBook [role=tab]{min-height:clamp(40px,10vh,52px);min-width:0;box-shadow:none;flex:1;padding:3px 2px;border:0;border-radius:9px 9px 0 0;background:#f6e4bd;color:#61341e;white-space:nowrap}
+#gameUi #shade #modal .roundBook [role=tab][aria-selected=true]{background:#175653;color:white}
+#gameUi #shade #modal .roundBook [role=tab]:focus-visible{outline:2px solid #ffb444!important;outline-offset:-3px}
+#gameUi #shade #modal .roundPane{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a66d42 #faeac8}
+#gameUi #shade #modal .parcelGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(43px,1fr);height:100%;max-height:258px;gap:clamp(4px,1.4vh,9px)}
+#gameUi #shade #modal button.parcel{position:relative;display:flex;flex-direction:column;gap:0;justify-content:center;align-items:center;padding:1px;min-height:0;min-width:0;border:1px solid #c78a4a;box-shadow:inset 0 -2px #f5dfac;background:#fffdf0;overflow:hidden;container-type:size}
+#gameUi #shade #modal .parcel>svg,#gameUi #shade #modal .parcel>.seal{display:block;flex:none;width:min(83cqw,68cqh,78px);height:min(83cqw,68cqh,78px);margin:0;position:relative;filter:none}
+#gameUi #shade #modal .parcel>.seal{display:grid;place-items:center}
+#gameUi #shade #modal .parcel b{font-size:clamp(12px,3.4vh,17px);line-height:1.12;color:#4b2e26;white-space:nowrap;z-index:1}
+#gameUi #shade #modal .roundBook button.parcel:focus-visible{outline:3px solid #155854!important;outline-offset:-3px}
+#gameUi #shade #modal .roundSheet:has(#parcelInfo:not([hidden])) .roundPost,#gameUi #shade #modal .roundBook:has(#parcelInfo:not([hidden])) [role=tablist]{display:none}
+#gameUi #shade #modal .roundBook:has(#parcelInfo:not([hidden])){grid-column:1/-1;grid-template-rows:minmax(0,1fr)}
+#gameUi #shade #modal .roundBook #parcelInfo{display:grid;grid-template-columns:38fr 62fr;gap:var(--gap);min-height:0;min-width:0}
+#gameUi #shade #modal .parcelPic{min-width:0;min-height:0;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);background:#f9e9bf;border:1px solid #c79864;border-radius:10px;overflow:hidden}
+#gameUi #shade #modal .parcelPic>svg{height:78%;width:78%}
+#gameUi #shade #modal .parcelPic #displayCase{width:100%;height:100%;margin:0;padding:0;min-height:0;max-height:none;max-width:none;aspect-ratio:auto;border:0;border-radius:0}
+#gameUi #shade #modal .parcelPic .orbit{min-height:0;min-width:0;width:100%;height:100%}
+#gameUi #shade #modal .parcelPic canvas{width:100%;height:100%;min-width:0;object-fit:contain}
+#gameUi #shade #modal .parcelCopy{min-width:0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;align-items:start;gap:.55em;line-height:1.4;padding-right:3px}
+#gameUi #shade #modal .parcelCopy>div{display:flex;align-items:center;gap:.6em}
+#gameUi #shade #modal #parcelReturn{height:40px;min-height:40px;flex:none;padding:2px 10px}
+#gameUi #shade #modal .parcelCopy b,#gameUi #shade #modal .chapterBeat b{color:#69371d;font-size:1.06em}
+#gameUi #shade #modal .parcelCopy small{color:#105451}
+#gameUi #shade #modal .roundPane p{margin:.4em 0;line-height:1.37;text-align:left}
+#gameUi #shade #modal .roundPane .storyPicture{gap:.5em;margin:.3em 0 0}
+#gameUi #shade #modal .roundPane .storyPicture p{margin:0}
+#gameUi #shade #modal .roundPost .storyPrint{display:none;position:absolute;inset:0 auto auto 0;width:100%;border-radius:0}
+#gameUi #shade #modal .roundSheet[data-open=leafTale] .print:has(.storyPrint){display:flex;align-items:center;background:#12313b}
+#gameUi #shade #modal .roundSheet[data-open=leafTale] .print:has(.storyPrint)>:not(.storyPrint){display:none}
+#gameUi #shade #modal .roundSheet[data-open=leafTale] .print .storyPrint{display:block;position:static;flex-basis:100%;width:100%;max-height:100%}
+#gameUi #shade #modal .roundPost>strong,.strike{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gameUi #shade #modal .roundPost>strong,#gameUi #shade #modal .roundPost .festPrize{display:none}
+#gameUi #shade #modal .roundSheet[data-open=leafHits] .roundPost .lootScore,#gameUi #shade #modal .roundSheet[data-open=leafTale] .roundPost:has(.festPrize) .lootScore{display:none}
+#gameUi #shade #modal .roundSheet[data-open=leafHits] .roundPost>strong,#gameUi #shade #modal .roundSheet[data-open=leafTale] .roundPost .festPrize{display:flex;margin:0;padding:4px;gap:0;flex-direction:column;line-height:1.16;text-align:center;color:#fff8de;font-size:1em}
+#gameUi #shade #modal .roundPost>strong b{font-size:1.12em;color:#ffd474}
+#gameUi #shade #modal .roundPost .festPrize svg{display:none}
+#gameUi #shade #modal .parcelCopy>strong{color:#11625f;font-size:1em}
+#gameUi #shade #modal .strike{line-height:1.1;margin-top:4px}
+#gameUi #shade #modal .strike>svg{width:2.1em;height:2.1em}
+#gameUi #shade #modal .strike>span{flex:1;min-width:0}
+#gameUi #shade #modal .strike i{display:block;margin-top:3px;border-radius:3px;overflow:hidden;background:#e9d6b1;height:5px}
+#gameUi #shade #modal .strike i:before{content:'';display:block;height:100%;width:var(--filled);background:#15746c}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.quiet) #gameUi #shade #modal .parcel>svg,html:not(.quiet) #gameUi #shade #modal .parcel>.seal{animation:giftLand .32s ease-out calc(35ms * var(--i)) both}
+ html:not(.quiet) #gameUi #shade #modal .strike i:before{animation:scoreRise .37s ease-out;transform-origin:left}
+}
+@keyframes giftLand{0%{transform:translateY(-24%) rotate(-8deg) scale(.78);opacity:.35}68%{transform:translateY(4%) rotate(2deg) scale(1.03)}100%{transform:none;opacity:1}}
+@keyframes scoreRise{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-height:310px){#gameUi #shade #modal .roundPost .lootScore{padding:3px 1px}#gameUi #shade #modal .roundPane .storyPicture p{line-height:1.26}#gameUi #shade #modal .chapterBeat b{font-size:1em}
+#gameUi #shade #modal .strike{margin-top:1px;font-size:12px;line-height:1.05}#gameUi #shade #modal .strike>svg{width:18px;height:18px}#gameUi #shade #modal .strike i{height:3px;margin-top:1px}#gameUi #shade #modal .roundPane .storyPicture{align-items:start}#gameUi #shade #modal .roundPost .print b{padding:3px 0}}
+#gameUi #shade #modal .parcelGrid.few{height:min(100%,92px)}
+#gameUi #shade #modal .roundPower{display:flex;align-items:center;white-space:nowrap;font-weight:700;background:#653b2e;color:#fff1ca;border-radius:7px;padding:3px 5px;gap:3px;font-size:.94em}
+#gameUi #shade #modal .roundPower svg{width:1.25em;height:1.25em}
+#gameUi #shade #modal .roundEmpty{display:flex;align-items:center;gap:.8em;height:100%;padding:3px 4px}
+#gameUi #shade #modal .roundEmpty svg{width:min(22%,85px);height:auto;flex:none}
+#gameUi #shade #modal .roundEmpty b{display:block;color:#194f53;margin-bottom:.3em}
+#gameUi #shade #modal .roundBook .retryHint{border-left:3px solid #b57635;padding:.2em .65em;margin:.4em 0;color:#522d20}
+#gameUi #shade #modal .roundBook .parcelPic #displayCase canvas{object-fit:contain;max-width:100%;max-height:100%}
+@supports not (width:1cqh){#gameUi #shade #modal .parcel>svg,#gameUi #shade #modal .parcel>.seal{width:60%;height:60%}}
+#gameUi #shade #modal .roundPost .feats{display:none}
+#gameUi #shade #modal .roundSheet[data-open=leafHits] .print:has(.feats)>b{display:none}
+#gameUi #shade #modal .roundSheet[data-open=leafHits] .feats{position:absolute;inset:auto 0 0;display:grid;gap:2px;padding:5px 2px;background:#112a36ef;line-height:1.23;text-align:center;font-size:.96em}
+#gameUi #shade #modal .roundPane .chapterBeat{padding:0;margin:0;background:none;border:0;line-height:1.22}
+#gameUi #shade #modal .roundPane .chapterBeat p{margin:0}

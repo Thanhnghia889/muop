@@ -359,6 +359,17 @@ function buildRouteIsland(g,map){
     ['#282e51','#404669','#484e75','#47476d','#42496c','#404364','#34385c','#b57f69','#ecbd76','#886987']
   ][map];
   function paving(x,z,hx,hz,i){
+    if(g.painted){
+      // UVs are room-local. Each court follows the exact same footprint as its
+      // collision slab. 0 and 2 are exact even in the compact byte vertex path.
+      // A tiny lift keeps the art below the bridge ends, props and all telegraphs.
+      const X=hx-.19,Z=hz-.19,y=.004;
+      const nw=[0,0,2],ne=[2,0,2],sw=[0,2,2],se=[2,2,2];
+      const l=x-X,r=x+X,u=z-Z,d=z+Z;
+      g.point(l,y,u,nw);g.point(l,y,d,sw);g.point(r,y,d,se);
+      g.point(l,y,u,nw);g.point(r,y,d,se);g.point(r,y,u,ne);
+      return;
+    }
     const w=hx-.22,h=hz-.22,rows=Math.round(2*h/2.65),height=2*h/rows;
     const cols=Math.round(w*2/3.8),width=2*w/cols;
     function quad(l,r,t,b,c,y){
@@ -531,11 +542,22 @@ function buildRouteIsland(g,map){
   }
   // Blossom wood, forge plates and translucent-looking facets are painted
   // on the same walkable rectangles. Keep decorative accents near the rails.
+  // A four-panel sheet mapped in bridge-local space, inset beyond the guillotine
+  // edge. Both entrances stay open and every bridge uses the simulation's width.
+  function deckArt(length,w){
+    const h=w*.492,b=length*.5+.093,y=.045;
+    const u=map%2,v=map>>1;
+    const nw=[u+.012,v+.02,1.7],ne=[u+.988,v+.02,1.7];
+    const sw=[u+.012,v+.98,1.7],se=[u+.988,v+.98,1.7];
+    g.point(-h,y,-b,nw);g.point(-h,y,b,sw);g.point(h,y,b,se);
+    g.point(-h,y,-b,nw);g.point(h,y,b,se);g.point(h,y,-b,ne);
+  }
   function dayDeck(length,w){
     const n=Math.ceil(length/1.11),step=length/n,h=w*.49;
     const tones=map===0?['#ac7851','#bf8859','#c99063']:
       map===1?['#644253','#70475a','#755055']:['#6591ba','#5895b9','#6ea5c5'];
-    for(let j=0;j<n;j++){
+    if(g.clad)deckArt(length,w);
+    else for(let j=0;j<n;j++){
       const z=(j+.5)*step-length*.5,t=z-step*.5+.026,b=z+step*.5-.026;
       const a=[-h,.033,t],c=[h,.033,b];
       g.tri(a,[h,.033,t],c,tones[j%3]);g.tri(a,c,[-h,.033,b],tones[(j+(map===2?1:0))%3]);
@@ -567,7 +589,8 @@ function buildRouteIsland(g,map){
     // brass pegs and the concealed join at each shore cost no animation.
     const n=Math.ceil(length/.75),pitch=length/n,edge=w*.49;
     const tones=['#96523c','#87453a','#8a4e3e','#804239'];
-    for(let j=0;j<n;j++){
+    if(g.clad)deckArt(length,w);
+    else for(let j=0;j<n;j++){
       const z=(j+.5)*pitch-length*.5;
       const wide=w*.5-.079,depth=pitch*.5-.017,col=tones[(j*3)%4];
       const a=[-wide,.0395,z-depth],b=[wide,.0395,z-depth];
@@ -716,6 +739,28 @@ function paintHarbour(map){
   const host=document.getElementById('harbour');
   if(!host||host.dataset.sky===String(map))return;
   host.dataset.sky=String(map);
+  const mural=new Image();
+  mural.alt='';mural.decoding='async';mural.fetchPriority='high';
+  mural.draggable=false;
+  // Keep the last complete painting on screen while the next one decodes.
+  // The very first visit uses the built-in drawing. A slow, stale request
+  // must never put the old island back after a second selection.
+  if(!host.firstElementChild)paintHarbourFallback(host,map);
+  host.pendingMural=mural;
+  const show=ready=>{
+    if(host.pendingMural!==mural)return;
+    host.pendingMural=null;
+    if(ready)host.replaceChildren(mural);
+    else paintHarbourFallback(host,map);
+  };
+  mural.onerror=()=>show(false);
+  mural.onload=()=>{
+    if(mural.decode)mural.decode().then(()=>show(true),()=>show(!!mural.naturalWidth));
+    else show(true);
+  };
+  mural.src='hien-'+map+'.webp';
+}
+function paintHarbourFallback(host,map){
   const night=map===3,frost=map===2,fire=map===1;
   const [sky,fog,far,peak,water,roof,trim,leaf,flower,shadow,ink]=[
     ['#53c9ef','#fff2c1','#acdede','#62b7bb','#50c3c8','#168298','#194667','#51ac78','#ff9eaa','#df6278','#733c46'],
@@ -822,17 +867,37 @@ function paintHarbour(map){
   host.innerHTML=svg;
 }
 function bakeHarbour(g,map){
-  const dark=map===3;
+  // A lacquer tray with brass cladding. The rim follows the same perspective as the feet.
+  const [base,face,line,trim,bloom]=[
+    ['#393335','#397671','#ffce82','#a86838','#f6a485'],
+    ['#431f2b','#7e3e3b','#ffcc68','#c15d30','#ff9152'],
+    ['#252d57','#4c7ca0','#d3ecff','#5594b0','#9ee1e8'],
+    ['#271d39','#613855','#ffcc75','#b5653e','#fb8f47']
+  ][map];
   g.push(0,0,11);
-  g.tube(0,.15,0,2.19,2.16,.2,dark?'#593453':'#a85a3a',50);
-  g.tube(0,.255,0,2.16,2.18,.064,'#ffbf56',50);
-  g.tube(0,.296,0,2.18,2.1,.064,dark?'#793c59':'#d37c45',50);
-  g.tube(0,.329,0,2.11,2.11,.017,dark?'#793652':'#ffe7a2',50);
-  g.ring(0,.339,0,2.05,.087,dark?'#ffab5f':'#ed9052',0,tau,52);
-  g.ring(0,.34,0,1.87,.025,dark?'#ffd880':'#ca804a',0,tau,52);
-  for(let i=0;i<24;i++){
-    g.push(0,.341,0,0,i*tau/24);
-    g.tri([-.09,0,1.82],[.09,0,1.82],[0,0,1.63],dark?'#e48a60':'#f5b957');g.pop();
+  g.tube(0,.138,0,1.81,1.86,.157,base,64);
+  g.tube(0,.231,0,1.858,1.86,.036,trim,64);
+  g.tube(0,.269,0,1.89,1.867,.049,base,64);
+  g.tube(0,.312,0,1.89,1.83,.046,line,64);
+  g.ring(0,.336,0,1.81,1.81,face,0,tau,64);
+  g.pool(-.53,.3365,-.48,1.46,1.04,map===2?'#c5ffff':'#ffd197',.36,32);
+  g.ring(0,.337,0,1.795,.134,base,0,tau,64);
+  g.ring(0,.3377,0,1.762,.014,line,0,tau,64);
+  g.ring(0,.338,0,1.638,.018,line,0,tau,64);
+  g.ring(0,.339,0,1.522,.011,trim,0,tau,64);
+  for(let j=0;j<24;j++){
+    g.push(0,.340,0,0,j*tau/24);
+    g.tri([-.083,0,1.706],[0,0,1.747],[.084,0,1.706],line);
+    g.tri([-.083,0,1.706],[0,0,1.666],[.084,0,1.706],trim);
+    if(j%3===0){
+      for(const d of [-1,1]){
+        g.tri([0,0,1.514],[.063*d,0,1.38],[.22*d,0,1.31],line);
+        g.tri([0,0,1.514],[.22*d,0,1.31],[.167*d,0,1.422],trim);
+      }
+      g.tri([-.066,0,1.345],[0,0,1.16],[.066,0,1.345],bloom);
+      g.tri([-.066,0,1.345],[0,0,1.442],[.066,0,1.345],line);
+    }
+    g.pop();
   }
   g.pop();
 }

@@ -322,6 +322,8 @@ const bossCallouts={
 function bossCue(c,v,b,e,x,z){
   if(b.variant)return;
   const counter=b.counter>0,plan=e.plan;
+  // A restored blackout can retain the previous wind pose for one frame.
+  if(b.dark&&plan?.name==='blackout')return;
   const text=b.reserved?'Đến gần để phản công':counter?'C\u01a1 h\u1ed9i ph\u1ea3n c\u00f4ng':plan?bossCallouts[plan.name]:
     e.swing>.26?'V\u1eeba ra \u0111\u00f2n':null;
   if(!text)return;
@@ -342,6 +344,23 @@ function bossCue(c,v,b,e,x,z){
       center<innerWidth*.5?right:left;
   }
   u=clip(u,width/2+4,innerWidth-width/2-4);
+  const [px,py]=v.project(b.p.x,1.05,b.p.z);
+  // Move a cue that would cover the player's torso off the line of attack.
+  // Keep its height and countdown independent of the warning geometry.
+  if(Math.abs(px-u)<width*.5+19&&Math.abs(w-py)<34){
+    const right=Math.min(innerWidth-width*.5-5,px+width*.5+29);
+    const left=Math.max(width*.5+5,px-width*.5-29);
+    const avoidLamp=b.dark&&left-width*.5<112;
+    u=avoidLamp||Math.abs(left-center)<Math.abs(right-center)?right:left;
+    if(u+width*.5>innerWidth*.8&&w<innerHeight*.42&&!avoidLamp)u=left;
+  }
+  // The radar lives immediately below Pause. Do not slide the final word behind it.
+  const radarLeft=innerWidth-Math.max(84,Math.min(innerWidth*.155,139))-Math.max(16,innerWidth*.026);
+  if(w<Math.max(134,innerHeight*.45)&&u+width*.5>radarLeft){
+    const other=center-side;
+    if(!b.dark&&other>width*.5+4)u=other;
+    else u=Math.max(width*.5+4,radarLeft-width*.5);
+  }
   const left=Math.round(u-width/2),top=Math.round(w-13);
   c.fillStyle='#21172af5';c.fillRect(left,top,width,24);
   const tone=counter?'#84f6cf':plan?'#fff0ae':'#e5d5ff';
@@ -353,7 +372,10 @@ function bossCue(c,v,b,e,x,z){
 // Ground graphics use the same center, radius, width and length as Battle.telegraph.
 function dangerZone(g,e,k,boss,quiet){
   const r=e.r,lane=e.type==='lane',length=e.length;
-  const color=k>.72?'#fff8c4':'#ffb66d',rim=boss?'#481724':'#642638';
+  // On short landscapes the far side projects to less than one CSS pixel.
+  // Widen the two-tone stroke inwards and keep the collision boundary fixed.
+  const weight=boss?clip(1+(370-(globalThis.innerHeight||370))*.008,1,1.92):1;
+  const color=k>.72?'#fff8c4':weight>1?'#ffde99':'#ffb66d',rim=boss?'#481724':'#642638';
   g.push(e.x,.083,e.z,0,e.yaw||0);
   g.opacity=(quiet?.53:.42+k*.26);
   if(lane)g.box(0,0,length/2,r*2,.012,length,e.variant==='litDash'?'#ff6341':'#ff2847');
@@ -361,8 +383,8 @@ function dangerZone(g,e,k,boss,quiet){
   g.opacity=1;
   if(lane){
     for(const q of [-1,1]){
-      g.box(q*(r-.065),.016,length/2,.16,.02,length,rim);
-      g.box(q*(r-.043),.031,length/2,.075,.017,length,color);
+      g.box(q*(r-(weight===1 ? .065 : .08*weight)),.016,length/2,.16*weight,.02,length,rim);
+      g.box(q*(r-.043*weight),.031,length/2,.075*weight,.017,length,color);
     }
     for(const at of [.06,length-.06])g.box(0,.037,at,2*r,.018,.12,color);
     g.box(0,.062,length*k,2*r,.015,.095,'#fff891');
@@ -375,16 +397,33 @@ function dangerZone(g,e,k,boss,quiet){
     }
   }else{
     const n=boss?32:18;
-    g.ring(0,.015,0,r,.15,rim,0,tau,n);
-    g.ring(0,.03,0,r,.083,color,0,tau,n);
+    g.ring(0,.015,0,r,Math.min(r,.15*weight),rim,0,tau,n);
+    g.ring(0,.03,0,r,Math.min(r,.083*weight),color,0,tau,n);
     const inRadius=Math.max(.07,r*(1-k));
-    g.ring(0,.045,0,inRadius,.051,'#fff9b5',0,tau,n);
+    g.ring(0,.045,0,inRadius,Math.min(inRadius,.051*weight),'#fff9b5',0,tau,n);
     if(boss)for(let i=0;i<4;i++){
       g.push(0,.052,0,0,Math.PI*.5*i);
-      g.tri([-.127,0,r-.11],[0,0,r-.43],[.127,0,r-.11],color);g.pop();
+      const w=.127*weight;
+      g.tri([-w,0,r-.11],[0,0,r-.235-.195*weight],[w,0,r-.11],color);g.pop();
     }
   }
   g.pop();
+}
+// First try the natural anchor, then the nearest free slot. Reuse one buffer
+// for a frame: the hero, compact health bars, status sigils and damage text.
+const tagOffsets=[0,0,0,-1,1,0,-1,0,1,-1,-1,-1,0,-2,2,0,-2,0,1,-2,-1,-2,2,-1,-2,-1,0,-3,1,-3,-1,-3,2,-2,-2,-2,0,-4];
+function placeTag(t,n,cx,cy,hw,hh,side){
+  if(n+4>t.length)return false;
+  for(let i=0;i<tagOffsets.length;i+=2){
+    const x=cx+tagOffsets[i]*side*(hw+5),y=cy+tagOffsets[i+1]*(hh*2+1);
+    if(y-hh<1||x-hw<0||x+hw>innerWidth)continue;
+    let ok=true;
+    for(let j=0;j<n;j+=4){
+      if(Math.abs(x-t[j])<hw+t[j+2]&&Math.abs(y-t[j+1])<hh+t[j+3]){ok=false;break}
+    }
+    if(ok){t[n]=x;t[n+1]=y;t[n+2]=hw;t[n+3]=hh;return true}
+  }
+  return false;
 }
 class Scene {
   static routeGuide={x:0,z:0};
@@ -405,7 +444,10 @@ class Scene {
       if(cn.width!==w)cn.width=w;
       if(cn.height!==h)cn.height=h;
     };
-    fit(this.canvas,d*this.renderScale);
+    // Preserve fur and eye highlights on low-DPI desktop displays at lobby scale.
+    const close=this.lobby&&!this.lite?Math.min(1.6,1500/innerWidth):0;
+    const small=this.explore&&!this.lite?Math.min(1.45,710/innerWidth):0;
+    fit(this.canvas,Math.max(close,Math.max(small,d)*this.renderScale));
     fit(this.labels,d);
     this.ctx.setTransform(d,0,0,d,0,0);
   }
@@ -414,12 +456,17 @@ class Scene {
     this.renderScale=scale;
     this.resize();
   }
-  setup(i,lobby,p,explore=!lobby&&!!this.explore){
+  setup(i,lobby,p,explore=!lobby&&!!this.explore,sample=false){
     if(p){this.snap=true;this.cx=this.ox=p.x;this.cz=this.oz=p.z}
-    if(i===this.index&&lobby===this.lobby&&explore===this.explore)return;
+    if(i===this.index&&lobby===this.lobby&&explore===this.explore&&sample===this.sample)return;
+    this.sample=sample;
     this.index=i;this.lobby=lobby;this.explore=explore;
+    this.resize();
     this.view.geo.closeup=lobby;
-    this.view.landscape=!lobby&&explore;
+    if(lobby||explore)this.view.prepareFloor(i);
+    this.view.geo.painted=!!explore&&this.view.floorMap===i;
+    this.view.geo.clad=!!explore&&!!this.view.bridgeReady;
+    this.view.landscape=!lobby&&explore&&!sample;
     this.canvas.classList.toggle('litTerrain',!!this.view.landscape);
     this.view.geo.contacts=this.view.landscape?(this.contacts||=new Float32Array(6)):null;
     const root=document.documentElement.style;
@@ -427,6 +474,7 @@ class Scene {
     const harbour=document.getElementById('harbour');
     if(harbour)harbour.hidden=!lobby;
     if(lobby){paintHarbour(i);bakeHarbour(this.view.geo,i)}
+    else if(sample)artShow.floor(this.view.geo);
     else if(explore)buildRouteIsland(this.view.geo,i);
     else buildIsland(this.view.geo,i,lobby);
     this.view.bake();
@@ -444,10 +492,18 @@ class Scene {
   render(b,kit,t,a){
     if(b&&(b.routeVersion===1)!==this.explore)this.setup(b.map,false,b.p,b.routeVersion===1);
     const v=this.view,g=v.geo,c=this.ctx,map=this.index,theme=islands[map],ratio=innerWidth/innerHeight;
+    // A player may press Play before the selected sheet has decoded. Swap the
+    // static mesh once when ready, without changing the camera or the battle.
+    if(b&&this.explore&&!this.sample&&((!g.painted&&v.floorMap===map)||(!g.clad&&v.bridgeReady))){
+      g.painted=v.floorMap===map;g.clad=!!v.bridgeReady;
+      buildRouteIsland(g,map);v.bake();
+    }
     const portrait=ratio<.96;
     c.clearRect(0,0,innerWidth,innerHeight);
     const shadow=(x,y,z,r)=>{
-      g.opacity=this.lobby?.24:.4;g.ring(x,y,z,r,r,'#142040',0,tau,this.renderScale<.9?12:20);g.opacity=1;
+      const large=this.lobby;
+      g.pool(x+.14*r,y,z-.11*r,r*1.43,r*1.22,large?'#492338':'#191127',large?.46:.59,this.renderScale<.9?10:16);
+      g.pool(x,y+.0005,z,r*.79,r*.74,'#1d122c',large?.49:.42,10);
     };
     if(!b){
       const angle=.119;
@@ -460,15 +516,28 @@ class Scene {
       if(kit.pet){
         g.push(-.79,.37,11.27,0,.33);Actors.pet(g,kit.pet,this.reduced?0:t,0,equippedVisual(kit,'pet'));g.pop();
       }
-      if(map===3)skyLanterns(g,t,this.reduced);
-      const count=g.count;shadow(0,.349,11,.73);
+      // Keep the space between the silhouette and the painted lanterns quiet.
+      const count=g.count;
+      // A broad cast shadow anchors the silhouette, two contacts pin the feet.
+      g.pool(.32,.347,10.84,1.0,.64,'#200e26',.52,22);
+      shadow(0,.349,11,.69);
       shadow(-.18,.351,10.98,.216);shadow(.18,.351,11.04,.216);
       if(kit.pet)shadow(-.79,.35,11.27,.34);
       if(!this.reduced){
         for(let j=0;j<(this.renderScale<.9?9:17);j++){
-          const x=((j*67.318+t*.32)%11)-5.5,y=5-(j*1.31+t*.55)%5,z=7+(j*27.81)%6;
-          g.push(x,y,z,t*2+j,t*.73,j+Math.cos(t));
-          g.tri([-.036,0,0],[.056,.036,.019],[.018,-.024,.017],j%3?theme.leaf:theme.gold);g.pop();
+          const h=(j*1.31+t*(map===1?.42:.32))%4.55;
+          const x=(j%2?-1:1)*(1.26+(j*2.271)%4.3)+.23*Math.sin(t*1.18+j);
+          const y=map===1||map===3?h:4.55-h,z=8+(j*27.81)%3.33;
+          g.push(x,y,z,t*1.49+j,t*.68,j+Math.cos(t*.82+j));
+          if(map===0){
+            g.tri([-.058,.004,0],[.044,.045,.014],[.013,0,.02],'#ffc6cd');
+            g.tri([-.058,.004,0],[.013,0,.02],[.038,-.032,-.006],'#f38d9a');
+          }else{
+            const a=map===3?.022:.031;
+            g.tri([-a,0,0],[0,a,0],[a,0,0],map===2?'#f5ffff':'#ffdd87');
+            g.tri([-a,0,0],[0,-a,0],[a,0,0],map===2?'#c8f4ff':'#ffb844');
+          }
+          g.pop();
         }
       }
       v.end(count);return;
@@ -480,33 +549,42 @@ class Scene {
     if(this.snap)a=1;
     const back=Math.min(t,(1-a)/60);
     t=detail;
-    const p=b.p,dist=portrait?Math.min(29,13.1/ratio):15.7;
+    const p=b.p,dist=portrait?Math.min(29,13.1/ratio):this.sample?artShow.distance:15.7;
     const player=animated(p,a,s.skin,this.reduced);
     const tintId=equippedVisual(p,'weapon');
     const tint=p.style?.fair?null:gearTone[tintId],petId=equippedVisual(p,'pet'),lean=this.lite||this.renderScale<.9;
     const impact=player.motion?player.motion.hurt*.18:p.hit;
     const shake=this.reduced?0:Math.sin(115*t)*impact*.48;
     v.blackout=!!b.dark;
-    v.camera(lerp(this.ox,this.cx,a)+shake,.6,lerp(this.oz,this.cz,a),dist,GROUND_PITCH,2.08,0,portrait?.06:-.025,theme.mist,true);
+    v.camera(lerp(this.ox,this.cx,a)+shake,.6,lerp(this.oz,this.cz,a),dist,this.sample?.617:GROUND_PITCH,2.08,0,portrait?.06:-.025,theme.mist,true);
     const pos=e=>[lerp(e.px,e.x,a),lerp(e.pz,e.z,a)];
     const angle=e=>e.pyaw+Math.atan2(Math.sin(e.yaw-e.pyaw),Math.cos(e.yaw-e.pyaw))*a;
+    const [heroX,heroZ]=pos(p);
+    const [hx,hy]=v.project(heroX,1.06,heroZ),unit=innerHeight*1.04/dist;
+    let near=0,covered=false;
     const visible=[];
     for(const e of b.enemies){
       const [x,z]=pos(e),[u,w]=v.project(x,1,z);
       const margin=e.type==='boss'?Math.max(175,innerHeight*.55):Math.max(70,innerHeight*.19);
       if(u< -margin||u>innerWidth+margin||w< -margin||w>innerHeight+margin)continue;
       visible.push(e);
-      g.push(x,.044,z,0,motionFacing(e,a,this.reduced),0,e.elite&&e.type!=='boss'?1.19:1);
+      const dx=Math.abs(u-hx),dy=w-hy,big=e.type==='boss';
+      if(dx<unit*2.8&&Math.abs(dy)<unit*2.3)near++;
+      if(dx<unit*(big?3.5:1.9)&&dy>unit*(-1.1)&&dy<unit*(big?4.5:2.4))covered=true;
+      g.push(x,.044,z,0,this.sample?ISO:motionFacing(e,a,this.reduced),0,e.elite&&e.type!=='boss'?1.19:1);
       g.flash=this.reduced?0:e.hit*1.95;
-      g.simple=e.type!=='boss'&&!e.elite&&(this.lite||this.renderScale<.76||b.enemies.length>=9||innerHeight<335);
-      Actors.foe(g,animated(e,a,undefined,this.reduced),t,e.speed,map,b.counter,this.reduced);g.pop();
+      g.simple=!this.sample&&e.type!=='boss'&&!e.elite&&(this.lite||this.renderScale<.76||b.enemies.length>=9||innerHeight<335);
+      if(this.sample)artShow.target(g,this.reduced||!e.hit?0:Math.min(.18,e.hit+back));
+      else Actors.foe(g,animated(e,a,undefined,this.reduced),t,e.speed,map,b.counter,this.reduced);
+      g.pop();
       g.simple=false;
       g.flash=0;
     }
-    const [x,z]=pos(p);
+    const x=heroX,z=heroZ,heroStart=covered?g.count:0;
     g.push(x,.055,z,0,motionFacing(p,a,this.reduced));
     g.flash=this.reduced?0:impact*1.5;
     Actors.hero(g,player,t,p.speed);
+    const heroEnd=covered?g.count:0;
     drawCharm(g,s.charm,t,this.reduced);
     g.flash=0;g.pop();
     const petPose=b.pet&&RelicFX.petPose(b,petId,a,this.reduced);
@@ -623,7 +701,7 @@ class Scene {
         g.tube(j%2?.36:-.36,h*.5,(j+.5)*f.length/9,.2,0,h,'#ff8526',5);
       }g.pop();
     }
-    if(map===3&&(!b.variant||b.wave===10))festivalLights(g,b,t,this.reduced);
+    if(!this.sample&&map===3&&(!b.variant||b.wave===10))festivalLights(g,b,t,this.reduced);
     const count=g.count;
     if(v.landscape){
       if(!this.reduced&&!lean&&b.enemies.length<9&&!b.dark){
@@ -652,6 +730,18 @@ class Scene {
         g.pool(px,.04,pz,.57,.54,'#130e27',.57,10);
       }
     }
+    // Five simultaneous contacts are just as hard to read as a crowd. Reserve
+    // space for the clock and the hero before placing any label. No DOM reads.
+    let salvo=0;
+    for(const q of b.effects)if(q.amount&&++salvo===3)break;
+    const crowded=near>=3||visible.length>=7||salvo>=3,top=hy-unit*1.33-7;
+    const tags=this.tags||(this.tags=new Float32Array(256));
+    tags[0]=hx;tags[1]=hy;tags[2]=unit*.91;tags[3]=unit*1.35;
+    let nt=4;
+    if(crowded){
+      tags[4]=innerWidth/2;tags[5]=0;tags[6]=b.wave===10?innerWidth*.24:Math.min(106,innerWidth*.2);
+      tags[7]=Math.max(39,innerHeight*.11);nt=8;
+    }
     for(const e of visible){
       const [u,w]=pos(e),boss=e.type==='boss';
       const r=boss?1.53:e.type==='brute'?.91:.63;
@@ -661,12 +751,28 @@ class Scene {
       }else shadow(u,.045,w,r);
       if(e.elite)g.ring(u,.09,w,r+.04,.08,'#ffc34a');
       if(e.slow>0)g.ring(u,.11,w,r,.07,'#bafcff');
-      if(e.markTime>0)markGlyph(c,v,e,u,w,boss);
+      if(e.markTime>0&&boss)markGlyph(c,v,e,u,w,true);
       if(!boss){
         const [xx,yy]=v.project(u,(e.type==='slime'?1.39:e.type==='brute'?2.72:2.36)*(e.elite?1.19:1),w);
-        const len=e.elite?45:31;
-        c.fillStyle='#231426dc';c.fillRect(xx-len/2-1,yy-1,len+2,6);
-        c.fillStyle=e.wind>0?'#ffdf57':e.elite?'#ff952d':'#fd464e';c.fillRect(xx-len/2,yy,len*clip(e.hp/e.maxHp),4);
+        const compact=crowded||Math.abs(xx-hx)<unit+16&&Math.abs(yy-hy)<unit*1.45;
+        if(compact&&e.hp>=e.maxHp&&!e.elite&&!e.wind&&!e.markTime)continue;
+        const len=compact?(e.elite?26:19):e.elite?45:31,h=compact?3:4;
+        let y=yy,x0=xx-len*.5;
+        if(compact){
+          const span=e.markTime>0?13:0;
+          const side=xx<hx?-1:1,half=(len+span)*.5;
+          if(placeTag(tags,nt,xx,yy,half+1.5,span?6:3,side)){
+            x0=tags[nt]-half+span;y=tags[nt+1]-1;
+            nt+=4;
+          }else if(e.markTime>0||e.wind>0)y=Math.min(y,top);
+          else continue;
+        }
+        if(e.markTime>0){
+          if(compact)markGlyph(c,v,e,x0-7,y+1,false,true);
+          else markGlyph(c,v,e,u,w,false);
+        }
+        c.fillStyle='#231426ed';c.fillRect(x0-1,y-1,len+2,h+2);
+        c.fillStyle=e.wind>0?'#ffdf57':e.elite?'#ff9b43':'#ff585c';c.fillRect(x0,y,len*clip(e.hp/e.maxHp),h);
       }
     }
     if(g.contacts){
@@ -734,9 +840,20 @@ class Scene {
           g.box(0,0,0,.074,.24,.084,col);g.pop();
         }
         if(e.amount){
-          const [u,w]=v.project(e.x,2.1+(this.reduced?.55:k*1.82),e.z);
+          let [u,w]=v.project(e.x,2.1+(this.reduced?.55:k*1.82),e.z);
           const amount=e.type==='heal'?'+'+e.amount:e.hostile?'-'+e.amount:e.crit?e.amount+'!':e.amount;
-          c.font='700 '+(e.hostile||e.crit?20:16)+'px system-ui';c.textAlign='center';c.lineWidth=3;
+          const fontSize=e.hostile||e.crit?(crowded?16:20):crowded?13:16;
+          if(crowded){
+            const side=e.hostile?-1:u<hx?-1:1;
+            if(Math.abs(u-hx)<unit+18&&w>top-14){
+              u=hx+side*(unit+23);
+              w=Math.min(w,top-7);
+            }
+            if(placeTag(tags,nt,u,w,String(amount).length*fontSize*.34+2,fontSize*.59,side)){
+              u=tags[nt];w=tags[nt+1];nt+=4;
+            }else if(!e.hostile&&!e.crit&&e.type!=='heal')continue;
+          }
+          c.font='700 '+fontSize+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;
           c.strokeStyle='#2a1628';c.fillStyle=e.type==='heal'?'#7ffbc0':e.hostile?'#ff9b90':e.crit?'#ffcb47':'#fff5b0';
           c.strokeText(amount,u,w);c.fillText(amount,u,w);
         }
@@ -772,7 +889,7 @@ class Scene {
     }
     if(b.dark)lightTrail(c,v,b);
     if(boss){const [u,w]=pos(boss);bossCue(c,v,b,boss,u,w)}
-    g.opacity=1;v.end(count);
+    g.opacity=1;v.end(count,heroStart,heroEnd);
   }
 }
 function drawCharm(g,id,t,quiet){
